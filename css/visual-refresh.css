@@ -736,7 +736,7 @@ input:focus,select:focus,textarea:focus{border-color:#4389d2!important;box-shado
 }
 
 
-/* HALGHE-YAR BLUE VISUAL SYSTEM 6.20 — homepage-first presentation refresh */
+/* HALGHE-YAR BLUE VISUAL SYSTEM 6.21 — homepage-first presentation refresh */
 :root{--v-bg:#f3f7fc;--v-paper:#fff;--v-ink:#142f4e;--v-muted:#687f98;--v-green:#1558a6;--v-green-2:#2878c7;--v-gold:#e4ad55;--v-line:#dce7f3;--v-shadow:0 14px 38px rgba(21,67,115,.09);--v-shadow-soft:0 6px 20px rgba(21,67,115,.065);--hy-blue-950:#102f55;--hy-blue-900:#164675;--hy-blue-800:#1558a6;--hy-blue-700:#2374c4;--hy-blue-600:#368cda}
 html,body{background:var(--v-bg)!important;color:var(--v-ink)!important}
 body{font-family:'EstedadLocal','Vazirmatn',Tahoma,sans-serif!important}
