@@ -14,3 +14,13 @@
 :root[data-theme="dark"] .settings-topbar{background:#14263a!important;border-color:#30465d!important}
 :root[data-theme="dark"] .settings-topbar .header-brand__title strong{color:#e6f2ff!important}
 :root[data-theme="dark"] .settings-topbar .settings-back{background:#213b55!important;color:#d5eaff!important}
+
+
+/* 6.24.0 — explicit settings contrast in both themes */
+:root[data-theme="light"] .settings-group h2{color:#176b70!important}
+:root[data-theme="light"] .settings-row b,:root[data-theme="light"] .settings-toggle b,:root[data-theme="light"] .settings-link b{color:#183d4b!important}
+:root[data-theme="light"] .settings-row small,:root[data-theme="light"] .settings-toggle small,:root[data-theme="light"] .settings-link small,:root[data-theme="light"] .settings-intro p{color:#5d7180!important}
+:root[data-theme="light"] .settings-topbar .header-brand__title strong{color:#174f55!important}
+:root[data-theme="dark"] .settings-group h2{color:#83d6cb!important}
+:root[data-theme="dark"] .settings-row small,:root[data-theme="dark"] .settings-toggle small,:root[data-theme="dark"] .settings-link small,:root[data-theme="dark"] .settings-intro p{color:#b4c5d3!important}
+:root[data-theme="dark"] .settings-topbar .header-brand__title strong{color:#e6f4f3!important}
