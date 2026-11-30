@@ -1532,4 +1532,4 @@ async function applyMembershipGate() {
 })();
 
 /* Load Android/web progressive experience features on every page. */
-(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.28.0';s.defer=true;document.head.appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.29.0';s.defer=true;document.head.appendChild(s)})();
