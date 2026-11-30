@@ -1492,6 +1492,7 @@ async function applyMembershipGate() {
 
    }
  }
+ function escapeNavText(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
  function buildBottomNav() {
   var nav=document.querySelector('.bottom-nav'); if(!nav)return;
   var path=(location.pathname.split('/').pop()||'index.html').toLowerCase();
@@ -1512,25 +1513,9 @@ async function applyMembershipGate() {
     staffPage?['officials.html','users-round','مسئولین']:[member?'profile.html':'login.html',member?'user-round':'log-in',member?'پروفایل':'ورود']
   ];
   nav.innerHTML=items.map(function(x){var active=path===x[0]?' active':'';var isProfile=x[2]==='پروفایل';var photo=member&&isProfile?String(member.profileImage||'').trim():'';var avatar=photo?'<img class="nav-profile-photo" src="'+escapeNavText(photo)+'" alt="تصویر پروفایل" loading="eager" decoding="async" onerror="this.remove();this.parentNode.classList.remove(\'has-profile-photo\')">':uiIcon(x[1],'nav-svg');return '<a class="nav-item'+active+(isProfile?' nav-profile-item':'')+'" href="'+x[0]+'"><span class="nav-icon'+(isProfile&&member&&member.profileImage?' has-profile-photo':'')+'">'+avatar+'</span><span>'+x[2]+'</span></a>'}).join('');
-}
-function bindGlobalNavigation(){
+ }
+ function bindGlobalNavigation(){
   buildBottomNav();
   Array.prototype.slice.call(document.querySelectorAll('[data-open-login]')).forEach(function(b){b.addEventListener('click',function(){location.href=((window.KanoonApp&&window.KanoonApp.session&&window.KanoonApp.session.getMember())?'profile.html':'login.html')})});
-  var drawer=document.querySelector('.app-drawer'),back=document.querySelector('.drawer-backdrop');
-  Array.prototype.slice.call(document.querySelectorAll('[data-open-drawer]')).forEach(function(b){b.addEventListener('click',function(){if(drawer){drawer.classList.add('open');if(back)back.classList.add('open');document.body.classList.add('drawer-open')}})});
-  Array.prototype.slice.call(document.querySelectorAll('[data-close-drawer]')).forEach(function(b){b.addEventListener('click',function(){if(drawer){drawer.classList.remove('open');if(back)back.classList.remove('open');document.body.classList.remove('drawer-open')}})});
-}
-(function(){
-  async function bootV4Navigation(){
-    renderHomeIcons();
-    /* Bind the drawer immediately; membership/API latency must not disable the menu. */
-    if(typeof bindGlobalNavigation==='function') bindGlobalNavigation();
-    if(typeof buildBottomNav==='function') buildBottomNav();
-    await applyMembershipGate();
-    if(typeof buildBottomNav==='function') buildBottomNav();
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bootV4Navigation); else bootV4Navigation();
-})();
+ }
 
-/* Load Android/web progressive experience features on every page. */
-(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.27.0';s.defer=true;document.head.appendChild(s)})();
