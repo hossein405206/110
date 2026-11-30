@@ -1523,10 +1523,11 @@ function bindGlobalNavigation(){
 (function(){
   async function bootV4Navigation(){
     renderHomeIcons();
-    /* Render navigation immediately; membership lookup must never leave an empty bar. */
+    /* Bind the drawer immediately; membership/API latency must not disable the menu. */
+    if(typeof bindGlobalNavigation==='function') bindGlobalNavigation();
     if(typeof buildBottomNav==='function') buildBottomNav();
     await applyMembershipGate();
-    if(typeof bindGlobalNavigation==='function') bindGlobalNavigation();
+    if(typeof buildBottomNav==='function') buildBottomNav();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bootV4Navigation); else bootV4Navigation();
 })();
