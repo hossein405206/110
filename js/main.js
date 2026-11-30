@@ -1476,6 +1476,7 @@ async function applyMembershipGate() {
      }
    } catch(e) { if(window.Logger&&Logger.info)Logger.info('Membership gate:',e); }
    window.HalqehMembershipState={hasApproved:allowed,items:membershipItems};
+   if(allowed){document.documentElement.classList.remove('hy-membership-pending');}
    if(!allowed){
      var restricted=['activities.html','schedule.html','game.html','ring-registration.html','register.html','weekly-session.html','leaderboard.html'];
      document.querySelectorAll('a[href]').forEach(function(a){
@@ -1487,12 +1488,7 @@ async function applyMembershipGate() {
      });
      var actions=document.querySelector('.home-intro__actions');
      if(actions)actions.innerHTML='<a class="home-intro__primary" href="mosques.html">پیدا کردن مسجد و عضویت <span>←</span></a>';
-     var intro=document.querySelector('.home-intro');
-     if(intro&&!document.getElementById('mosqueMembershipHint')){
-       var hint=document.createElement('p');hint.id='mosqueMembershipHint';hint.className='home-membership-hint';
-       hint.textContent='برای دیدن برنامه‌ها و امکانات اختصاصی، ابتدا مسجدت را پیدا کن و درخواست عضویت بفرست.';
-       intro.appendChild(hint);
-     }
+
    }
  }
  function buildBottomNav() {
@@ -1526,6 +1522,8 @@ function bindGlobalNavigation(){
 (function(){
   async function bootV4Navigation(){
     renderHomeIcons();
+    /* Render navigation immediately; membership lookup must never leave an empty bar. */
+    if(typeof buildBottomNav==='function') buildBottomNav();
     await applyMembershipGate();
     if(typeof bindGlobalNavigation==='function') bindGlobalNavigation();
   }
