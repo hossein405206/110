@@ -1519,3 +1519,17 @@ async function applyMembershipGate() {
   Array.prototype.slice.call(document.querySelectorAll('[data-open-login]')).forEach(function(b){b.addEventListener('click',function(){location.href=((window.KanoonApp&&window.KanoonApp.session&&window.KanoonApp.session.getMember())?'profile.html':'login.html')})});
  }
 
+(function(){
+  async function bootV4Navigation(){
+    renderHomeIcons();
+    /* Bind the drawer immediately; membership/API latency must not disable the menu. */
+    if(typeof bindGlobalNavigation==='function') bindGlobalNavigation();
+    if(typeof buildBottomNav==='function') buildBottomNav();
+    await applyMembershipGate();
+    if(typeof buildBottomNav==='function') buildBottomNav();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bootV4Navigation); else bootV4Navigation();
+})();
+
+/* Load Android/web progressive experience features on every page. */
+(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.27.0';s.defer=true;document.head.appendChild(s)})();
