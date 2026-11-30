@@ -31,7 +31,7 @@ body{background:#f1f5fa!important;color:var(--na-ink)}
 <section class="na-section" id="tab-mosques">
 <div class="na-panel"><div class="na-toolbar"><h2>ثبت یا ویرایش مسجد</h2><button class="na-btn" id="newMosque">فرم تازه</button></div>
 <form class="na-form" id="mosqueForm">
-<input type="hidden" id="mosqueId">
+<input type="hidden" id="mosqueId"><input type="hidden" id="mosqueImageId">
 <div class="na-field"><label for="mosqueName">نام مسجد *</label><input id="mosqueName" required maxlength="140"></div>
 <div class="na-field"><label for="imamName">نام امام جماعت *</label><input id="imamName" required maxlength="100"></div>
 <div class="na-field"><label for="imamPhone">شماره تماس امام جماعت *</label><input id="imamPhone" required inputmode="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
@@ -39,7 +39,7 @@ body{background:#f1f5fa!important;color:var(--na-ink)}
 <div class="na-field"><label for="mosqueCity">شهر *</label><input id="mosqueCity" required></div>
 <div class="na-field full"><label for="mosqueAddress">نشانی کامل *</label><textarea id="mosqueAddress" required></textarea></div>
 <div class="na-field full"><label for="mosqueDescription">توضیحات عمومی مسجد</label><textarea id="mosqueDescription" maxlength="1200"></textarea></div>
-<div class="na-field full"><label for="mosqueImage">پیوند تصویر مسجد (اختیاری)</label><input id="mosqueImage" type="url" placeholder="https://..."></div>
+<div class="na-field full"><label for="mosqueImageFile">تصویر مسجد (اختیاری؛ حداکثر ۲ مگابایت پس از فشرده‌سازی)</label><input id="mosqueImageFile" type="file" accept="image/jpeg,image/png,image/webp"><input id="mosqueImage" type="url" placeholder="یا پیوند HTTPS تصویر موجود" style="margin-top:6px"></div>
 <div class="na-field"><label for="mosqueColor">رنگ نشان مسجد در نقشه</label><input class="na-color" id="mosqueColor" type="color" value="#245f9e"></div>
 <div class="na-field"><label for="mosqueStatus">وضعیت نمایش</label><select id="mosqueStatus"><option>فعال</option><option>در انتظار بررسی</option><option>تعلیق</option></select></div>
 <div class="na-field full"><label>موقعیت مسجد روی نقشه (برای ثبت مختصات روی نقشه بزن)</label><div id="adminMap"></div><div class="na-coord"><input id="mosqueLat" placeholder="عرض جغرافیایی" inputmode="decimal"><input id="mosqueLng" placeholder="طول جغرافیایی" inputmode="decimal"></div></div>
