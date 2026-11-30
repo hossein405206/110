@@ -3154,3 +3154,17 @@ body{zoom:var(--app-font-scale,1)}
 :root[data-reduce-motion="true"] *, :root[data-reduce-motion="true"] *::before, :root[data-reduce-motion="true"] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 :root[data-theme="dark"] body{color:#e6f0fb}
 :root[data-theme="dark"] :is(input,select,textarea){color-scheme:dark}
+
+
+/* Dark-theme brand mark contrast: keep the symbol clearly visible on dark surfaces. */
+:root[data-theme="dark"] :is(.header-brand__logo,.drawer-brand__logo,.app-splash-logo,.auth-page-mark img){
+  filter:brightness(0) invert(1)!important;
+  opacity:1!important;
+}
+:root[data-theme="dark"] .header-brand__mark,
+:root[data-theme="dark"] .drawer-head>span,
+:root[data-theme="dark"] .app-splash-mark{
+  background:linear-gradient(145deg,#284b68,#1b354d)!important;
+  border:1px solid rgba(180,220,255,.28)!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.28)!important;
+}
