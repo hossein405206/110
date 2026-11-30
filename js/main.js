@@ -5,6 +5,23 @@
 
 (function (window, document) {
   'use strict';
+  // Apply saved appearance and accessibility preferences throughout the app.
+  (function(){
+    var key='halqeyar.preferences.v1',p={};try{p=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+    var root=document.documentElement;
+    function apply(){
+      var theme=p.theme||'system';
+      if(theme==='system')theme=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+      root.dataset.theme=theme;
+      root.style.setProperty('--app-font-scale',String(Math.min(1.2,Math.max(.9,Number(p.scale)||1))));
+      ['reduceMotion','highContrast','compact'].forEach(function(k){var a=k==='reduceMotion'?'reduceMotion':k==='highContrast'?'highContrast':'compact';if(p[k])root.dataset[a]='true';else delete root.dataset[a]});
+      if(window.HalqehNative&&window.HalqehNative.setSystemBarsDark)window.HalqehNative.setSystemBarsDark(theme==='dark');
+    }
+    apply();
+    if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)'),sync=function(){if(!p.theme||p.theme==='system')apply()};if(mq.addEventListener)mq.addEventListener('change',sync);else if(mq.addListener)mq.addListener(sync)}
+    window.HalqehPreferences={get:function(){return Object.assign({},p)},set:function(next){p=Object.assign({},p,next||{});try{localStorage.setItem(key,JSON.stringify(p))}catch(e){}apply()}};
+  })();
+
 
   /* ══════════════════════════════════════════════════════════════════════
      CONFIG — تنظیمات
