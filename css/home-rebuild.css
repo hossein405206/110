@@ -111,3 +111,13 @@ body{font-family:'EstedadLocal',Tahoma,sans-serif!important}
 :root[data-theme="dark"] .home-app .home-week-day__name{color:#9bb0c5}
 :root[data-theme="dark"] .home-app .home-week-day.is-today{background:#1558a6!important;border-color:#368cda!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Theme-aware shared brand subtitle */
+.home-app .app-header .header-brand__title{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:1px!important;min-width:0}
+.home-app .app-header .header-brand__title strong{font-size:1.02rem!important;line-height:1.25!important;font-weight:950!important}
+.home-app .app-header .header-brand__title small{display:block!important;color:#7189a2!important;font-size:.65rem!important;font-weight:750!important;line-height:1.35!important}
+:root[data-theme="dark"] .home-app .app-header .header-brand__title small{color:#83cfc5!important}
+.home-app .drawer-settings-link{display:flex;align-items:center;min-height:43px;padding:0 13px;gap:10px;border:1px solid transparent;border-radius:12px;background:transparent;color:#e8f2fc!important;text-decoration:none;font-size:11px;font-weight:750;text-align:right}
+.home-app .drawer-settings-link>span:nth-child(2){flex:1}
+.home-app .drawer-settings-link b{font-size:18px;color:#b8d6f1;font-weight:500}
+.home-app .drawer-settings-link:active{background:#ffffff13}
