@@ -3730,8 +3730,9 @@ function submitMosqueProposal_(p){
  var name=mosqueText_(p.mosqueName,140),imam=mosqueText_(p.imamName,100),phone=validIranPhone_(p.imamPhone),address=mosqueText_(p.address,500),city=mosqueText_(p.city,100),province=mosqueText_(p.province,100),submitter=mosqueText_(p.submitterName,100),submitterPhone=validIranPhone_(p.submitterPhone);
  if(!name||!imam||!phone||!address||!city||!province||!submitter||!submitterPhone)throw new Error('همه اطلاعات ضروری را کامل وارد کن');
  var duplicate=getSheetObjects('درخواست ثبت مسجد').some(function(x){return normalizeIranMobile_(x.imamPhone)===phone&&String(x.status)==='در انتظار بررسی';});if(duplicate)throw new Error('درخواست مشابهی برای این شماره قبلاً ثبت شده است');
+ var cache=CacheService.getScriptCache(),rateKey='MOSQUE_PROPOSAL_'+Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,phone)).slice(0,24);if(cache.get(rateKey))throw new Error('برای این شماره اخیراً درخواست ثبت شده است؛ کمی بعد دوباره تلاش کن');
  var row={id:uid('MP'),mosqueName:name,imamName:imam,imamPhone:phone,address:address,city:city,province:province,latitude:validCoordinate_(p.latitude,-90,90),longitude:validCoordinate_(p.longitude,-180,180),submitterName:submitter,submitterPhone:submitterPhone,notes:mosqueText_(p.notes,1000),status:'در انتظار بررسی',createdAt:nowIso(),updatedAt:nowIso(),reviewedAt:'',reviewedBy:''};
- getSheet('درخواست ثبت مسجد').appendRow(rowToArray('درخواست ثبت مسجد',row));return {ok:true,id:row.id,status:row.status,message:'درخواست ثبت مسجد دریافت شد و پس از بررسی با شما تماس گرفته می‌شود.'};
+ getSheet('درخواست ثبت مسجد').appendRow(rowToArray('درخواست ثبت مسجد',row));cache.put(rateKey,'1',600);return {ok:true,id:row.id,status:row.status,message:'درخواست ثبت مسجد دریافت شد و پس از بررسی با شما تماس گرفته می‌شود.'};
 }
 function saveMosque_(p){
  var auth=masterNetworkAuth_(p.token),id=String(p.id||'').trim(),name=mosqueText_(p.name,140),imam=mosqueText_(p.imamName,100),imamPhone=validIranPhone_(p.imamPhone),address=mosqueText_(p.address,500),city=mosqueText_(p.city,100),province=mosqueText_(p.province,100),status=String(p.status||'فعال');
