@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1558a6"><meta name="description" content="ساخت حساب کاربری حلقه‌یار"><title>ساخت حساب | حلقه‌یار</title>
+<link rel="stylesheet" href="css/style.css?v=110-performance-2"><link rel="stylesheet" href="css/auth.css?v=5.91.0"><link rel="stylesheet" href="css/islamic-design.css?v=6.10.0-app-firstscreens"><link rel="stylesheet" href="css/visual-refresh.css?v=6.22.0-auth-pages"><link rel="stylesheet" href="css/auth-pages.css?v=1.0.0"><link rel="icon" type="image/svg+xml" href="images/halqeh-yar-mark.svg">
+<script>(function(){try{var p=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}'),t=p.theme;if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();</script></head>
+<body><div class="app-container app-login app-shell app-auth-screen">
+<header class="app-header app-topbar login-header"><a href="login.html" class="header-back" aria-label="بازگشت">←</a><div class="header-brand"><span class="header-brand__mark"><img class="header-brand__logo" src="images/halqeh-yar-mark.svg" alt=""></span><div><strong>حلقه‌یار</strong><small>مسجد امام رضا (ع)</small></div></div></header>
+<main class="app-auth-layout auth-pages-layout">
+<section class="app-auth-form-wrap auth-direct-card">
+<div class="auth-page-brand"><div class="auth-page-mark"><img src="images/halqeh-yar-mark.svg" alt=""></div><div><span>حلقه شهید هادی ذوالفقاری</span><h1>ساخت حساب کاربری</h1></div></div>
+<form id="memberForm" class="auth-form auth-direct-form" data-auth-mode="register" novalidate>
+<div class="form-group"><label for="nameInput">نام و نام خانوادگی</label><input type="text" id="nameInput" class="form-control" placeholder="مثلاً حسین محمدی" autocomplete="name" minlength="3" maxlength="120" required></div>
+<div class="form-group"><label for="phoneInput">شماره همراه</label><input type="tel" id="phoneInput" class="form-control" placeholder="09xxxxxxxxx" dir="ltr" inputmode="numeric" autocomplete="tel" maxlength="11" required></div>
+<div class="form-group"><label for="passwordInput">گذرواژه</label><input type="password" id="passwordInput" class="form-control" placeholder="حداقل ۸ نویسه" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+<button type="submit" class="btn-submit" id="memberSubmit">ساخت حساب</button></form>
+<div class="auth-page-switch">قبلاً حساب ساخته‌ای؟ <a href="login.html">ورود به حساب</a></div>
+</section>
+<section class="auth-step auth-step-success" data-step="2"><div class="auth-step-success app-auth-success"><div class="auth-hero"><div class="auth-hero__icon auth-hero__icon--success"><span>✓</span></div><h2 class="auth-title" id="welcomeTitle">خوش آمدی</h2><p class="auth-subtitle" id="welcomeSubtitle">ورود با موفقیت انجام شد</p></div><div class="auth-actions"><a href="profile.html" class="btn-submit">پروفایل من</a><a href="index.html" class="btn-text">بازگشت به خانه</a></div></div></section>
+</main></div>
+<script src="js/main.js?v=5.94.0-auth-pages" defer></script><script src="js/auth.js?v=5.93.0-auth-pages" defer></script><script src="js/app-enhancements.js?v=1.1.0" defer></script></body></html>
