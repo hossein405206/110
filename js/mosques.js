@@ -6,8 +6,21 @@ function token(){const m=window.KanoonApp&&KanoonApp.session&&KanoonApp.session.
 function avatar(m){return m.imageUrl?'<img src="'+esc(m.imageUrl)+'" alt="">':'<span>م</span>'}
 function initMap(){
  if(!window.L){$('#mosqueMap').innerHTML='<div class="md-empty">نقشه بارگذاری نشد؛ فهرست مساجد همچنان قابل استفاده است.</div>';return}
- map=L.map('mosqueMap',{scrollWheelZoom:false}).setView([32.2,53.7],5);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+ const cityFallback=[31.9364,49.3039]; // مسجدسلیمان
+  map=L.map('mosqueMap',{scrollWheelZoom:false}).setView(cityFallback,12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  // درخواست مجوز از مرورگر؛ در صورت رد مجوز، نقشه روی محدوده مسجدسلیمان می‌ماند.
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(function(pos){
+      map.setView([pos.coords.latitude,pos.coords.longitude],14);
+      const note=document.querySelector('.md-map-note');
+      if(note)note.textContent='موقعیت تقریبی تو روی نقشه نمایش داده شد · © OpenStreetMap';
+    },function(){
+      map.setView(cityFallback,12);
+      const note=document.querySelector('.md-map-note');
+      if(note)note.textContent='موقعیت دریافت نشد؛ محدوده مسجدسلیمان نمایش داده می‌شود · © OpenStreetMap';
+    },{enableHighAccuracy:false,timeout:9000,maximumAge:60000});
+  }
 }
 function drawMarkers(){
  markers.forEach(x=>map&&map.removeLayer(x));markers=[];
