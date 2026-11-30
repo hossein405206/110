@@ -1,17 +1,17 @@
 (function(){
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let all=[],filtered=[],map=null,markers=[],selected=null;
+let all=[],filtered=[],map=null,markers=[],selected=null,userLocated=false; const cityFallback=[31.9364,49.3039];
 function token(){const m=window.KanoonApp&&KanoonApp.session&&KanoonApp.session.getMember();return m&&m.token||''}
 function avatar(m){return m.imageUrl?'<img src="'+esc(m.imageUrl)+'" alt="">':'<span>م</span>'}
 function initMap(){
  if(!window.L){$('#mosqueMap').innerHTML='<div class="md-empty">نقشه بارگذاری نشد؛ فهرست مساجد همچنان قابل استفاده است.</div>';return}
- const cityFallback=[31.9364,49.3039]; // مسجدسلیمان
-  map=L.map('mosqueMap',{scrollWheelZoom:false}).setView(cityFallback,12);
+ map=L.map('mosqueMap',{scrollWheelZoom:false}).setView(cityFallback,12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   // درخواست مجوز از مرورگر؛ در صورت رد مجوز، نقشه روی محدوده مسجدسلیمان می‌ماند.
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(function(pos){
+      userLocated=true;
       map.setView([pos.coords.latitude,pos.coords.longitude],14);
       const note=document.querySelector('.md-map-note');
       if(note)note.textContent='موقعیت تقریبی تو روی نقشه نمایش داده شد · © OpenStreetMap';
@@ -30,7 +30,7 @@ function drawMarkers(){
  const pinFace=m.imageUrl?'<img src="'+esc(m.imageUrl)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<span style="display:block;color:white;font-size:14px;font-weight:900;text-align:center;line-height:34px">م</span>';const icon=L.divIcon({className:'',html:'<div style="width:38px;height:38px;border:3px solid white;border-radius:50%;background:'+color+';box-shadow:0 2px 9px #173b6070;overflow:hidden">'+pinFace+'</div>',iconSize:[38,38],iconAnchor:[19,19]});
  const marker=L.marker([m.latitude,m.longitude],{icon}).addTo(map);marker.bindTooltip(esc(m.name),{direction:'top'});marker.on('click',()=>openDetail(m));markers.push(marker);
  });
- if(markers.length>1){const group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.18),{maxZoom:14})}else if(markers.length===1)map.setView(markers[0].getLatLng(),14);
+ if(userLocated){if(markers.length>1){const group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.18),{maxZoom:14})}else if(markers.length===1)map.setView(markers[0].getLatLng(),14)}else{map.setView(cityFallback,12)}
 }
 function renderList(){
  const box=$('#mosqueList');$('#mosqueCount').textContent=filtered.length+' مسجد';
