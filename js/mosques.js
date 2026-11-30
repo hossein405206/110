@@ -1,0 +1,54 @@
+(function(){
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let all=[],filtered=[],map=null,markers=[],selected=null;
+function token(){const m=window.KanoonApp&&KanoonApp.session&&KanoonApp.session.getMember();return m&&m.token||''}
+function avatar(m){return m.imageUrl?'<img src="'+esc(m.imageUrl)+'" alt="">':'<span>م</span>'}
+function initMap(){
+ if(!window.L){$('#mosqueMap').innerHTML='<div class="md-empty">نقشه بارگذاری نشد؛ فهرست مساجد همچنان قابل استفاده است.</div>';return}
+ map=L.map('mosqueMap',{scrollWheelZoom:false}).setView([32.2,53.7],5);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+}
+function drawMarkers(){
+ markers.forEach(x=>map&&map.removeLayer(x));markers=[];
+ if(!map)return;
+ filtered.forEach(m=>{if(m.latitude==null||m.longitude==null||!isFinite(m.latitude)||!isFinite(m.longitude))return;
+ const color=/^#[0-9a-f]{6}$/i.test(m.themeColor||'')?m.themeColor:'#245f9e';
+ const icon=L.divIcon({className:'',html:'<div style="width:27px;height:27px;border:3px solid white;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:'+color+';box-shadow:0 2px 9px #173b6070"><span style="display:block;transform:rotate(45deg);color:white;font-size:12px;text-align:center;line-height:21px">م</span></div>',iconSize:[27,27],iconAnchor:[13,25]});
+ const marker=L.marker([m.latitude,m.longitude],{icon}).addTo(map);marker.bindTooltip(esc(m.name),{direction:'top'});marker.on('click',()=>openDetail(m));markers.push(marker);
+ });
+ if(markers.length>1){const group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.18),{maxZoom:14})}else if(markers.length===1)map.setView(markers[0].getLatLng(),14);
+}
+function renderList(){
+ const box=$('#mosqueList');$('#mosqueCount').textContent=filtered.length+' مسجد';
+ if(!filtered.length){box.innerHTML='<div class="md-empty">مسجدی با این مشخصات پیدا نشد.<br>نام شهر یا مسجد را کوتاه‌تر جستجو کن.</div>';drawMarkers();return}
+ box.innerHTML=filtered.map(m=>'<article class="md-card" data-id="'+esc(m.id)+'"><div class="md-avatar" style="background:'+esc(m.themeColor||'#245f9e')+'">'+avatar(m)+'</div><div class="md-card-info"><b>'+esc(m.name)+'</b><small>'+esc([m.city,m.province].filter(Boolean).join('، '))+'<br>'+esc(m.address||'نشانی ثبت نشده')+'</small></div><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></article>').join('');
+ box.querySelectorAll('[data-id]').forEach(el=>el.addEventListener('click',()=>openDetail(all.find(m=>m.id===el.dataset.id))));
+ drawMarkers();
+}
+function filter(){const q=$('#mosqueSearch').value.trim().toLocaleLowerCase('fa');filtered=all.filter(m=>[m.name,m.address,m.city,m.province].join(' ').toLocaleLowerCase('fa').includes(q));renderList()}
+function openDetail(m){
+ if(!m)return;selected=m;
+ $('#mosqueDetail').innerHTML='<div class="md-detail-cover"><div class="md-avatar" style="background:'+esc(m.themeColor||'#245f9e')+'">'+avatar(m)+'</div><div><h2>'+esc(m.name)+'</h2><p>'+esc([m.city,m.province].filter(Boolean).join('، '))+'</p></div></div><p class="md-detail-text">'+esc(m.description||'اطلاعات بیشتری برای این مسجد ثبت نشده است.')+'</p><div class="md-detail-address"><span>⌖</span><span>'+esc(m.address||'نشانی ثبت نشده')+'</span></div><button class="md-primary" id="requestMosqueJoin">درخواست عضویت در این مسجد</button><div class="md-status" id="mosqueJoinStatus" hidden></div>';
+ $('#mosqueModal').classList.add('open');
+ $('#requestMosqueJoin').addEventListener('click',sendRequest);
+}
+async function sendRequest(){
+ const b=$('#requestMosqueJoin'),status=$('#mosqueJoinStatus');if(!selected)return;
+ b.disabled=true;b.textContent='در حال ارسال درخواست…';
+ try{const r=await KanoonApp.api.post({action:'requestMosqueMembership',token:token(),mosqueId:selected.id});status.hidden=false;status.textContent=r.message||'درخواستت ارسال شد. پس از بررسی مسئول مسجد نتیجه مشخص می‌شود.';b.textContent='درخواست ارسال شد';}
+ catch(e){status.hidden=false;status.textContent=e.message||'ارسال درخواست انجام نشد';b.disabled=false;b.textContent='تلاش دوباره برای عضویت'}
+}
+async function load(){
+ try{const r=await KanoonApp.api.get({action:'listMosquesPublic'});all=r.items||[];filtered=all.slice();renderList();}
+ catch(e){$('#mosqueList').innerHTML='<div class="md-empty">دریافت اطلاعات مساجد ناموفق بود.<br>'+esc(e.message)+'</div>';$('#mosqueCount').textContent='خطا در دریافت اطلاعات'}
+}
+function start(){
+ initMap();$('#mosqueSearch').addEventListener('input',filter);
+ $('#mosqueSearchClear').addEventListener('click',()=>{$('#mosqueSearch').value='';filter()});
+ $('#mosqueModalClose').addEventListener('click',()=>$('#mosqueModal').classList.remove('open'));
+ $('#mosqueModal').addEventListener('click',e=>{if(e.target.id==='mosqueModal')$('#mosqueModal').classList.remove('open')});
+ load();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
