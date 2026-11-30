@@ -8,7 +8,7 @@ function initMap(){if(!window.L)return;map=L.map('proposalMap').setView([32.2,53
 function init(){
  initMap();const form=$('#mosqueProposalForm'),btn=$('#proposalSubmit');
  form.addEventListener('submit',async e=>{e.preventDefault();const imamPhone=norm($('#pImamPhone').value),submitterPhone=norm($('#pSubmitterPhone').value);
- if(!/^09\d{9}$/.test(imamPhone)||!/^09\\d{9}$/.test(submitterPhone)){setStatus('شماره‌های همراه را به شکل ۰۹xxxxxxxxx وارد کن.','err');return}
+ if(!/^09\d{9}$/.test(imamPhone)||!/^09\d{9}$/.test(submitterPhone)){setStatus('شماره‌های همراه را به شکل ۰۹xxxxxxxxx وارد کن.','err');return}
  const payload={action:'submitMosqueProposal',mosqueName:$('#pMosque').value.trim(),imamName:$('#pImam').value.trim(),imamPhone:imamPhone,province:$('#pProvince').value.trim(),city:$('#pCity').value.trim(),address:$('#pAddress').value.trim(),latitude:$('#pLat').value,longitude:$('#pLng').value,submitterName:$('#pSubmitter').value.trim(),submitterPhone:submitterPhone,notes:$('#pNotes').value.trim()};
  btn.disabled=true;btn.textContent='در حال ارسال…';setStatus('درخواست در حال ارسال است.','');
  try{const r=await KanoonApp.api.post(payload);setStatus(r.message||'درخواست ثبت شد. پس از بررسی با شما تماس می‌گیریم.','ok');form.reset();$('#pLat').value='';$('#pLng').value='';if(pin&&map){map.removeLayer(pin);pin=null}}
