@@ -1,0 +1,53 @@
+<!doctype html><html lang="fa" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#123e6b">
+<title>مدیریت شبکه مساجد | حلقه‌یار</title>
+<link rel="stylesheet" href="css/style.css?v=110-performance-2"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--na-blue:#1558a6;--na-ink:#173c60;--na-muted:#71849a;--na-line:#dce7f2}
+body{background:#f1f5fa!important;color:var(--na-ink)}
+.na-shell{max-width:1050px;margin:auto;padding:15px;min-height:100dvh}
+.na-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.na-head a{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--na-line);border-radius:13px;background:#fff;color:var(--na-blue);text-decoration:none}.na-head h1{margin:0;font-size:18px;font-weight:900}.na-head small{color:var(--na-muted);font-size:10px}
+.na-alert{padding:12px 14px;border:1px solid #f1d9a6;border-radius:13px;background:#fff8e9;color:#785b24;font-size:10px;line-height:1.9;margin-bottom:14px}
+.na-tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.na-tabs button{flex:0 0 auto;padding:10px 14px;border:1px solid var(--na-line);border-radius:12px;background:#fff;color:#526d87;font:700 11px inherit}.na-tabs button.active{background:var(--na-blue);border-color:var(--na-blue);color:#fff}
+.na-section{display:none}.na-section.active{display:block}
+.na-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:4px 0 15px}.na-stat{padding:14px;border:1px solid var(--na-line);border-radius:15px;background:#fff}.na-stat small{display:block;color:var(--na-muted);font-size:9px}.na-stat b{display:block;margin-top:5px;font-size:22px;font-weight:900}
+.na-panel{margin-bottom:14px;padding:16px;border:1px solid var(--na-line);border-radius:17px;background:#fff;box-shadow:0 5px 18px #183f6608}.na-panel h2{margin:0 0 12px;font-size:14px;font-weight:900}
+.na-list{display:grid;gap:9px}.na-item{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #e5edf4;border-radius:13px;background:#fbfdff}.na-item-main{flex:1;min-width:0}.na-item b{display:block;font-size:11px}.na-item small{display:block;margin-top:4px;color:var(--na-muted);font-size:9px;line-height:1.8;overflow-wrap:anywhere}
+.na-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.na-actions button,.na-btn{border:0;border-radius:10px;padding:8px 11px;background:#eaf2fb;color:#245c91;font:800 10px inherit;cursor:pointer}.na-actions .good,.na-btn.primary{background:var(--na-blue);color:white}.na-actions .bad{background:#fff0ee;color:#a53c33}
+.na-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.na-field{display:grid;gap:5px}.na-field.full{grid-column:1/-1}.na-field label{font-size:10px;font-weight:800;color:#4c657d}.na-field input,.na-field textarea,.na-field select{width:100%;min-width:0;padding:11px;border:1px solid #dce6ef;border-radius:11px;background:#fff;color:#183c60;font:11px inherit;outline:0}.na-field textarea{min-height:75px;resize:vertical}.na-field input:focus,.na-field textarea:focus{border-color:#4381bd;box-shadow:0 0 0 3px #1558a614}
+#adminMap{height:245px;border-radius:13px;overflow:hidden;border:1px solid var(--na-line)}
+.na-coord{display:flex;gap:7px}.na-coord>*{flex:1;min-width:0}
+.na-color{height:42px!important;padding:4px!important}
+.na-empty{padding:20px;border:1px dashed #cad8e6;border-radius:13px;color:var(--na-muted);font-size:10px;text-align:center;line-height:2}
+.na-status{font-size:10px;color:var(--na-muted);line-height:1.8;margin-top:9px}
+.na-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.na-toolbar select{padding:9px;border:1px solid var(--na-line);border-radius:10px;background:white;color:var(--na-ink);font:10px inherit}
+@media(max-width:600px){.na-form{grid-template-columns:1fr}.na-stats{gap:6px}.na-stat{padding:10px}.na-stat b{font-size:18px}}
+</style></head><body><main class="na-shell">
+<header class="na-head"><a href="coach.html" aria-label="بازگشت">→</a><div><h1>مدیریت شبکه مساجد</h1><small>پنل مرکزی طرح هوشمندسازی مساجد</small></div></header>
+<div class="na-alert">این بخش فقط برای مدیر مرکزی است. اطلاعات تماس امام جماعت و ثبت‌کنندگان درخواست‌ها در این پنل نمایش داده می‌شود و نباید در بخش عمومی منتشر شود.</div>
+<nav class="na-tabs"><button class="active" data-tab="overview">نمای کلی</button><button data-tab="proposals">درخواست‌های ثبت مسجد</button><button data-tab="mosques">مدیریت مساجد</button><button data-tab="memberships">درخواست‌های عضویت</button><button data-tab="managers">مسئولان مساجد</button></nav>
+<section class="na-section active" id="tab-overview"><div class="na-stats"><div class="na-stat"><small>مساجد فعال</small><b id="statMosques">—</b></div><div class="na-stat"><small>درخواست‌های ثبت مسجد</small><b id="statProposals">—</b></div><div class="na-stat"><small>درخواست‌های عضویت</small><b id="statMemberships">—</b></div></div><div class="na-panel"><h2>کارهای در انتظار بررسی</h2><div class="na-list" id="overviewPending"><div class="na-empty">در حال دریافت اطلاعات…</div></div></div></section>
+<section class="na-section" id="tab-proposals"><div class="na-panel"><h2>درخواست‌های ثبت مسجد</h2><div class="na-list" id="proposalList"><div class="na-empty">در حال دریافت…</div></div></div></section>
+<section class="na-section" id="tab-mosques">
+<div class="na-panel"><div class="na-toolbar"><h2>ثبت یا ویرایش مسجد</h2><button class="na-btn" id="newMosque">فرم تازه</button></div>
+<form class="na-form" id="mosqueForm">
+<input type="hidden" id="mosqueId">
+<div class="na-field"><label for="mosqueName">نام مسجد *</label><input id="mosqueName" required maxlength="140"></div>
+<div class="na-field"><label for="imamName">نام امام جماعت *</label><input id="imamName" required maxlength="100"></div>
+<div class="na-field"><label for="imamPhone">شماره تماس امام جماعت *</label><input id="imamPhone" required inputmode="tel" placeholder="09xxxxxxxxx" maxlength="11"></div>
+<div class="na-field"><label for="mosqueProvince">استان *</label><input id="mosqueProvince" required></div>
+<div class="na-field"><label for="mosqueCity">شهر *</label><input id="mosqueCity" required></div>
+<div class="na-field full"><label for="mosqueAddress">نشانی کامل *</label><textarea id="mosqueAddress" required></textarea></div>
+<div class="na-field full"><label for="mosqueDescription">توضیحات عمومی مسجد</label><textarea id="mosqueDescription" maxlength="1200"></textarea></div>
+<div class="na-field full"><label for="mosqueImage">پیوند تصویر مسجد (اختیاری)</label><input id="mosqueImage" type="url" placeholder="https://..."></div>
+<div class="na-field"><label for="mosqueColor">رنگ نشان مسجد در نقشه</label><input class="na-color" id="mosqueColor" type="color" value="#245f9e"></div>
+<div class="na-field"><label for="mosqueStatus">وضعیت نمایش</label><select id="mosqueStatus"><option>فعال</option><option>در انتظار بررسی</option><option>تعلیق</option></select></div>
+<div class="na-field full"><label>موقعیت مسجد روی نقشه (برای ثبت مختصات روی نقشه بزن)</label><div id="adminMap"></div><div class="na-coord"><input id="mosqueLat" placeholder="عرض جغرافیایی" inputmode="decimal"><input id="mosqueLng" placeholder="طول جغرافیایی" inputmode="decimal"></div></div>
+<div class="na-field full"><button class="na-btn primary" type="submit">ذخیره مسجد</button><div class="na-status" id="mosqueFormStatus"></div></div>
+</form></div>
+<div class="na-panel"><h2>فهرست مساجد</h2><div class="na-list" id="adminMosqueList"><div class="na-empty">در حال دریافت…</div></div></div></section>
+<section class="na-section" id="tab-memberships"><div class="na-panel"><h2>بررسی درخواست‌های عضویت</h2><div class="na-toolbar"><span class="na-status">ابتدا مسجد را انتخاب کن</span><select id="membershipMosque"></select></div><div class="na-list" id="membershipList"><div class="na-empty">مسجدی انتخاب نشده است.</div></div></div></section>
+<section class="na-section" id="tab-managers"><div class="na-panel"><h2>اختصاص مربی به مسجد</h2><form id="managerForm" class="na-form"><div class="na-field"><label for="managerMosque">مسجد</label><select id="managerMosque" required></select></div><div class="na-field"><label for="managerCode">کد ورود مربی</label><input id="managerCode" required></div><div class="na-field full"><label for="managerRole">عنوان مسئولیت</label><input id="managerRole" value="مربی مسجد"></div><div class="na-field full"><button class="na-btn primary">ثبت مسئول مسجد</button></div></form></div><div class="na-panel"><h2>مسئولان ثبت‌شده</h2><div class="na-list" id="managerList"><div class="na-empty">در حال دریافت…</div></div></div></section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="js/main.js?v=5.92.0"></script><script src="js/network-admin.js?v=1.0.0-network-mvp"></script>
+</body></html>
