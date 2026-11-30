@@ -9,3 +9,13 @@
 .auth-step-success{width:100%;max-width:440px}.auth-step-success .app-auth-success{background:var(--v-paper,#fff)!important;border:1px solid var(--v-line,#dce6f2)!important;border-radius:22px!important}
 :root[data-theme="dark"] .auth-direct-card{background:#152638!important;border-color:#2b435b!important;box-shadow:none!important}:root[data-theme="dark"] .auth-page-brand h1{color:#d9eaff!important}:root[data-theme="dark"] .auth-page-brand span,:root[data-theme="dark"] .auth-direct-form label{color:#a9bfd5!important}:root[data-theme="dark"] .auth-direct-form input{background:#102033!important;border-color:#344d66!important;color:#e6f1fc!important}:root[data-theme="dark"] .auth-page-switch{border-color:#2b435b;color:#a9b8c8}:root[data-theme="dark"] .auth-page-switch a{color:#8fc3f4}
 @media(max-width:380px){.auth-direct-card{padding:22px 17px 19px!important}.auth-page-brand h1{font-size:19px}}@media(prefers-reduced-motion:reduce){.auth-direct-card,.auth-direct-form *{transition:none!important;animation:none!important}}
+/* First-entry header: clear brand contrast and accessible pre-login settings */
+.login-header{display:flex!important;align-items:center!important;justify-content:space-between!important;padding-inline:18px!important}
+.login-header .header-brand{margin:0!important;gap:11px!important}
+.login-header .header-brand__mark{background:linear-gradient(145deg,#f7f2df,#e8ddb9)!important;border:1px solid rgba(255,255,255,.5)!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
+.login-header .header-brand__logo{width:25px!important;height:29px!important;object-fit:contain!important;filter:none!important}
+.login-header .header-brand small{color:rgba(255,255,255,.72)!important;font-size:.62rem!important}
+.auth-settings-btn{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.17);border-radius:13px;background:rgba(255,255,255,.09);color:#fff;cursor:pointer;transition:background .18s,transform .18s}
+.auth-settings-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.auth-settings-btn:hover{background:rgba(255,255,255,.17);transform:translateY(-1px)}
+.auth-settings-btn:active{transform:scale(.95)}
