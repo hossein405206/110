@@ -3143,3 +3143,14 @@ a,button{touch-action:manipulation}
 .home-app .app-header .header-brand{align-items:flex-end!important}
 .home-app .app-header .header-brand__title{justify-content:flex-end!important;padding-bottom:3px!important}
 .home-app .app-header .header-brand__title strong{font-size:1.12rem!important;line-height:1.15!important}
+
+/* Global accessibility preferences: scale the complete interface consistently */
+:root{--app-font-scale:1}
+body{zoom:var(--app-font-scale,1)}
+:root[data-high-contrast="true"] :is(button,a,input,select,textarea,[role="button"]){outline-offset:2px}
+:root[data-high-contrast="true"] :is(.app-card,.card,.settings-group,.auth-direct-card,.app-quick-card){border-width:2px!important;border-color:currentColor!important}
+:root[data-compact="true"] :is(.app-home-screen,.app-content,.page-content){gap:12px!important}
+:root[data-compact="true"] :is(.app-card,.card,.app-quick-card){padding:10px!important}
+:root[data-reduce-motion="true"] *, :root[data-reduce-motion="true"] *::before, :root[data-reduce-motion="true"] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+:root[data-theme="dark"] body{color:#e6f0fb}
+:root[data-theme="dark"] :is(input,select,textarea){color-scheme:dark}
