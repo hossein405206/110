@@ -12,7 +12,10 @@ function initMap(){
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(function(pos){
       userLocated=true;
-      userPosition=[pos.coords.latitude,pos.coords.longitude];\n      map.setView(userPosition,14);\n      if(userMarker)map.removeLayer(userMarker);\n      userMarker=L.circleMarker(userPosition,{radius:9,color:'#fff',weight:3,fillColor:'#1479e8',fillOpacity:1}).addTo(map).bindTooltip('موقعیت فعلی شما',{permanent:false,direction:'top'});
+      userPosition=[pos.coords.latitude,pos.coords.longitude];
+      map.setView(userPosition,14);
+      if(userMarker)map.removeLayer(userMarker);
+      userMarker=L.circleMarker(userPosition,{radius:9,color:'#fff',weight:3,fillColor:'#1479e8',fillOpacity:1}).addTo(map).bindTooltip('موقعیت فعلی شما',{permanent:false,direction:'top'});
       const note=document.querySelector('.md-map-note');
       if(note)note.textContent='موقعیت تقریبی تو روی نقشه نمایش داده شد · © OpenStreetMap';
     },function(){
