@@ -17,7 +17,7 @@
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
     VERSION: '5.92.0',
-    BACKEND_VERSION: '4.45.0-ring-registration-identity',
+    BACKEND_VERSION: '4.47.0-multi-mosque-foundation',
     BACKEND_COMPATIBLE_VERSIONS: ['4.46.0-weekly-sessions']
   };
 
@@ -338,7 +338,7 @@
   /* ورود اجباری به محیط داخلی برنامه؛ صفحات ورود نقش‌ها مستثنا هستند. */
   function AuthGate() {
     var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    var publicPages = ['login.html', 'welcome.html', 'coach.html', 'officials.html', 'camp-official.html', 'network-admin.html'];
+    var publicPages = ['login.html', 'welcome.html', 'coach.html', 'officials.html', 'camp-official.html', 'network-admin.html', 'mosques.html'];
     if (publicPages.indexOf(page) >= 0) return true;
     var member = Session.getMember();
     var official = Session.getOfficial();
