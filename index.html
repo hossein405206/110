@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" class="hy-membership-pending">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -9,11 +9,11 @@
 <script>
 (function(){try{var m=JSON.parse(localStorage.getItem("kanoon_member")||"null"),o=JSON.parse(localStorage.getItem("kanoon_official")||"null");if(!(m&&m.token)&&!(o&&o.token)){document.documentElement.classList.add("hy-auth-pending");location.replace("login.html?return=index.html");}}catch(e){location.replace("login.html?return=index.html");}})();
 </script>
-<link rel="stylesheet" href="css/style.css?v=6.24.0">
-<link rel="stylesheet" href="css/islamic-design.css?v=6.24.0">
-<link rel="stylesheet" href="css/home-reference.css?v=6.24.0">
-<link rel="stylesheet" href="css/visual-refresh.css?v=6.24.0">
-<link rel="stylesheet" href="css/home-rebuild.css?v=6.24.0">
+<link rel="stylesheet" href="css/style.css?v=6.25.0">
+<link rel="stylesheet" href="css/islamic-design.css?v=6.25.0">
+<link rel="stylesheet" href="css/home-reference.css?v=6.25.0">
+<link rel="stylesheet" href="css/visual-refresh.css?v=6.25.0">
+<link rel="stylesheet" href="css/home-rebuild.css?v=6.25.0">
 <link rel="icon" type="image/svg+xml" href="images/halqeh-yar-mark.svg">
 <script>
 (function(){try{var p=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}'),t=p.theme;if(t==='system')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();
@@ -64,7 +64,7 @@
 <button class="drawer-close" data-close-drawer aria-label="بستن منو">×</button>
 <div class="drawer-head"><span><img class="drawer-brand__logo" src="images/halqeh-yar-mark.svg" alt=""></span><div><strong>حلقه‌یار</strong><small>شبکه مساجد شهرستان</small></div></div>
 <nav class="drawer-links">
-<a href="index.html">خانه</a><a href="mosques.html">یافتن مسجد</a><a href="activities.html">فعالیت‌ها</a><a href="schedule.html">برنامه هفتگی</a><a href="ring-registration.html">عضویت در حلقه</a><a href="register.html">ثبت‌نام اردو</a><a href="weekly-session.html">سانس هفتگی</a><a href="game.html">بازی حلقه</a><a href="leaderboard.html">رتبه‌بندی</a><a href="feedback.html">انتقاد و پیشنهاد</a><a href="contact.html">ارتباط با ما</a><a href="officials.html">ورود مسئولین</a><a href="coach.html">ورود مربیان</a><a href="login.html">ورود اعضا</a>
+<a href="index.html">خانه</a><a href="mosques.html">یافتن مسجد</a><a href="activities.html">فعالیت‌ها</a><a href="schedule.html">برنامه هفتگی</a><a href="ring-registration.html">عضویت در حلقه</a><a href="register.html">ثبت‌نام اردو</a><a href="weekly-session.html">سانس هفتگی</a><a href="game.html">بازی حلقه</a><a href="leaderboard.html">رتبه‌بندی</a><a href="feedback.html">انتقاد و پیشنهاد</a><a href="officials.html">ورود مسئولین</a><a href="coach.html">ورود مربیان</a><a href="login.html">ورود اعضا</a><a href="contact.html">ارتباط با ما</a>
 <div class="drawer-tools" aria-label="ابزارهای برنامه">
 <a class="drawer-settings-link" href="settings.html?return=index.html"><span class="drawer-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3H3.7a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg></span><span>تنظیمات برنامه</span><b>›</b></a>
 <button type="button" data-hy-share-drawer><span class="drawer-tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg></span><span>اشتراک‌گذاری حلقه‌یار</span><b>›</b></button>
@@ -73,8 +73,8 @@
 <script id="homeWeekInit">
 (function(){var root=document.getElementById('homeWeekDays'),month=document.getElementById('homeWeekMonth');if(!root)return;var now=new Date(),start=new Date(now);start.setDate(now.getDate()-((now.getDay()+1)%7));var names=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'],fmt=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{day:'numeric'}),mf=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',year:'numeric'});if(month)month.textContent=mf.format(now);names.forEach(function(n,i){var d=new Date(start);d.setDate(start.getDate()+i);var item=document.createElement('div'),name=document.createElement('span'),num=document.createElement('strong');item.className='home-week-day'+(d.toDateString()===now.toDateString()?' is-today':'');name.className='home-week-day__name';name.textContent=n;num.className='home-week-day__number';num.textContent=fmt.format(d);item.appendChild(name);item.appendChild(num);if(d.toDateString()===now.toDateString())item.setAttribute('aria-current','date');root.appendChild(item);});})();
 </script>
-<script src="js/main.js?v=6.24.0" defer></script>
-<script src="js/wisdom.js?v=6.24.0" defer></script>
+<script src="js/main.js?v=6.25.0" defer></script>
+<script src="js/wisdom.js?v=6.25.0" defer></script>
 <script>(function(){var s=document.getElementById("appSplash");if(!s)return;var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(function(){s.classList.add("is-hidden");window.setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s);},400);},reduced?350:1250);})();</script>
-<script src="js/app-enhancements.js?v=6.24.0" defer></script>
+<script src="js/app-enhancements.js?v=6.25.0" defer></script>
 </body></html>
