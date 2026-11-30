@@ -338,7 +338,7 @@
   /* ورود اجباری به محیط داخلی برنامه؛ صفحات ورود نقش‌ها مستثنا هستند. */
   function AuthGate() {
     var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    var publicPages = ['login.html', 'welcome.html', 'coach.html', 'officials.html', 'camp-official.html', 'network-admin.html', 'mosques.html'];
+    var publicPages = ['login.html', 'welcome.html', 'coach.html', 'officials.html', 'camp-official.html', 'network-admin.html', 'mosques.html', 'mosque-request.html'];
     if (publicPages.indexOf(page) >= 0) return true;
     var member = Session.getMember();
     var official = Session.getOfficial();
