@@ -33,7 +33,7 @@
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '6.26.0',
+    VERSION: '6.27.0',
     BACKEND_VERSION: '4.47.0-multi-mosque-foundation',
     BACKEND_COMPATIBLE_VERSIONS: ['4.46.0-weekly-sessions']
   };
@@ -1532,4 +1532,4 @@ function bindGlobalNavigation(){
 })();
 
 /* Load Android/web progressive experience features on every page. */
-(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.26.0';s.defer=true;document.head.appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.27.0';s.defer=true;document.head.appendChild(s)})();
