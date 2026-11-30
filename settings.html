@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1558a6"><meta name="description" content="تنظیمات برنامه حلقه‌یار"><title>تنظیمات | حلقه‌یار</title>
+<link rel="stylesheet" href="css/style.css?v=110-performance-2"><link rel="stylesheet" href="css/visual-refresh.css?v=6.22.0-auth-pages"><link rel="stylesheet" href="css/settings.css?v=1.0.0"><link rel="icon" type="image/svg+xml" href="images/halqeh-yar-mark.svg">
+<script>(function(){try{var p=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}'),t=p.theme;if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;if(p.reduceMotion)document.documentElement.dataset.reduceMotion='true';if(p.highContrast)document.documentElement.dataset.highContrast='true';if(p.compact)document.documentElement.dataset.compact='true';}catch(e){}})();</script></head>
+<body><div class="app-container app-shell hy-settings-page">
+<header class="app-header app-topbar settings-topbar"><a class="settings-back" id="settingsBack" href="index.html" aria-label="بازگشت">←</a><div class="header-brand"><span class="header-brand__mark"><img class="header-brand__logo" src="images/halqeh-yar-mark.svg" alt=""></span><div class="header-brand__title"><strong>تنظیمات</strong></div></div><span class="settings-topbar-spacer"></span></header>
+<main class="settings-content">
+<section class="settings-intro"><span class="settings-kicker">تجربه خودت را تنظیم کن</span><h1>تنظیمات برنامه</h1><p>ظاهر و شیوه نمایش حلقه‌یار را مطابق نیازت تغییر بده. تغییرات روی همین دستگاه ذخیره می‌شوند.</p></section>
+<section class="settings-group"><h2>نمایش و ظاهر</h2>
+<div class="settings-row"><div><b>پوسته برنامه</b><small>روشن، تاریک یا هماهنگ با دستگاه</small></div><select id="themeChoice" aria-label="پوسته برنامه"><option value="system">خودکار</option><option value="light">روشن</option><option value="dark">تاریک</option></select></div>
+<div class="settings-row settings-column"><div><b>اندازه نوشته‌ها</b><small>برای خوانایی بهتر، اندازه متن را تغییر بده</small></div><div class="font-size-control"><button type="button" id="fontDown" aria-label="کوچک‌تر">−</button><input id="fontRange" type="range" min="90" max="120" step="5" value="100"><button type="button" id="fontUp" aria-label="بزرگ‌تر">+</button><output id="fontValue">۱۰۰٪</output></div></div>
+</section>
+<section class="settings-group"><h2>دسترس‌پذیری</h2>
+<label class="settings-toggle"><span><b>کاهش حرکت‌ها</b><small>انیمیشن‌ها و جابه‌جایی‌های غیرضروری کمتر شوند</small></span><input type="checkbox" id="reduceMotion"><i></i></label>
+<label class="settings-toggle"><span><b>کنتراست بیشتر</b><small>مرزبندی و خوانایی اجزای صفحه تقویت شود</small></span><input type="checkbox" id="highContrast"><i></i></label>
+<label class="settings-toggle"><span><b>نمای فشرده</b><small>فاصله میان بخش‌ها کمتر شود تا محتوای بیشتری ببینی</small></span><input type="checkbox" id="compact"><i></i></label>
+</section>
+<section class="settings-group"><h2>اعلان‌ها</h2>
+<label class="settings-toggle"><span><b>اعلان‌های داخل برنامه</b><small>نمایش پیام‌ها در مرکز اعلان‌های خود حلقه‌یار</small></span><input type="checkbox" id="inAppNotifications"><i></i></label>
+<p class="settings-hint">این گزینه فقط اعلان‌های داخلی برنامه را کنترل می‌کند و به‌معنای فعال‌سازی اعلان پوش (Push) یا پیامک نیست.</p>
+</section>
+<section class="settings-group"><h2>درباره برنامه</h2>
+<a class="settings-link" href="feedback.html"><span><b>ارسال بازخورد و گزارش مشکل</b><small>پیشنهادها و ایرادهای برنامه را ثبت کن</small></span><strong>←</strong></a>
+<button class="settings-link" type="button" id="checkUpdate"><span><b>بررسی نسخه جدید</b><small>بررسی انتشار نسخه تازه حلقه‌یار</small></span><strong>↻</strong></button>
+<div class="settings-version"><span>حلقه‌یار</span><span>شبکه مساجد شهرستان</span></div>
+</section>
+<section class="settings-reset"><button type="button" id="resetSettings">بازگردانی تنظیمات پیش‌فرض</button><small>این کار فقط ترجیحات ظاهری و اعلان‌های داخلی را به حالت اولیه برمی‌گرداند؛ اطلاعات حساب و عضویت حذف نمی‌شوند.</small></section>
+</main></div><div class="hy-settings-toast" id="settingsToast" role="status" aria-live="polite"></div>
+<script src="js/app-enhancements.js?v=7.2.0-settings-page" defer></script><script src="js/settings.js?v=1.0.0" defer></script></body></html>
