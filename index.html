@@ -73,7 +73,7 @@
 <script id="homeWeekInit">
 (function(){var root=document.getElementById('homeWeekDays'),month=document.getElementById('homeWeekMonth');if(!root)return;var now=new Date(),start=new Date(now);start.setDate(now.getDate()-((now.getDay()+1)%7));var names=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'],fmt=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{day:'numeric'}),mf=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',year:'numeric'});if(month)month.textContent=mf.format(now);names.forEach(function(n,i){var d=new Date(start);d.setDate(start.getDate()+i);var item=document.createElement('div'),name=document.createElement('span'),num=document.createElement('strong');item.className='home-week-day'+(d.toDateString()===now.toDateString()?' is-today':'');name.className='home-week-day__name';name.textContent=n;num.className='home-week-day__number';num.textContent=fmt.format(d);item.appendChild(name);item.appendChild(num);if(d.toDateString()===now.toDateString())item.setAttribute('aria-current','date');root.appendChild(item);});})();
 </script>
-<script src="js/main.js?v=7.0.0-home-rebuild" defer></script>
+<script src="js/main.js?v=7.1.0-multi-mosque" defer></script>
 <script src="js/wisdom.js?v=6.11.0-homehierarchy" defer></script>
 <script>(function(){var s=document.getElementById("appSplash");if(!s)return;var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.setTimeout(function(){s.classList.add("is-hidden");window.setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s);},400);},reduced?350:1250);})();</script>
 <script src="js/app-enhancements.js?v=7.0.0-home-rebuild" defer></script>
