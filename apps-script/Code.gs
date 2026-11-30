@@ -3720,7 +3720,7 @@ function byNewest(a,b) {
 }
 /* ======================== شبکه مساجد: API پایه ======================== */
 function mosqueText_(v,max){return String(v==null?'':v).replace(/[<>]/g,'').trim().slice(0,max);}
-function validIranPhone_(v){var p=normalizeIranMobile_(String(v||''));return /^09\\d{9}$/.test(p)?p:'';}
+function validIranPhone_(v){var p=normalizeIranMobile_(String(v||''));return /^09\d{9}$/.test(p)?p:'';}
 function validCoordinate_(v,min,max){if(v===''||v==null)return '';var n=Number(v);if(!isFinite(n)||n<min||n>max)throw new Error('موقعیت جغرافیایی معتبر نیست');return n;}
 function masterNetworkAuth_(token){var a=requireToken(token,['coach']);if(!a.isMaster)throw new Error('این بخش فقط در اختیار مدیر مرکزی سامانه است');return a;}
 function mosquePublicShape_(m){return {id:String(m.id||''),name:String(m.name||''),address:String(m.address||''),city:String(m.city||''),province:String(m.province||''),latitude:m.latitude===''||m.latitude==null?null:Number(m.latitude),longitude:m.longitude===''||m.longitude==null?null:Number(m.longitude),imageUrl:String(m.imageUrl||''),themeColor:/^#[0-9a-f]{6}$/i.test(String(m.themeColor||''))?String(m.themeColor):'#245f9e',description:String(m.description||'')};}
@@ -3736,7 +3736,7 @@ function submitMosqueProposal_(p){
 function saveMosque_(p){
  var auth=masterNetworkAuth_(p.token),id=String(p.id||'').trim(),name=mosqueText_(p.name,140),imam=mosqueText_(p.imamName,100),imamPhone=validIranPhone_(p.imamPhone),address=mosqueText_(p.address,500),city=mosqueText_(p.city,100),province=mosqueText_(p.province,100),status=String(p.status||'فعال');
  if(!name||!imam||!imamPhone||!address||!city||!province)throw new Error('اطلاعات ضروری مسجد کامل نیست');if(['فعال','در انتظار بررسی','تعلیق'].indexOf(status)<0)throw new Error('وضعیت مسجد معتبر نیست');
- var imageUrl=String(p.imageUrl||'').trim();if(imageUrl&&(!/^https:\\/\\//i.test(imageUrl)||imageUrl.length>2048))throw new Error('نشانی تصویر باید یک پیوند امن HTTPS باشد');
+ var imageUrl=String(p.imageUrl||'').trim();if(imageUrl&&(!/^https:\/\//i.test(imageUrl)||imageUrl.length>2048))throw new Error('نشانی تصویر باید یک پیوند امن HTTPS باشد');
  var color=String(p.themeColor||'#245f9e');if(!/^#[0-9a-f]{6}$/i.test(color))throw new Error('رنگ نشان مسجد معتبر نیست');
  var sh=getSheet('مساجد'),rows=getSheetObjects('مساجد'),pos=id?findRow(sh,'id',id):0;if(id&&!pos)throw new Error('مسجد برای ویرایش پیدا نشد');var old=pos?rows.filter(function(x){return String(x.id)===id;})[0]||{}:{};
  var row={id:id||uid('MSQ'),name:name,imamName:imam,imamPhone:imamPhone,address:address,city:city,province:province,latitude:validCoordinate_(p.latitude,-90,90),longitude:validCoordinate_(p.longitude,-180,180),imageUrl:imageUrl,imageId:mosqueText_(p.imageId,256),themeColor:color,description:mosqueText_(p.description,1200),status:status,createdAt:String(old.createdAt||nowIso()),updatedAt:nowIso(),createdBy:String(old.createdBy||auth.subject||'master')};
