@@ -102,6 +102,7 @@ function init(){
    loading.innerHTML='<div class="hy-auth-loading-card"><span class="hy-auth-gear" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M20 4h8l1.5 5.2a15.5 15.5 0 0 1 3.5 1.5l4.9-2.4 5.7 5.7-2.4 4.9a15.5 15.5 0 0 1 1.5 3.5L48 24v8l-5.2 1.5a15.5 15.5 0 0 1-1.5 3.5l2.4 4.9-5.7 5.7-4.9-2.4a15.5 15.5 0 0 1-3.5 1.5L28 52h-8l-1.5-5.2a15.5 15.5 0 0 1-3.5-1.5l-4.9 2.4-5.7-5.7 2.4-4.9a15.5 15.5 0 0 1-1.5-3.5L0 32v-8l5.2-1.5a15.5 15.5 0 0 1 1.5-3.5l-2.4-4.9L10 8.4l4.9 2.4a15.5 15.5 0 0 1 3.5-1.5Z" transform="translate(4 0) scale(.83)"/><circle cx="24" cy="24" r="7"/></svg></span><strong>در حال اتصال به حلقه‌یار</strong><small>لطفاً چند لحظه صبر کن…</small></div>';
    document.body.appendChild(loading);
    document.body.classList.add('hy-auth-loading');
+   var authNavigating=false;
    try{
    var res=await service.post({action:'memberAuth',name:n,phone:p,password:pass});
    if(res&&res.pendingApproval){
@@ -131,9 +132,11 @@ function init(){
   finally{
     btn.disabled=false;btn.textContent=submitLabel;
     form.removeAttribute('aria-busy');
-    document.body.classList.remove('hy-auth-loading');
-    var activeOverlay=document.querySelector('.hy-auth-loading-overlay');
-    if(activeOverlay)activeOverlay.remove();
+    if(!authNavigating){
+     document.body.classList.remove('hy-auth-loading');
+     var activeOverlay=document.querySelector('.hy-auth-loading-overlay');
+     if(activeOverlay)activeOverlay.remove();
+    }
    }
  });
 }
