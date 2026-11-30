@@ -782,3 +782,59 @@ input:focus,select:focus,textarea:focus{border-color:#4b96d8!important;box-shado
 :root[data-theme="dark"] .home-app .app-events-section{background:linear-gradient(145deg,#172b40,#132438)!important;border-color:#30465d!important}
 @media(hover:hover){.app-quick-card:hover,.card-elevated:hover,.activity-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(21,88,166,.11)!important;border-color:#c5dcf4!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* HALQEYAR 6.22 — shared shell, readable navigation and brand contrast */
+.home-app .bottom-nav{
+  display:flex!important;align-items:stretch!important;justify-content:space-around!important;
+  background:rgba(255,255,255,.98)!important;border-top:1px solid #d7e5f4!important;
+  box-shadow:0 -8px 24px rgba(17,57,101,.09)!important;
+}
+.home-app .bottom-nav .nav-item{
+  display:flex!important;flex:1 1 0!important;min-width:0!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:3px!important;padding:4px 2px!important;background:transparent!important;
+  color:#5d7188!important;text-decoration:none!important;font-size:.66rem!important;
+  opacity:1!important;visibility:visible!important;
+}
+.home-app .bottom-nav .nav-item.active{color:#1558a6!important;font-weight:900!important}
+.home-app .bottom-nav .nav-item .nav-icon{
+  display:grid!important;place-items:center!important;width:34px!important;height:32px!important;
+  color:currentColor!important;background:transparent!important;border-radius:11px!important;
+}
+.home-app .bottom-nav .nav-item.active .nav-icon{background:#e7f1fd!important}
+.home-app .bottom-nav .nav-item .nav-icon svg{display:block!important;width:23px!important;height:23px!important;stroke:currentColor!important}
+.home-app .bottom-nav .nav-item>span:last-child{display:block!important;color:inherit!important;white-space:nowrap!important;line-height:1.45!important}
+:root[data-theme="dark"] .home-app .bottom-nav{background:rgba(18,31,46,.98)!important;border-color:#30465d!important}
+:root[data-theme="dark"] .home-app .bottom-nav .nav-item{color:#a9bbcf!important}
+:root[data-theme="dark"] .home-app .bottom-nav .nav-item.active{color:#8fc4f5!important}
+:root[data-theme="dark"] .home-app .bottom-nav .nav-item.active .nav-icon{background:#203b57!important}
+
+/* The brand mark remains its original colored artwork on a clean tile in both themes. */
+.header-brand__logo,.drawer-brand__logo,.app-splash-logo,.auth-page-mark img{
+  filter:none!important;opacity:1!important;visibility:visible!important;
+}
+.header-brand__mark,.drawer-head>span,.app-splash-mark,.auth-page-mark{
+  background:linear-gradient(145deg,#f5f9ff,#dcecff)!important;
+  border:1px solid #b9d2ed!important;
+}
+.header-brand__logo,.drawer-brand__logo{object-fit:contain!important}
+:root[data-theme="dark"] .header-brand__mark,
+:root[data-theme="dark"] .drawer-head>span,
+:root[data-theme="dark"] .app-splash-mark,
+:root[data-theme="dark"] .auth-page-mark{
+  background:linear-gradient(145deg,#f5f9ff,#dcecff)!important;
+  border-color:#8eb5dc!important;
+}
+:root[data-theme="dark"] .header-brand__logo,
+:root[data-theme="dark"] .drawer-brand__logo,
+:root[data-theme="dark"] .app-splash-logo,
+:root[data-theme="dark"] .auth-page-mark img{filter:none!important}
+
+/* Settings header uses dark-blue text on a light surface; no white-on-white labels. */
+.settings-topbar{background:rgba(255,255,255,.98)!important;border-bottom:1px solid #d8e5f2!important}
+.settings-topbar .header-brand__title strong{color:#174f8d!important}
+.settings-topbar .settings-back{background:#eaf2fc!important;color:#174f8d!important}
+:root[data-theme="dark"] .settings-topbar{background:#14263a!important;border-color:#30465d!important}
+:root[data-theme="dark"] .settings-topbar .header-brand__title strong{color:#e6f2ff!important}
+:root[data-theme="dark"] .settings-topbar .settings-back{background:#213b55!important;color:#d5eaff!important}
