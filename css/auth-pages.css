@@ -19,3 +19,10 @@
 .auth-settings-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .auth-settings-btn:hover{background:rgba(255,255,255,.17);transform:translateY(-1px)}
 .auth-settings-btn:active{transform:scale(.95)}
+
+/* Header identity: remove the former subtitle slot and align the larger wordmark with the logo */
+.login-header .header-brand{align-items:flex-end!important;gap:12px!important}
+.login-header .header-brand__title{display:flex!important;align-items:flex-end!important;min-height:42px!important;padding-bottom:2px!important}
+.login-header .header-brand__title strong{font-size:1.18rem!important;line-height:1.2!important;font-weight:950!important;letter-spacing:-.35px}
+.auth-settings-btn{background:#f3e7c4!important;border:1px solid #d8c48f!important;color:#174f8d!important;box-shadow:0 3px 10px rgba(0,0,0,.14)!important}
+.auth-settings-btn:hover{background:#fff4d7!important}
