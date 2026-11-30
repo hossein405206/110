@@ -209,3 +209,34 @@ html.hy-membership-pending .home-app .app-quick-section{
  .home-app .app-topbar .header-brand__mark{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;flex-basis:40px!important}
  .home-app .bottom-nav{height:68px!important;min-height:68px!important}
 }
+
+
+/* 6.26.0 — force stable brand artwork and gate homepage sections before membership resolution */
+html.hy-membership-pending .home-app .app-events-section,
+html.hy-membership-pending .home-app .home-week-strip,
+html.hy-membership-pending .home-app .app-quick-section{display:none!important;visibility:hidden!important;opacity:0!important;}
+.home-app .app-topbar .header-brand__mark,
+.home-app .drawer-head>span,
+.home-app .app-splash .app-splash-mark{
+  display:grid!important;place-items:center!important;overflow:hidden!important;isolation:isolate!important;
+  background:linear-gradient(145deg,#f3faf8,#e1f1ed)!important;border:1px solid #c5dfd9!important;
+}
+.home-app .app-topbar .header-brand__logo,
+.home-app .drawer-head .drawer-brand__logo,
+.home-app .app-splash .app-splash-logo,
+:root[data-theme="dark"] .home-app .app-topbar .header-brand__logo,
+:root[data-theme="dark"] .home-app .drawer-head .drawer-brand__logo,
+:root[data-theme="dark"] .home-app .app-splash .app-splash-logo{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center!important;filter:none!important;opacity:1!important;transform:none!important;
+}
+.home-app .app-topbar .header-brand__mark{width:43px!important;height:43px!important;min-width:43px!important;max-width:43px!important;padding:5px!important;}
+.home-app .drawer-head>span{width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;padding:5px!important;}
+.home-app .app-splash .app-splash-mark{width:min(58vw,210px)!important;height:min(58vw,210px)!important;max-width:210px!important;max-height:210px!important;padding:10px!important;border-radius:26px!important;}
+:root[data-theme="dark"] .home-app .app-topbar .header-brand__mark,
+:root[data-theme="dark"] .home-app .drawer-head>span,
+:root[data-theme="dark"] .home-app .app-splash .app-splash-mark{background:linear-gradient(145deg,#f3faf8,#e1f1ed)!important;border-color:#c5dfd9!important;}
+.home-app .app-events-section{animation:none!important;}
+.home-app .app-event-carousel .event-loading{min-height:180px!important;}
+.home-app .drawer-links>a[href="contact.html"]{order:99!important;}
+@media(prefers-reduced-motion:reduce){.home-app .app-splash .app-splash-mark{animation:none!important;}}
