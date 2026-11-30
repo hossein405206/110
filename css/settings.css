@@ -5,3 +5,12 @@
 :root[data-theme="light"] .settings-intro h1{color:#174f8d}
 :root[data-theme="dark"] .settings-intro h1{color:#e5f1ff}
 :root[data-theme="dark"] .settings-kicker{color:#83cfc5}
+
+
+/* Settings header contrast override — loaded after the shared visual system. */
+.settings-topbar{background:rgba(255,255,255,.98)!important;border-bottom:1px solid #d8e5f2!important}
+.settings-topbar .header-brand__title strong{color:#174f8d!important}
+.settings-topbar .settings-back{background:#eaf2fc!important;color:#174f8d!important}
+:root[data-theme="dark"] .settings-topbar{background:#14263a!important;border-color:#30465d!important}
+:root[data-theme="dark"] .settings-topbar .header-brand__title strong{color:#e6f2ff!important}
+:root[data-theme="dark"] .settings-topbar .settings-back{background:#213b55!important;color:#d5eaff!important}
