@@ -14,15 +14,19 @@
 .login-header .header-brand{margin:0!important;gap:11px!important}
 .login-header .header-brand__mark{background:linear-gradient(145deg,#f7f2df,#e8ddb9)!important;border:1px solid rgba(255,255,255,.5)!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
 .login-header .header-brand__logo{width:25px!important;height:29px!important;object-fit:contain!important;filter:none!important}
-.login-header .header-brand small{color:rgba(255,255,255,.72)!important;font-size:.62rem!important}
+.login-header .header-brand small{color:#d7eaff!important;font-size:.66rem!important;font-weight:750!important;margin-top:3px!important;display:block!important}
 .auth-settings-btn{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.17);border-radius:13px;background:rgba(255,255,255,.09);color:#fff;cursor:pointer;transition:background .18s,transform .18s}
 .auth-settings-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .auth-settings-btn:hover{background:rgba(255,255,255,.17);transform:translateY(-1px)}
 .auth-settings-btn:active{transform:scale(.95)}
 
-/* Header identity: remove the former subtitle slot and align the larger wordmark with the logo */
+/* Theme-aware brand subtitle and aligned header identity */
 .login-header .header-brand{align-items:flex-end!important;gap:12px!important}
-.login-header .header-brand__title{display:flex!important;align-items:flex-end!important;min-height:42px!important;padding-bottom:2px!important}
+.login-header .header-brand__title{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;min-height:42px!important;padding:0!important}
 .login-header .header-brand__title strong{font-size:1.18rem!important;line-height:1.2!important;font-weight:950!important;letter-spacing:-.35px}
-.auth-settings-btn{background:#f3e7c4!important;border:1px solid #d8c48f!important;color:#174f8d!important;box-shadow:0 3px 10px rgba(0,0,0,.14)!important}
-.auth-settings-btn:hover{background:#fff4d7!important}
+.auth-settings-btn{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.28)!important;color:#f4f8ff!important;box-shadow:0 3px 10px rgba(0,0,0,.12)!important;text-decoration:none!important}
+.auth-settings-btn:hover{background:rgba(255,255,255,.2)!important}
+:root[data-theme="light"] .login-header .header-brand small{color:#cfe5ff!important}
+:root[data-theme="dark"] .login-header .header-brand small{color:#8ee0d0!important}
+:root[data-theme="dark"] .auth-settings-btn{background:rgba(111,204,190,.12)!important;border-color:rgba(142,224,208,.32)!important;color:#a8eadf!important}
+.login-header .header-brand__title strong{color:#fff!important}
