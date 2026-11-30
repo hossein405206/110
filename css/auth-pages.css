@@ -12,7 +12,8 @@
 /* First-entry header: clear brand contrast and accessible pre-login settings */
 .login-header{display:flex!important;align-items:center!important;justify-content:space-between!important;padding-inline:18px!important}
 .login-header .header-brand{margin:0!important;gap:11px!important}
-.login-header .header-brand__mark{background:linear-gradient(145deg,#f7f2df,#e8ddb9)!important;border:1px solid rgba(255,255,255,.5)!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
+.login-header .header-brand__mark{background:linear-gradient(145deg,#e8f3ff,#cfe4fb)!important;border:1px solid rgba(255,255,255,.5)!important;box-shadow:0 4px 12px rgba(0,0,0,.18)!important}
+:root[data-theme="dark"] .login-header .header-brand__mark{background:linear-gradient(145deg,#254b68,#17364f)!important;border-color:rgba(142,224,208,.3)!important}
 .login-header .header-brand__logo{width:25px!important;height:29px!important;object-fit:contain!important;filter:none!important}
 .login-header .header-brand small{color:#d7eaff!important;font-size:.66rem!important;font-weight:750!important;margin-top:3px!important;display:block!important}
 .auth-settings-btn{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.17);border-radius:13px;background:rgba(255,255,255,.09);color:#fff;cursor:pointer;transition:background .18s,transform .18s}
