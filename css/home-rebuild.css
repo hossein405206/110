@@ -240,3 +240,8 @@ html.hy-membership-pending .home-app .app-quick-section{display:none!important;v
 .home-app .app-event-carousel .event-loading{min-height:180px!important;}
 .home-app .drawer-links>a[href="contact.html"]{order:99!important;}
 @media(prefers-reduced-motion:reduce){.home-app .app-splash .app-splash-mark{animation:none!important;}}
+
+/* Splash is outside .home-app: keep its logo tile and artwork independently constrained. */
+.app-splash .app-splash-mark{display:grid!important;place-items:center!important;overflow:hidden!important;isolation:isolate!important;width:min(58vw,210px)!important;height:min(58vw,210px)!important;max-width:210px!important;max-height:210px!important;padding:10px!important;border-radius:26px!important;background:linear-gradient(145deg,#f3faf8,#e1f1ed)!important;border:1px solid #c5dfd9!important;box-shadow:0 12px 30px rgba(16,87,78,.10)!important;}
+.app-splash .app-splash-logo,:root[data-theme="dark"] .app-splash .app-splash-logo{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;filter:none!important;opacity:1!important;}
+:root[data-theme="dark"] .app-splash .app-splash-mark{background:linear-gradient(145deg,#f3faf8,#e1f1ed)!important;border-color:#c5dfd9!important;}
