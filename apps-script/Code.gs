@@ -70,7 +70,7 @@ var HEADERS = {
 /* HTTP                                                                      */
 /* -------------------------------------------------------------------------- */
 
-var APP_VERSION = '4.46.0-weekly-sessions';
+var APP_VERSION = '4.47.0-multi-mosque-foundation';
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
