@@ -37,8 +37,14 @@ async function sendRequest(){
  const b=$('#requestMosqueJoin'),status=$('#mosqueJoinStatus');if(!selected)return;
  if(!token()){location.href='login.html?return='+encodeURIComponent('mosques.html');return;}
  b.disabled=true;b.textContent='در حال ارسال درخواست…';
- try{const r=await KanoonApp.api.post({action:'requestMosqueMembership',token:token(),mosqueId:selected.id});status.hidden=false;status.textContent=r.message||'درخواستت ارسال شد. پس از بررسی مسئول مسجد نتیجه مشخص می‌شود.';b.textContent='درخواست ارسال شد';}
+ try{const r=await KanoonApp.api.post({action:'requestMosqueMembership',token:token(),mosqueId:selected.id});status.hidden=false;status.textContent=r.message||'درخواستت ارسال شد. پس از بررسی مسئول مسجد نتیجه مشخص می‌شود.';b.textContent='درخواست ارسال شد';await loadMyMemberships();}
  catch(e){status.hidden=false;status.textContent=e.message||'ارسال درخواست انجام نشد';b.disabled=false;b.textContent='تلاش دوباره برای عضویت'}
+}
+async function loadMyMemberships(){
+ const box=$('#myMosqueMemberships');if(!token()){box.style.display='none';return}
+ try{const r=await KanoonApp.api.post({action:'listMyMosqueMemberships',token:token()});const items=r.items||[];if(!items.length){box.style.display='none';return}
+ box.style.display='block';box.innerHTML='<div style="margin:12px 1px 8px;font-size:12px;font-weight:900;color:var(--md-ink)">وضعیت عضویت‌های من</div>'+items.map(x=>{const status=x.status==='تأیید شد'?'عضویت فعال':(x.status==='رد شد'?'درخواست رد شده':'در انتظار بررسی');const color=x.status==='تأیید شد'?'#21834d':(x.status==='رد شد'?'#ad4a40':'#9a7427');return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:7px;padding:11px;border:1px solid var(--md-line);border-radius:13px;background:var(--md-surface,#fff);font-size:10px"><b>'+esc(x.mosque&&x.mosque.name||'مسجد')+'</b><span style="color:'+color+';font-weight:800">'+status+'</span></div>'}).join('');
+ }catch(e){box.style.display='none'}
 }
 async function load(){
  try{const r=await KanoonApp.api.get({action:'listMosquesPublic'});all=r.items||[];filtered=all.slice();renderList();}
@@ -49,7 +55,7 @@ function start(){
  $('#mosqueSearchClear').addEventListener('click',()=>{$('#mosqueSearch').value='';filter()});
  $('#mosqueModalClose').addEventListener('click',()=>$('#mosqueModal').classList.remove('open'));
  $('#mosqueModal').addEventListener('click',e=>{if(e.target.id==='mosqueModal')$('#mosqueModal').classList.remove('open')});
- load();
+ load();loadMyMemberships();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
