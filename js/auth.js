@@ -82,10 +82,14 @@ function init(){
  if(new URLSearchParams(window.location.search).get('reason')==='session-expired')toast('نشست ورودت منقضی شده؛ دوباره با شماره همراه و گذرواژه وارد شو.','error');
  var form=$('#memberForm'), name=$('#nameInput'), phone=$('#phoneInput'), password=$('#passwordInput'), btn=$('#memberSubmit');
  if(!form||!name||!phone||!password)return;
+ var authMode=form.getAttribute('data-auth-mode')==='register'?'register':'login';
+ var submitLabel=authMode==='register'?'ساخت حساب':'ورود';
+ if(authMode==='register')name.required=true;
  phone.addEventListener('input',function(){phone.value=normalizeDigits(phone.value).replace(/\D/g,'').slice(0,11);});
  form.addEventListener('submit',async function(e){
   e.preventDefault();
-  var n=name.value.trim().replace(/\s+/g,' '), p=normalizeDigits(phone.value).trim(), pass=password.value;
+  var n=authMode==='register'?name.value.trim().replace(/\s+/g,' '):'', p=normalizeDigits(phone.value).trim(), pass=password.value;
+  if(authMode==='register'&&n.split(' ').filter(Boolean).length<2){toast('نام و نام خانوادگی را کامل وارد کن','error');name.focus();return;}
   if(!validPhone(p)){toast('شماره همراه نامعتبر است','error');phone.focus();return;}
   if(!pass||pass.length<8){toast('گذرواژه باید دست‌کم ۸ نویسه داشته باشد','error');password.focus();return;}
   var service=api(); if(!service){toast('اتصال به سرور آماده نیست','error');return;}
@@ -116,7 +120,7 @@ function init(){
    password.value='';
    window.scrollTo(0,0);
   }catch(err){toast(err.message||'خطا در ورود','error');}
-  finally{btn.disabled=false;btn.textContent='ورود / ساخت حساب';}
+  finally{btn.disabled=false;btn.textContent=submitLabel;}
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
