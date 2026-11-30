@@ -82,7 +82,7 @@ function login(){
    loginStatus('',false);
    if(loginPanel)loginPanel.classList.add('hidden');
    if(dashboard)dashboard.classList.remove('hidden');
-   if(state.isMaster)loadCoaches();
+   if(state.isMaster){loadCoaches();var networkLink=document.getElementById('networkAdminQuickLink');if(networkLink){networkLink.hidden=false;networkLink.style.display='block';}}
    if(state.isMaster||state.permissions.officials)loadOfficials();
    if(state.isMaster||state.permissions.feedback)loadFeedback();
   }catch(err){
