@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1558a6"><title>یافتن مسجد | حلقه‌یار</title>
+<link rel="stylesheet" href="css/style.css?v=110-performance-2">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--md-blue:#1558a6;--md-ink:#193c60;--md-muted:#71849a;--md-line:#dce7f2;--md-bg:#f2f6fb}
+body{background:var(--md-bg)!important;color:var(--md-ink)}
+.md-shell{max-width:900px;margin:auto;min-height:100dvh;padding:0 15px 34px}
+.md-head{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 0;background:rgba(242,246,251,.94);backdrop-filter:blur(14px)}
+.md-back{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--md-line);border-radius:14px;background:#fff;color:var(--md-blue);text-decoration:none;font-size:21px}
+.md-title{flex:1}.md-title b{display:block;font-size:16px;font-weight:900}.md-title small{color:var(--md-muted);font-size:10px}
+.md-intro{padding:20px;border-radius:22px;background:linear-gradient(125deg,#12385f,#1558a6 65%,#3487c8);color:white;box-shadow:0 12px 30px #1558a622}
+.md-intro h1{margin:0 0 5px;color:#fff;font-size:21px;font-weight:900}.md-intro p{margin:0;color:#dcecff;font-size:11px;line-height:1.9}
+.md-search{display:flex;align-items:center;gap:9px;margin:15px 0 12px;padding:0 13px;height:52px;border:1px solid var(--md-line);border-radius:15px;background:#fff;box-shadow:0 5px 16px #163f6810}
+.md-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--md-ink);font:inherit;font-size:12px}
+.md-search svg{width:19px;stroke:#6e89a4;fill:none;stroke-width:1.8}
+.md-map-wrap{overflow:hidden;border:1px solid var(--md-line);border-radius:21px;background:#e7eef5;box-shadow:0 8px 22px #1b466b0d}
+#mosqueMap{height:330px;width:100%;z-index:1}
+.md-map-note{padding:8px 12px;background:white;color:#8294a7;font-size:9px}
+.md-results-head{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}.md-results-head b{font-size:15px;font-weight:900}.md-results-head span{font-size:10px;color:var(--md-muted)}
+.md-list{display:grid;gap:10px}
+.md-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--md-line);border-radius:17px;background:white;box-shadow:0 5px 16px #173f6608;cursor:pointer}
+.md-avatar{display:grid;place-items:center;flex:0 0 50px;width:50px;height:50px;overflow:hidden;border-radius:15px;color:white;font-size:21px;font-weight:900}
+.md-avatar img{width:100%;height:100%;object-fit:cover}
+.md-card-info{flex:1;min-width:0}.md-card-info b{display:block;font-size:12px;font-weight:900}.md-card-info small{display:block;margin-top:4px;color:var(--md-muted);font-size:10px;line-height:1.7}
+.md-card>svg{width:18px;stroke:#8da1b5;fill:none;stroke-width:2}
+.md-empty{padding:25px;border:1px dashed #cbd9e7;border-radius:17px;background:white;color:var(--md-muted);font-size:11px;text-align:center;line-height:2}
+.md-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:flex-end;justify-content:center;background:#091b2e77;padding:15px}
+.md-modal.open{display:flex}
+.md-sheet{width:min(100%,520px);max-height:88dvh;overflow:auto;padding:18px;border-radius:23px;background:#fff;box-shadow:0 20px 60px #071b2d55}
+.md-sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.md-sheet-head button{width:34px;height:34px;border:0;border-radius:11px;background:#eef3f8;color:#315a80;font-size:21px}
+.md-detail-cover{display:flex;align-items:center;gap:12px;padding:14px;border-radius:17px;background:#f2f6fb}.md-detail-cover .md-avatar{width:58px;height:58px;flex-basis:58px}.md-detail-cover h2{margin:0;font-size:16px;font-weight:900}.md-detail-cover p{margin:4px 0 0;color:var(--md-muted);font-size:10px}
+.md-detail-text{margin:13px 2px;color:#516b83;font-size:11px;line-height:2}
+.md-detail-address{display:flex;gap:8px;align-items:flex-start;padding:11px;border:1px solid var(--md-line);border-radius:13px;color:#526e87;font-size:10px;line-height:1.8}
+.md-primary{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:14px;background:var(--md-blue);color:#fff;font:800 12px inherit;cursor:pointer}
+.md-primary:disabled{opacity:.55;cursor:wait}
+.md-status{margin-top:10px;padding:10px;border-radius:12px;background:#eaf4ff;color:#315d84;font-size:10px;line-height:1.8}
+.leaflet-popup-content-wrapper{border-radius:13px}.leaflet-popup-content{font-family:EstedadLocal,Tahoma,sans-serif;font-size:11px}
+@media(min-width:700px){.md-shell{padding-top:8px}.md-modal{align-items:center}.md-sheet{border-radius:23px}#mosqueMap{height:420px}}
+:root[data-theme="dark"] body{background:#0d1723!important;color:#e8f1fb}
+:root[data-theme="dark"] .md-head{background:rgba(13,23,35,.94)}
+:root[data-theme="dark"] .md-back,:root[data-theme="dark"] .md-search,:root[data-theme="dark"] .md-card,:root[data-theme="dark"] .md-map-note,:root[data-theme="dark"] .md-sheet,:root[data-theme="dark"] .md-empty{background:#152638;border-color:#2a4057;color:#e8f1fb}
+:root[data-theme="dark"] .md-search input,:root[data-theme="dark"] .md-detail-cover h2{color:#e8f1fb}
+:root[data-theme="dark"] .md-detail-cover{background:#1a2c40}
+</style>
+</head>
+<body>
+<div class="md-shell">
+<header class="md-head"><a class="md-back" href="index.html" aria-label="بازگشت">→</a><div class="md-title"><b>یافتن مسجد</b><small>مسجد موردنظرت را روی نقشه پیدا کن</small></div></header>
+<section class="md-intro"><h1>مسجد خودت را پیدا کن</h1><p>نام مسجد یا شهر را جستجو کن، مشخصاتش را ببین و درخواست عضویت بفرست.</p></section>
+<label class="md-search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="mosqueSearch" type="search" placeholder="جستجوی نام مسجد، شهر یا محله..." autocomplete="off"><span id="mosqueSearchClear" hidden>×</span></label>
+<div class="md-map-wrap"><div id="mosqueMap" aria-label="نقشه مساجد"></div><div class="md-map-note">برای مشاهده مشخصات، نشان مسجد را انتخاب کن · نقشه با انتساب OpenStreetMap</div></div>
+<div class="md-results-head"><b>مساجد ثبت‌شده</b><span id="mosqueCount">در حال دریافت اطلاعات…</span></div>
+<div class="md-list" id="mosqueList"><div class="md-empty">در حال بارگذاری فهرست مساجد…</div></div>
+</div>
+<div class="md-modal" id="mosqueModal" role="dialog" aria-modal="true" aria-label="مشخصات مسجد"><section class="md-sheet"><div class="md-sheet-head"><b>مشخصات مسجد</b><button id="mosqueModalClose" aria-label="بستن">×</button></div><div id="mosqueDetail"></div></section></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/main.js?v=5.92.0"></script>
+<script src="js/mosques.js?v=1.0.0-network-mvp"></script>
+</body></html>
