@@ -119,9 +119,13 @@ function init(){
    if(window.KanoonApp&&window.KanoonApp.session)window.KanoonApp.session.setMember(res.member,res.token);
    var returnTo = new URLSearchParams(window.location.search).get('return') || 'index.html';
    if (/^[a-z0-9-]+\.html(?:\?[^#]*)?(?:#[\w-]+)?$/i.test(returnTo) && !/^login\.html/i.test(returnTo)) {
+    authNavigating=true;
+
     window.location.replace(returnTo);
     return;
    }
+   authNavigating=true;
+
    window.location.replace('index.html');
    return;
    $('#welcomeSubtitle').textContent=!res.existing?'حساب شما با موفقیت ساخته شد':(res.passwordInitialized?'حساب قدیمی فعال شد؛ از این به بعد با شماره و گذرواژه وارد شو':'ورود با موفقیت انجام شد');
