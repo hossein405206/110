@@ -33,7 +33,7 @@
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '5.92.0',
+    VERSION: '5.96.0',
     BACKEND_VERSION: '4.47.0-multi-mosque-foundation',
     BACKEND_COMPATIBLE_VERSIONS: ['4.46.0-weekly-sessions']
   };
@@ -1461,18 +1461,47 @@ function renderHomeIcons(){
   });
 }
   /* V5 navigation — ورود یا پروفایل */
-function buildBottomNav() {
+async function applyMembershipGate() {
+   var path=(location.pathname.split('/').pop()||'index.html').toLowerCase();
+   if(path!=='index.html'&&path!=='')return;
+   var allowed=false;
+   try {
+     var session=window.KanoonApp&&window.KanoonApp.session;
+     var member=session&&session.getMember();
+     var service=window.KanoonApp&&window.KanoonApp.api;
+     if(member&&member.token&&service){
+       var result=await service.post({action:'listMyMosqueMemberships',token:member.token});
+       allowed=(result.items||[]).some(function(x){
+         return x && (x.status==='تأیید شد' || x.approved===true || x.isActive===true);
+       });
+     }
+   } catch(e) { Logger.info('Membership gate:',e); }
+   window.HalqehMembershipState={hasApproved:allowed};
+   if(!allowed){
+     var restricted=['activities.html','schedule.html','game.html','ring-registration.html','register.html','weekly-session.html','leaderboard.html'];
+     document.querySelectorAll('a[href]').forEach(function(a){
+       var href=(a.getAttribute('href')||'').split('?')[0].split('#')[0].split('/').pop();
+       if(restricted.indexOf(href)>=0){a.hidden=true;a.style.setProperty('display','none','important');a.setAttribute('aria-hidden','true');}
+     });
+   }
+ }
+ function buildBottomNav() {
   var nav=document.querySelector('.bottom-nav'); if(!nav)return;
   var path=(location.pathname.split('/').pop()||'index.html').toLowerCase();
   var session=window.KanoonApp&&window.KanoonApp.session;
   var member=session?session.getMember():null;
   var official=session?session.getOfficial():null;
   var staffPage=['officials.html','attendance.html','supervision.html'].indexOf(path)>=0 || !!official;
-  var items=[
+  var hasMosqueAccess=!!(window.HalqehMembershipState&&window.HalqehMembershipState.hasApproved);
+  var items=hasMosqueAccess?[
     ['index.html','house','خانه'],
     ['activities.html','calendar-range','فعالیت‌ها'],
     ['schedule.html','calendar-clock','برنامه'],
     ['game.html','gamepad-2','بازی'],
+    staffPage?['officials.html','users-round','مسئولین']:[member?'profile.html':'login.html',member?'user-round':'log-in',member?'پروفایل':'ورود']
+  ]:[
+    ['index.html','house','خانه'],
+    ['mosques.html','map-pin','یافتن مسجد'],
     staffPage?['officials.html','users-round','مسئولین']:[member?'profile.html':'login.html',member?'user-round':'log-in',member?'پروفایل':'ورود']
   ];
   nav.innerHTML=items.map(function(x){var active=path===x[0]?' active':'';var isProfile=x[2]==='پروفایل';var photo=member&&isProfile?String(member.profileImage||'').trim():'';var avatar=photo?'<img class="nav-profile-photo" src="'+DOM.escape(photo)+'" alt="تصویر پروفایل" loading="eager" decoding="async" onerror="this.remove();this.parentNode.classList.remove(\'has-profile-photo\')">':uiIcon(x[1],'nav-svg');return '<a class="nav-item'+active+(isProfile?' nav-profile-item':'')+'" href="'+x[0]+'"><span class="nav-icon'+(isProfile&&member&&member.profileImage?' has-profile-photo':'')+'">'+avatar+'</span><span>'+x[2]+'</span></a>'}).join('');
@@ -1485,12 +1514,13 @@ function bindGlobalNavigation(){
   Array.prototype.slice.call(document.querySelectorAll('[data-close-drawer]')).forEach(function(b){b.addEventListener('click',function(){if(drawer){drawer.classList.remove('open');if(back)back.classList.remove('open');document.body.classList.remove('drawer-open')}})});
 }
 (function(){
-  function bootV4Navigation(){
+  async function bootV4Navigation(){
     renderHomeIcons();
+    await applyMembershipGate();
     if(typeof bindGlobalNavigation==='function') bindGlobalNavigation();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bootV4Navigation); else bootV4Navigation();
 })();
 
 /* Load Android/web progressive experience features on every page. */
-(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=1.0.0';s.defer=true;document.head.appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=1.4.0-global-experience';s.defer=true;document.head.appendChild(s)})();
