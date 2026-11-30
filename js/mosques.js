@@ -14,7 +14,7 @@ function drawMarkers(){
  if(!map)return;
  filtered.forEach(m=>{if(m.latitude==null||m.longitude==null||!isFinite(m.latitude)||!isFinite(m.longitude))return;
  const color=/^#[0-9a-f]{6}$/i.test(m.themeColor||'')?m.themeColor:'#245f9e';
- const icon=L.divIcon({className:'',html:'<div style="width:27px;height:27px;border:3px solid white;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:'+color+';box-shadow:0 2px 9px #173b6070"><span style="display:block;transform:rotate(45deg);color:white;font-size:12px;text-align:center;line-height:21px">م</span></div>',iconSize:[27,27],iconAnchor:[13,25]});
+ const pinFace=m.imageUrl?'<img src="'+esc(m.imageUrl)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<span style="display:block;color:white;font-size:14px;font-weight:900;text-align:center;line-height:34px">م</span>';const icon=L.divIcon({className:'',html:'<div style="width:38px;height:38px;border:3px solid white;border-radius:50%;background:'+color+';box-shadow:0 2px 9px #173b6070;overflow:hidden">'+pinFace+'</div>',iconSize:[38,38],iconAnchor:[19,19]});
  const marker=L.marker([m.latitude,m.longitude],{icon}).addTo(map);marker.bindTooltip(esc(m.name),{direction:'top'});marker.on('click',()=>openDetail(m));markers.push(marker);
  });
  if(markers.length>1){const group=L.featureGroup(markers);map.fitBounds(group.getBounds().pad(.18),{maxZoom:14})}else if(markers.length===1)map.setView(markers[0].getLatLng(),14);
