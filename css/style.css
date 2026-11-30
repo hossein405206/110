@@ -3136,3 +3136,10 @@ a,button{touch-action:manipulation}
  .app-container::before,.app-container::after{display:none!important}
  .app-header::before,.app-header::after{filter:none!important}
 }
+
+/* Unified header wordmark: no empty subtitle line */
+.header-brand__title{display:flex;flex-direction:column;justify-content:flex-end;align-self:stretch;min-width:0;padding-bottom:2px}
+.header-brand__title strong{font-size:1.08rem!important;line-height:1.15!important;font-weight:950!important}
+.home-app .app-header .header-brand{align-items:flex-end!important}
+.home-app .app-header .header-brand__title{justify-content:flex-end!important;padding-bottom:3px!important}
+.home-app .app-header .header-brand__title strong{font-size:1.12rem!important;line-height:1.15!important}
