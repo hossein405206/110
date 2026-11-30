@@ -1,0 +1,26 @@
+<!doctype html><html lang="fa" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1558a6"><title>درخواست ثبت مسجد | حلقه‌یار</title>
+<link rel="stylesheet" href="css/style.css?v=110-performance-2"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{background:#f2f6fb!important;color:#173c60}.mr-shell{max-width:700px;margin:auto;padding:14px;min-height:100dvh}.mr-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}.mr-head a{display:grid;place-items:center;width:40px;height:40px;border:1px solid #dce7f2;border-radius:13px;background:white;color:#1558a6;text-decoration:none}.mr-head h1{margin:0;font-size:16px;font-weight:900}.mr-head small{color:#71849a;font-size:10px}.mr-hero{padding:18px;border-radius:20px;background:linear-gradient(125deg,#12385f,#1558a6 65%,#3487c8);color:white}.mr-hero b{font-size:17px}.mr-hero p{margin:6px 0 0;color:#dcecff;font-size:10px;line-height:2}.mr-form{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:14px;padding:16px;border:1px solid #dce7f2;border-radius:18px;background:#fff}.mr-field{display:grid;gap:5px}.mr-field.full{grid-column:1/-1}.mr-field label{font-size:10px;font-weight:800;color:#4e6881}.mr-field input,.mr-field textarea{width:100%;min-width:0;padding:11px;border:1px solid #dce6ef;border-radius:11px;background:#fff;color:#173c60;font:11px inherit;outline:0}.mr-field textarea{min-height:76px;resize:vertical}.mr-field input:focus,.mr-field textarea:focus{border-color:#4381bd;box-shadow:0 0 0 3px #1558a614}.mr-note{padding:11px;border-radius:12px;background:#edf5fd;color:#456987;font-size:10px;line-height:1.9}.mr-map{height:220px;border:1px solid #dce7f2;border-radius:13px;overflow:hidden}.mr-submit{grid-column:1/-1;min-height:48px;border:0;border-radius:13px;background:#1558a6;color:#fff;font:800 12px inherit}.mr-status{grid-column:1/-1;padding:10px;border-radius:11px;font-size:10px;line-height:1.9}.mr-status:empty{display:none}.mr-status.ok{background:#e8f7ee;color:#21633d}.mr-status.err{background:#fff0ee;color:#a53c33}
+@media(max-width:520px){.mr-form{grid-template-columns:1fr}.mr-field.full,.mr-submit,.mr-status{grid-column:1}}
+:root[data-theme="dark"] body{background:#0d1723!important;color:#e8f1fb}:root[data-theme="dark"] .mr-form{background:#152638;border-color:#2a4057}:root[data-theme="dark"] .mr-field label{color:#c2d6e9}:root[data-theme="dark"] .mr-field input,:root[data-theme="dark"] .mr-field textarea{background:#102033;border-color:#344d66;color:#e8f1fb}
+</style></head><body><main class="mr-shell">
+<header class="mr-head"><a href="mosques.html">→</a><div><h1>درخواست ثبت مسجد</h1><small>معرفی مسجد برای بررسی و اضافه‌شدن به نقشه</small></div></header>
+<section class="mr-hero"><b>مسجدتان در حلقه‌یار نیست؟</b><p>مشخصات را ثبت کن تا درخواست بررسی شود. پس از بررسی اولیه، برای هماهنگی و تأیید اطلاعات با شماره ثبت‌شده تماس می‌گیریم.</p></section>
+<form id="mosqueProposalForm" class="mr-form">
+<div class="mr-field"><label for="pMosque">نام مسجد *</label><input id="pMosque" required maxlength="140" placeholder="مثلاً مسجد امام رضا"></div>
+<div class="mr-field"><label for="pImam">نام امام جماعت *</label><input id="pImam" required maxlength="100"></div>
+<div class="mr-field"><label for="pImamPhone">شماره تماس امام جماعت *</label><input id="pImamPhone" required inputmode="tel" maxlength="16" placeholder="09xxxxxxxxx"></div>
+<div class="mr-field"><label for="pProvince">استان *</label><input id="pProvince" required maxlength="100"></div>
+<div class="mr-field"><label for="pCity">شهر *</label><input id="pCity" required maxlength="100"></div>
+<div class="mr-field full"><label for="pAddress">نشانی کامل مسجد *</label><textarea id="pAddress" required maxlength="500" placeholder="خیابان، محله، کوچه و نشانی دقیق"></textarea></div>
+<div class="mr-field full"><label>موقعیت روی نقشه (اختیاری؛ برای ثبت نقطه مسجد روی نقشه بزن)</label><div id="proposalMap" class="mr-map"></div><div style="display:flex;gap:7px"><input id="pLat" placeholder="عرض جغرافیایی" readonly><input id="pLng" placeholder="طول جغرافیایی" readonly></div></div>
+<div class="mr-field"><label for="pSubmitter">نام و نام خانوادگی ثبت‌کننده *</label><input id="pSubmitter" required maxlength="100"></div>
+<div class="mr-field"><label for="pSubmitterPhone">شماره تماس ثبت‌کننده *</label><input id="pSubmitterPhone" required inputmode="tel" maxlength="16" placeholder="09xxxxxxxxx"></div>
+<div class="mr-field full"><label for="pNotes">توضیحات تکمیلی</label><textarea id="pNotes" maxlength="1000" placeholder="زمان مناسب تماس یا توضیحی که به بررسی کمک می‌کند"></textarea></div>
+<div class="mr-note full">شماره تماس امام جماعت و ثبت‌کننده برای بررسی و هماهنگی استفاده می‌شود و در نقشه عمومی نمایش داده نخواهد شد.</div>
+<button class="mr-submit" type="submit" id="proposalSubmit">ارسال درخواست بررسی</button><div class="mr-status" id="proposalStatus" role="status" aria-live="polite"></div>
+</form></main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="js/main.js?v=5.92.0"></script><script src="js/mosque-request.js?v=1.0.0"></script>
+</body></html>
