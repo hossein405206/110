@@ -35,6 +35,7 @@ function openDetail(m){
 }
 async function sendRequest(){
  const b=$('#requestMosqueJoin'),status=$('#mosqueJoinStatus');if(!selected)return;
+ if(!token()){location.href='login.html?return='+encodeURIComponent('mosques.html');return;}
  b.disabled=true;b.textContent='در حال ارسال درخواست…';
  try{const r=await KanoonApp.api.post({action:'requestMosqueMembership',token:token(),mosqueId:selected.id});status.hidden=false;status.textContent=r.message||'درخواستت ارسال شد. پس از بررسی مسئول مسجد نتیجه مشخص می‌شود.';b.textContent='درخواست ارسال شد';}
  catch(e){status.hidden=false;status.textContent=e.message||'ارسال درخواست انجام نشد';b.disabled=false;b.textContent='تلاش دوباره برای عضویت'}
