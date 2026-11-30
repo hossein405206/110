@@ -416,6 +416,11 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
 
   if (action === 'ping') return { ok: true, service: '313', version: APP_VERSION, serverTime: nowIso() };
   if (action === 'listMosquesPublic') return listMosquesPublic_();
+  if (action === 'listMyMosqueMemberships') return listMyMosqueMemberships_(p);
+  if (action === 'listMosqueProposals') return listMosqueProposals_(p);
+  if (action === 'listMosqueMembershipRequests') return listMosqueMembershipRequests_(p);
+  if (action === 'listMosqueManagers') return listMosqueManagers_(p);
+  if (action === 'listMosqueMembers') return listMosqueMembers_(p);
   if (action === 'getMosquePublic') return getMosquePublic_(p.id);
 
   if (action === 'coachStatus') {
@@ -3711,4 +3716,74 @@ function localDateOnly(date) {
 
 function byNewest(a,b) {
   return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+}
+/* ======================== شبکه مساجد: API پایه ======================== */
+function mosqueText_(v,max){return String(v==null?'':v).replace(/[<>]/g,'').trim().slice(0,max);}
+function validIranPhone_(v){var p=normalizeIranMobile_(String(v||''));return /^09\\d{9}$/.test(p)?p:'';}
+function validCoordinate_(v,min,max){if(v===''||v==null)return '';var n=Number(v);if(!isFinite(n)||n<min||n>max)throw new Error('موقعیت جغرافیایی معتبر نیست');return n;}
+function masterNetworkAuth_(token){var a=requireToken(token,['coach']);if(!a.isMaster)throw new Error('این بخش فقط در اختیار مدیر مرکزی سامانه است');return a;}
+function mosquePublicShape_(m){return {id:String(m.id||''),name:String(m.name||''),address:String(m.address||''),city:String(m.city||''),province:String(m.province||''),latitude:m.latitude===''||m.latitude==null?null:Number(m.latitude),longitude:m.longitude===''||m.longitude==null?null:Number(m.longitude),imageUrl:String(m.imageUrl||''),themeColor:/^#[0-9a-f]{6}$/i.test(String(m.themeColor||''))?String(m.themeColor):'#245f9e',description:String(m.description||'')};}
+function listMosquesPublic_(){return {ok:true,items:getSheetObjects('مساجد').filter(function(m){return String(m.status||'')==='فعال';}).map(mosquePublicShape_)};}
+function getMosquePublic_(id){var target=String(id||'').trim();if(!target)throw new Error('شناسه مسجد مشخص نیست');var m=getSheetObjects('مساجد').filter(function(x){return String(x.id)===target&&String(x.status)==='فعال';})[0];if(!m)throw new Error('مسجد موردنظر پیدا نشد');return {ok:true,item:mosquePublicShape_(m)};}
+function submitMosqueProposal_(p){
+ var name=mosqueText_(p.mosqueName,140),imam=mosqueText_(p.imamName,100),phone=validIranPhone_(p.imamPhone),address=mosqueText_(p.address,500),city=mosqueText_(p.city,100),province=mosqueText_(p.province,100),submitter=mosqueText_(p.submitterName,100),submitterPhone=validIranPhone_(p.submitterPhone);
+ if(!name||!imam||!phone||!address||!city||!province||!submitter||!submitterPhone)throw new Error('همه اطلاعات ضروری را کامل وارد کن');
+ var duplicate=getSheetObjects('درخواست ثبت مسجد').some(function(x){return normalizeIranMobile_(x.imamPhone)===phone&&String(x.status)==='در انتظار بررسی';});if(duplicate)throw new Error('درخواست مشابهی برای این شماره قبلاً ثبت شده است');
+ var row={id:uid('MP'),mosqueName:name,imamName:imam,imamPhone:phone,address:address,city:city,province:province,latitude:validCoordinate_(p.latitude,-90,90),longitude:validCoordinate_(p.longitude,-180,180),submitterName:submitter,submitterPhone:submitterPhone,notes:mosqueText_(p.notes,1000),status:'در انتظار بررسی',createdAt:nowIso(),updatedAt:nowIso(),reviewedAt:'',reviewedBy:''};
+ getSheet('درخواست ثبت مسجد').appendRow(rowToArray('درخواست ثبت مسجد',row));return {ok:true,id:row.id,status:row.status,message:'درخواست ثبت مسجد دریافت شد و پس از بررسی با شما تماس گرفته می‌شود.'};
+}
+function saveMosque_(p){
+ var auth=masterNetworkAuth_(p.token),id=String(p.id||'').trim(),name=mosqueText_(p.name,140),imam=mosqueText_(p.imamName,100),imamPhone=validIranPhone_(p.imamPhone),address=mosqueText_(p.address,500),city=mosqueText_(p.city,100),province=mosqueText_(p.province,100),status=String(p.status||'فعال');
+ if(!name||!imam||!imamPhone||!address||!city||!province)throw new Error('اطلاعات ضروری مسجد کامل نیست');if(['فعال','در انتظار بررسی','تعلیق'].indexOf(status)<0)throw new Error('وضعیت مسجد معتبر نیست');
+ var imageUrl=String(p.imageUrl||'').trim();if(imageUrl&&(!/^https:\\/\\//i.test(imageUrl)||imageUrl.length>2048))throw new Error('نشانی تصویر باید یک پیوند امن HTTPS باشد');
+ var color=String(p.themeColor||'#245f9e');if(!/^#[0-9a-f]{6}$/i.test(color))throw new Error('رنگ نشان مسجد معتبر نیست');
+ var sh=getSheet('مساجد'),rows=getSheetObjects('مساجد'),pos=id?findRow(sh,'id',id):0;if(id&&!pos)throw new Error('مسجد برای ویرایش پیدا نشد');var old=pos?rows.filter(function(x){return String(x.id)===id;})[0]||{}:{};
+ var row={id:id||uid('MSQ'),name:name,imamName:imam,imamPhone:imamPhone,address:address,city:city,province:province,latitude:validCoordinate_(p.latitude,-90,90),longitude:validCoordinate_(p.longitude,-180,180),imageUrl:imageUrl,imageId:mosqueText_(p.imageId,256),themeColor:color,description:mosqueText_(p.description,1200),status:status,createdAt:String(old.createdAt||nowIso()),updatedAt:nowIso(),createdBy:String(old.createdBy||auth.subject||'master')};
+ if(pos)sh.getRange(pos,1,1,HEADERS['مساجد'].length).setValues([rowToArray('مساجد',row)]);else sh.appendRow(rowToArray('مساجد',row));return {ok:true,item:mosquePublicShape_(row)};
+}
+function listMosqueProposals_(p){
+ masterNetworkAuth_(p.token);return {ok:true,items:getSheetObjects('درخواست ثبت مسجد').sort(byNewest).map(function(x){return {id:String(x.id||''),mosqueName:String(x.mosqueName||''),imamName:String(x.imamName||''),imamPhone:String(x.imamPhone||''),address:String(x.address||''),city:String(x.city||''),province:String(x.province||''),latitude:x.latitude===''?null:Number(x.latitude),longitude:x.longitude===''?null:Number(x.longitude),submitterName:String(x.submitterName||''),submitterPhone:String(x.submitterPhone||''),notes:String(x.notes||''),status:String(x.status||''),createdAt:String(x.createdAt||'')};})};
+}
+function setMosqueProposalStatus_(p){
+ var auth=masterNetworkAuth_(p.token),id=String(p.id||'').trim(),status=String(p.status||'');if(['در حال پیگیری','تأیید شد','رد شد'].indexOf(status)<0)throw new Error('وضعیت درخواست معتبر نیست');
+ var sh=getSheet('درخواست ثبت مسجد'),pos=findRow(sh,'id',id);if(!pos)throw new Error('درخواست ثبت مسجد پیدا نشد');var row=sh.getRange(pos,1,1,HEADERS['درخواست ثبت مسجد'].length).getValues()[0],h=HEADERS['درخواست ثبت مسجد'];row[h.indexOf('status')]=status;row[h.indexOf('updatedAt')]=nowIso();row[h.indexOf('reviewedAt')]=nowIso();row[h.indexOf('reviewedBy')]=auth.subject||'master';sh.getRange(pos,1,1,h.length).setValues([row]);return {ok:true,status:status};
+}
+function requestMosqueMembership_(p){
+ var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);if(!member||!truthy(member.active))throw new Error('حساب عضو فعال نیست');var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد را انتخاب کن');
+ var mosque=getSheetObjects('مساجد').filter(function(x){return String(x.id)===mosqueId&&String(x.status)==='فعال';})[0];if(!mosque)throw new Error('این مسجد در حال حاضر برای عضویت فعال نیست');
+ var lock=LockService.getScriptLock();lock.waitLock(20000);try{var sh=getSheet('عضویت‌های مسجد'),rows=getSheetObjects('عضویت‌های مسجد'),existing=rows.filter(function(x){return String(x.mosqueId)===mosqueId&&String(x.memberId)===String(member.id);})[0];
+ if(existing&&String(existing.status)==='تأیید شد')throw new Error('عضویت شما در این مسجد از قبل فعال است');if(existing&&String(existing.status)==='در انتظار بررسی')throw new Error('درخواست عضویت شما قبلاً ارسال شده و در انتظار بررسی است');
+ var row={id:existing?String(existing.id):uid('MEM'),mosqueId:mosqueId,memberId:String(member.id),memberPhone:normalizeIranMobile_(auth.subject),status:'در انتظار بررسی',message:mosqueText_(p.message,500),createdAt:existing?String(existing.createdAt||nowIso()):nowIso(),updatedAt:nowIso(),reviewedAt:'',reviewedBy:''};
+ if(existing){var pos=findRow(sh,'id',row.id);sh.getRange(pos,1,1,HEADERS['عضویت‌های مسجد'].length).setValues([rowToArray('عضویت‌های مسجد',row)]);}else sh.appendRow(rowToArray('عضویت‌های مسجد',row));return {ok:true,id:row.id,status:row.status,message:'درخواست عضویت برای مسئول مسجد ارسال شد.'};
+ }finally{lock.releaseLock();}
+}
+function listMyMosqueMemberships_(p){
+ var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);if(!member)throw new Error('حساب عضو پیدا نشد');var mosques=getSheetObjects('مساجد');
+ return {ok:true,items:getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.memberId)===String(member.id);}).map(function(x){var m=mosques.filter(function(z){return String(z.id)===String(x.mosqueId);})[0]||{};return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),status:String(x.status||''),createdAt:String(x.createdAt||''),mosque:mosquePublicShape_(m)};})};
+}
+function requireMosqueManager_(token,mosqueId){
+ var auth=requireToken(token,['coach']);if(auth.isMaster)return auth;var ok=getSheetObjects('مسئولان مسجد').some(function(x){return String(x.mosqueId)===String(mosqueId)&&normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject)&&truthy(x.active);});if(!ok)throw new Error('شما مسئول تأیید درخواست‌های این مسجد نیستید');return auth;
+}
+function listMosqueMembershipRequests_(p){
+ var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد مشخص نیست');requireMosqueManager_(p.token,mosqueId);var members=getSheetObjects('اعضا');
+ return {ok:true,items:getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.mosqueId)===mosqueId&&String(x.status)==='در انتظار بررسی';}).map(function(x){var m=members.filter(function(z){return String(z.id)===String(x.memberId);})[0]||{};return {id:String(x.id||''),memberId:String(x.memberId||''),name:String(m.name||''),phone:String(x.memberPhone||''),message:String(x.message||''),createdAt:String(x.createdAt||'')};}).sort(byNewest)};
+}
+function setMosqueMembershipStatus_(p){
+ var mosqueId=String(p.mosqueId||'').trim(),id=String(p.id||'').trim(),status=String(p.status||''),auth=requireMosqueManager_(p.token,mosqueId);if(['تأیید شد','رد شد'].indexOf(status)<0)throw new Error('وضعیت عضویت معتبر نیست');
+ var sh=getSheet('عضویت‌های مسجد'),pos=findRow(sh,'id',id);if(!pos)throw new Error('درخواست عضویت پیدا نشد');var row=sh.getRange(pos,1,1,HEADERS['عضویت‌های مسجد'].length).getValues()[0],h=HEADERS['عضویت‌های مسجد'];if(String(row[h.indexOf('mosqueId')])!==mosqueId)throw new Error('درخواست متعلق به این مسجد نیست');if(String(row[h.indexOf('status')])!=='در انتظار بررسی')throw new Error('این درخواست قبلاً بررسی شده است');
+ row[h.indexOf('status')]=status;row[h.indexOf('updatedAt')]=nowIso();row[h.indexOf('reviewedAt')]=nowIso();row[h.indexOf('reviewedBy')]=String(auth.subject||'master');sh.getRange(pos,1,1,h.length).setValues([row]);return {ok:true,status:status};
+}
+function saveMosqueManager_(p){
+ masterNetworkAuth_(p.token);var mosqueId=String(p.mosqueId||'').trim(),coachCode=normalizeCoachCode_(p.coachCode),role=mosqueText_(p.role||'مربی مسجد',50);if(!mosqueId||!coachCode)throw new Error('مسجد و کد مربی را انتخاب کن');if(!getSheetObjects('مساجد').some(function(x){return String(x.id)===mosqueId;}))throw new Error('مسجد پیدا نشد');
+ var coach=getSheetObjects('مربیان').filter(function(x){return normalizeCoachCode_(x.code)===coachCode&&truthy(x.active);})[0];if(!coach)throw new Error('مربی فعال با این کد پیدا نشد');
+ var sh=getSheet('مسئولان مسجد'),existing=getSheetObjects('مسئولان مسجد').filter(function(x){return String(x.mosqueId)===mosqueId&&normalizeCoachCode_(x.coachCode)===coachCode;})[0];
+ var row={id:existing?String(existing.id):uid('MGR'),mosqueId:mosqueId,coachCode:coachCode,coachName:String(coach.name||''),role:role,active:p.active!==false,createdAt:existing?String(existing.createdAt||nowIso()):nowIso(),updatedAt:nowIso()};
+ if(existing){var pos=findRow(sh,'id',row.id);sh.getRange(pos,1,1,HEADERS['مسئولان مسجد'].length).setValues([rowToArray('مسئولان مسجد',row)]);}else sh.appendRow(rowToArray('مسئولان مسجد',row));return {ok:true,item:{id:row.id,mosqueId:row.mosqueId,coachCode:row.coachCode,coachName:row.coachName,role:row.role,active:row.active}};
+}
+function listMosqueManagers_(p){
+ masterNetworkAuth_(p.token);var id=String(p.mosqueId||'').trim();return {ok:true,items:getSheetObjects('مسئولان مسجد').filter(function(x){return !id||String(x.mosqueId)===id;}).map(function(x){return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),coachCode:String(x.coachCode||''),coachName:String(x.coachName||''),role:String(x.role||''),active:truthy(x.active)};})};
+}
+function listMosqueMembers_(p){
+ var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد مشخص نیست');requireMosqueManager_(p.token,mosqueId);var members=getSheetObjects('اعضا');
+ return {ok:true,items:getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.mosqueId)===mosqueId&&String(x.status)==='تأیید شد';}).map(function(x){var m=members.filter(function(z){return String(z.id)===String(x.memberId);})[0]||{};return {membershipId:String(x.id||''),memberId:String(x.memberId||''),name:String(m.name||''),phone:String(x.memberPhone||''),joinedAt:String(x.createdAt||'')};})};
 }
