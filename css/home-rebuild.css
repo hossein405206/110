@@ -121,3 +121,91 @@ body{font-family:'EstedadLocal',Tahoma,sans-serif!important}
 .home-app .drawer-settings-link>span:nth-child(2){flex:1}
 .home-app .drawer-settings-link b{font-size:18px;color:#b8d6f1;font-weight:500}
 .home-app .drawer-settings-link:active{background:#ffffff13}
+
+
+/* حلقه‌یار 6.25 — stable first paint, compact navigation and corrected logo artwork */
+html.hy-membership-pending .home-app .app-events-section,
+html.hy-membership-pending .home-app .home-week-strip,
+html.hy-membership-pending .home-app .app-quick-section{
+  display:none!important;
+}
+.home-app .bottom-nav{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:fixed!important;z-index:1400!important;left:50%!important;right:auto!important;
+  bottom:0!important;top:auto!important;transform:translateX(-50%)!important;
+  width:100%!important;max-width:520px!important;min-height:70px!important;height:70px!important;
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box!important;background:rgba(255,255,255,.985)!important;
+  border-top:1px solid #dce8e7!important;box-shadow:0 -8px 26px rgba(20,65,57,.10)!important;
+}
+.home-app .bottom-nav .nav-item{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  flex:1 1 0!important;min-width:0!important;min-height:0!important;width:auto!important;
+  align-items:center!important;justify-content:center!important;gap:4px!important;
+  color:#657d79!important;font-size:10px!important;font-weight:800!important;
+}
+.home-app .bottom-nav .nav-item.active{color:#08796d!important}
+.home-app .bottom-nav .nav-item.active .nav-icon{background:#e5f4f0!important}
+.home-app .bottom-nav .nav-item .nav-icon{display:grid!important;place-items:center!important;width:30px!important;height:29px!important;min-width:30px!important;min-height:29px!important;padding:0!important;border-radius:11px!important}
+.home-app .bottom-nav .nav-item .nav-icon svg{display:block!important;width:21px!important;height:21px!important;stroke:currentColor!important}
+.home-app .bottom-nav .nav-item>span:last-child{display:block!important;line-height:1.35!important;white-space:nowrap!important}
+.home-app .app-topbar .header-brand__mark{
+  width:43px!important;height:43px!important;min-width:43px!important;max-width:43px!important;
+  flex:0 0 43px!important;box-sizing:border-box!important;display:grid!important;place-items:center!important;
+  padding:6px!important;overflow:hidden!important;border-radius:13px!important;
+  background:linear-gradient(145deg,#f3faf8,#e3f2ef)!important;border:1px solid #c9e2dd!important;
+  box-shadow:0 4px 12px rgba(17,91,82,.10)!important;
+}
+.home-app .app-topbar .header-brand__logo{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;object-position:center!important;filter:none!important;opacity:1!important;
+}
+.home-app .drawer-head>span{
+  width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;
+  box-sizing:border-box!important;display:grid!important;place-items:center!important;
+  padding:6px!important;overflow:hidden!important;border-radius:14px!important;
+  background:#f1f8f6!important;border:1px solid #c8e2dc!important;
+}
+.home-app .drawer-head .drawer-brand__logo{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;filter:none!important;opacity:1!important;
+}
+.home-app .app-splash .app-splash-mark{
+  width:min(64vw,220px)!important;height:min(64vw,220px)!important;max-width:220px!important;max-height:220px!important;
+  padding:10px!important;box-sizing:border-box!important;overflow:hidden!important;
+  display:grid!important;place-items:center!important;background:transparent!important;border:0!important;box-shadow:none!important;
+  animation:splashMark 1.1s ease both!important;
+}
+.home-app .app-splash .app-splash-logo{
+  display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain!important;filter:none!important;opacity:1!important;
+}
+.home-app .app-splash{
+  background:radial-gradient(ellipse at 50% 40%,#f8fcfb 0%,#edf6f4 58%,#e4f0ee 100%)!important;
+  color:#176f70!important;
+}
+.home-app .app-splash-sub{color:#527d78!important;font-weight:750!important}
+.home-app .app-splash-line{background:linear-gradient(90deg,#176f70,#65aaa0)!important}
+.home-app .app-drawer .drawer-head{margin-bottom:20px!important}
+.home-app .drawer-links{gap:3px!important;padding-bottom:18px!important}
+.home-app .drawer-links>a{
+  min-height:43px!important;padding:10px 13px!important;border-radius:12px!important;
+  color:#e4f1ef!important;font-size:12px!important;font-weight:700!important;
+  transition:background .16s ease,color .16s ease!important;
+}
+.home-app .drawer-links>a:hover,.home-app .drawer-links>a:focus-visible{
+  background:rgba(255,255,255,.10)!important;color:#fff!important;
+}
+.home-app .drawer-links>a[href="contact.html"]{
+  margin-top:9px!important;padding-top:13px!important;border-top:1px solid rgba(220,242,237,.18)!important;
+  border-radius:0 0 12px 12px!important;color:#f0d79f!important;font-weight:850!important;
+}
+.home-app .home-intro{box-shadow:0 16px 34px rgba(18,73,112,.16)!important}
+.home-app .home-intro__primary{box-shadow:0 5px 13px rgba(7,32,55,.12)!important}
+.home-app .app-wisdom-primary,.home-app .app-events-section,.home-app .app-quick-card{
+  transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease!important;
+}
+@media(max-width:390px){
+ .home-app .app-topbar .header-brand__mark{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;flex-basis:40px!important}
+ .home-app .bottom-nav{height:68px!important;min-height:68px!important}
+}
