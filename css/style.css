@@ -3192,3 +3192,6 @@ body{zoom:var(--app-font-scale,1)}
 .hy-auth-gear svg{width:48px!important;height:48px!important;fill:currentColor!important}
 @keyframes hyAuthGearSpin{to{transform:rotate(360deg)}}@keyframes hyAuthFadeIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.hy-auth-gear{animation:none!important}}
+
+.home-membership-hint{margin:12px 0 0!important;padding:12px 14px!important;border:1px solid rgba(12,121,109,.18)!important;border-radius:14px!important;background:#edf7f4!important;color:#315d57!important;font-size:12px!important;line-height:1.9!important}
+:root[data-theme="dark"] .home-membership-hint{background:#183a3b!important;border-color:#2a5b58!important;color:#c5e7df!important}
