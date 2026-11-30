@@ -1464,25 +1464,35 @@ function renderHomeIcons(){
 async function applyMembershipGate() {
    var path=(location.pathname.split('/').pop()||'index.html').toLowerCase();
    if(path!=='index.html'&&path!=='')return;
-   var allowed=false;
+   var allowed=false, membershipItems=[];
    try {
      var session=window.KanoonApp&&window.KanoonApp.session;
      var member=session&&session.getMember();
      var service=window.KanoonApp&&window.KanoonApp.api;
      if(member&&member.token&&service){
        var result=await service.post({action:'listMyMosqueMemberships',token:member.token});
-       allowed=(result.items||[]).some(function(x){
-         return x && (x.status==='تأیید شد' || x.approved===true || x.isActive===true);
-       });
+       membershipItems=result.items||[];
+       allowed=membershipItems.some(function(x){return x&&(x.status==='تأیید شد'||x.approved===true||x.isActive===true)});
      }
-   } catch(e) { Logger.info('Membership gate:',e); }
-   window.HalqehMembershipState={hasApproved:allowed};
+   } catch(e) { if(window.Logger&&Logger.info)Logger.info('Membership gate:',e); }
+   window.HalqehMembershipState={hasApproved:allowed,items:membershipItems};
    if(!allowed){
      var restricted=['activities.html','schedule.html','game.html','ring-registration.html','register.html','weekly-session.html','leaderboard.html'];
      document.querySelectorAll('a[href]').forEach(function(a){
        var href=(a.getAttribute('href')||'').split('?')[0].split('#')[0].split('/').pop();
-       if(restricted.indexOf(href)>=0){a.hidden=true;a.style.setProperty('display','none','important');a.setAttribute('aria-hidden','true');}
+       if(restricted.indexOf(href)>=0){a.hidden=true;a.style.setProperty('display','none','important');a.setAttribute('aria-hidden','true')}
      });
+     ['.app-events-section','.home-week-strip','.app-quick-section'].forEach(function(selector){
+       document.querySelectorAll(selector).forEach(function(el){el.hidden=true;el.setAttribute('aria-hidden','true')});
+     });
+     var actions=document.querySelector('.home-intro__actions');
+     if(actions)actions.innerHTML='<a class="home-intro__primary" href="mosques.html">پیدا کردن مسجد و عضویت <span>←</span></a>';
+     var intro=document.querySelector('.home-intro');
+     if(intro&&!document.getElementById('mosqueMembershipHint')){
+       var hint=document.createElement('p');hint.id='mosqueMembershipHint';hint.className='home-membership-hint';
+       hint.textContent='برای دیدن برنامه‌ها و امکانات اختصاصی، ابتدا مسجدت را پیدا کن و درخواست عضویت بفرست.';
+       intro.appendChild(hint);
+     }
    }
  }
  function buildBottomNav() {
@@ -1523,4 +1533,4 @@ function bindGlobalNavigation(){
 })();
 
 /* Load Android/web progressive experience features on every page. */
-(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.23.0';s.defer=true;document.head.appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/app-enhancements.js?v=6.24.0';s.defer=true;document.head.appendChild(s)})();
