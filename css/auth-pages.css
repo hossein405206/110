@@ -31,3 +31,12 @@
 :root[data-theme="dark"] .login-header .header-brand small{color:#8ee0d0!important}
 :root[data-theme="dark"] .auth-settings-btn{background:rgba(111,204,190,.12)!important;border-color:rgba(142,224,208,.32)!important;color:#a8eadf!important}
 .login-header .header-brand__title strong{color:#fff!important}
+
+
+/* Dark mode: a deeper logo tile with a bright, high-contrast mark. */
+:root[data-theme="dark"] .auth-page-mark{
+  background:linear-gradient(145deg,#294e6c,#1a354d)!important;
+  border-color:rgba(180,220,255,.28)!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.24)!important;
+}
+:root[data-theme="dark"] .auth-page-mark img{filter:brightness(0) invert(1)!important}
