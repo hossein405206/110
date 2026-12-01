@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "حلقه‌یار | شبکه مساجد شهرستان",
+  "short_name": "حلقه‌یار",
+  "description": "برنامه همراه شبکه مساجد شهرستان",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1720",
+  "theme_color": "#0f6b62",
+  "icons": [
+    {"src":"images/halqeh-yar-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+  ]
+}
