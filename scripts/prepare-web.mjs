@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const out = path.join(root, 'www');
-const allowedFiles = /\\.(html|webmanifest)$/i;
+const allowedFiles = /\.(html|webmanifest)$/i;
 const allowedDirs = ['css', 'js', 'images', 'fonts'];
 
 fs.rmSync(out, { recursive: true, force: true });
