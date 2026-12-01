@@ -104,3 +104,69 @@
 @media(max-width:520px){.profile-page{padding:14px 14px 110px}.profile-page .profile-hero{padding:16px 15px 18px;border-radius:21px}.profile-hero__topline{margin-bottom:19px}.profile-avatar-wrap,.profile-page .profile-avatar{width:76px;height:76px;flex-basis:76px}.profile-page .profile-name{font-size:1.03rem}.profile-page .pstat{min-height:82px}.profile-page .info-row{min-height:66px;padding:10px 12px}.profile-page .info-row__icon{width:37px;height:37px;flex-basis:37px}}
 @media(max-width:360px){.profile-page .profile-hero{padding-inline:12px}.profile-avatar-wrap,.profile-page .profile-avatar{width:68px;height:68px;flex-basis:68px}.profile-page .profile-actions{flex-direction:column}.profile-page .profile-actions .btn-text{width:100%}}
 @media(prefers-reduced-motion:reduce){.profile-page .info-row{transition:none!important}}
+
+
+/* 6.31.0 — account action buttons: balanced two-column layout */
+.profile-page .profile-actions{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:12px!important;
+ align-items:stretch!important;
+ width:100%!important;
+ margin:18px 0 0!important;
+ padding:0 0 20px!important;
+}
+.profile-page .profile-actions button{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:9px!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:none!important;
+ min-height:58px!important;
+ height:auto!important;
+ flex:unset!important;
+ padding:12px 10px!important;
+ white-space:normal!important;
+ writing-mode:horizontal-tb!important;
+ text-orientation:mixed!important;
+ line-height:1.45!important;
+ font-size:clamp(.72rem,.82rem,3.2vw)!important;
+ font-weight:850!important;
+ border-radius:16px!important;
+ text-align:center!important;
+}
+.profile-page .profile-actions .btn-submit{
+ order:0!important;
+ background:linear-gradient(135deg,#237f79,#176b65)!important;
+ box-shadow:0 6px 16px rgba(24,113,105,.18)!important;
+ border:1px solid rgba(255,255,255,.07)!important;
+ color:#fff!important;
+}
+.profile-page .profile-actions .btn-text{
+ order:1!important;
+ background:var(--pf-surface)!important;
+ border:1px solid var(--pf-line)!important;
+ color:var(--pf-muted)!important;
+ box-shadow:none!important;
+}
+.profile-page .profile-actions .btn-text:hover,
+.profile-page .profile-actions .btn-text:focus-visible{
+ color:#d35e62!important;
+ border-color:rgba(211,94,98,.45)!important;
+ background:color-mix(in srgb,#d35e62 5%,var(--pf-surface))!important;
+}
+.profile-page .profile-actions button:focus-visible{
+ outline:3px solid color-mix(in srgb,var(--pf-teal) 60%,transparent)!important;
+ outline-offset:3px!important;
+}
+@media(max-width:360px){
+ .profile-page .profile-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .profile-page .profile-actions button{min-height:54px!important;padding:10px 6px!important;font-size:.7rem!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .profile-page .profile-actions button{transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease!important}
+ .profile-page .profile-actions button:active{transform:translateY(1px) scale(.985)}
+}
