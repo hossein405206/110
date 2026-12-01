@@ -245,3 +245,22 @@ html.hy-membership-pending .home-app .app-quick-section{display:none!important;v
 .app-splash .app-splash-mark{display:grid!important;place-items:center!important;overflow:hidden!important;isolation:isolate!important;width:min(58vw,210px)!important;height:min(58vw,210px)!important;max-width:210px!important;max-height:210px!important;padding:10px!important;border-radius:26px!important;background:linear-gradient(145deg,#f3faf8,#e1f1ed)!important;border:1px solid #c5dfd9!important;box-shadow:0 12px 30px rgba(16,87,78,.10)!important;}
 .app-splash .app-splash-logo,:root[data-theme="dark"] .app-splash .app-splash-logo{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;filter:none!important;opacity:1!important;}
 :root[data-theme="dark"] .app-splash .app-splash-mark{background:linear-gradient(145deg,#f3faf8,#e1f1ed)!important;border-color:#c5dfd9!important;}
+
+
+/* 6.30.0 — splash logo must keep its full portrait SVG aspect ratio in every theme */
+.app-splash .app-splash-mark{
+ width:min(46vw,184px)!important;height:min(54vw,216px)!important;
+ max-width:184px!important;max-height:216px!important;min-width:0!important;
+ padding:8px!important;overflow:visible!important;border-radius:26px!important;
+ display:grid!important;place-items:center!important;
+}
+.app-splash .app-splash-logo,
+:root[data-theme="dark"] .app-splash .app-splash-logo{
+ width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;
+ object-fit:contain!important;object-position:center!important;display:block!important;
+ flex:none!important;
+}
+.app-splash{gap:14px!important;padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)!important}
+.app-splash-sub{margin-top:0!important}
+.app-splash-line{margin-top:4px!important}
+@media(max-width:360px){.app-splash .app-splash-mark{width:160px!important;height:194px!important}}
