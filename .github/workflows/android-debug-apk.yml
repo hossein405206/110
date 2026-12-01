@@ -16,6 +16,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.13.2
       - name: Install dependencies
         run: npm install
       - name: Prepare web assets
@@ -24,7 +28,7 @@ jobs:
         run: npx cap sync android
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
