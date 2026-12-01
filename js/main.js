@@ -28,12 +28,12 @@
      ══════════════════════════════════════════════════════════════════════ */
 
   var CONFIG = {
-    API_URL: 'https://script.google.com/macros/s/AKfycbwQu_bIijvel7wu1898AZVlWMKavL00egnJc6-eTT3HiWxxjOo54-LKUblvLNLZOCO9/exec',
+    API_URL: 'https://script.google.com/macros/s/AKfycbwcH_YVGTYJF7dM5Vk7PMRGMWZ4NJIV4_e9pAhNW8N7NWODNH_Qah-arwJfrF4vQmh5Cg/exec',
     CAROUSEL_INTERVAL: 4500,
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '6.31.0',
+    VERSION: '6.32.0',
     BACKEND_VERSION: '4.47.0-multi-mosque-foundation',
     BACKEND_COMPATIBLE_VERSIONS: ['4.46.0-weekly-sessions']
   };
