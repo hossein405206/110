@@ -65,7 +65,7 @@
 @media(prefers-reduced-motion:reduce){.profile-page *{animation:none!important;transition:none!important}}
 
 
-/* 6.30.0 — profile refinement: lighter structure, app-home visual language */
+/* 6.31.0 — profile refinement: lighter structure, app-home visual language */
 .profile-page{--pf-surface:var(--app-surface,#fff);--pf-soft:var(--app-surface-soft,#f0f2f4);--pf-ink:var(--app-ink,#18212b);--pf-muted:var(--hy-muted,#687582);--pf-line:var(--app-border,#d9dee3);--pf-teal:var(--hy-teal,#426e94);--pf-gold:var(--hy-gold,#b58a3a);padding-top:16px}
 .profile-page .profile-hero{min-height:0;padding:18px 18px 20px;border:1px solid var(--app-border,#d9dee3);border-radius:24px;background:linear-gradient(140deg,#243d52 0%,#1b2f40 65%,#203b4b 100%);box-shadow:0 12px 28px rgba(20,35,48,.10)}
 .profile-page .profile-hero:before{left:-45px;top:-100px;width:210px;height:210px;border-color:rgba(141,183,211,.17);box-shadow:0 0 0 18px rgba(141,183,211,.025),0 0 0 44px rgba(141,183,211,.02)}
