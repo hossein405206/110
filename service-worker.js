@@ -2,7 +2,7 @@
 const VERSION='6.33.0';
 const STATIC_CACHE='halqeyar-static-'+VERSION;
 const PAGE_CACHE='halqeyar-pages-'+VERSION;
-const SHELL=['./','./index.html','./login.html','./manifest.webmanifest','./images/halqeh-yar-mark.svg'];
+const SHELL=['./','./index.html','./login.html','./manifest.webmanifest','./images/pwa-icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(STATIC_CACHE).then(cache=>cache.addAll(SHELL).catch(()=>{})))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('halqeyar-')&&k!==STATIC_CACHE&&k!==PAGE_CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting()});
