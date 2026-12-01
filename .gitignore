@@ -12,3 +12,8 @@ keystore.properties
 # Android Studio
 .idea/
 .DS_Store
+
+# Capacitor generated files
+node_modules/
+www/
+android/
