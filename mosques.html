@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1558a6"><title>یافتن مسجد | حلقه‌یار</title>
-<link rel="stylesheet" href="css/style.css?v=6.35.0">
+<link rel="stylesheet" href="css/style.css?v=6.36.0">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--md-blue:#1558a6;--md-ink:#193c60;--md-muted:#71849a;--md-line:#dce7f2;--md-bg:#f2f6fb}
@@ -64,7 +64,7 @@ body{background:var(--md-bg)!important;color:var(--md-ink)}
 </head>
 <body>
 <div class="md-shell">
-<header class="md-head"><button class="md-menu" type="button" aria-label="باز کردن منو" data-open-drawer><span></span><span></span><span></span></button><div class="md-title"><b>یافتن مسجد</b><small>مسجد موردنظرت را روی نقشه پیدا کن</small></div><a class="md-back" href="index.html" aria-label="خانه">⌂</a></header>
+<header class="md-head"><div class="md-title"><b>یافتن مسجد</b><small>مسجد موردنظرت را روی نقشه پیدا کن</small></div><a class="md-back" href="index.html" aria-label="خانه">⌂</a></header>
 <section class="md-intro"><h1>مسجد خودت را پیدا کن</h1><p>نام مسجد یا شهر را جستجو کن، مشخصاتش را ببین و درخواست عضویت بفرست.</p></section>
 <label class="md-search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="mosqueSearch" type="search" placeholder="جستجوی نام مسجد، شهر یا محله..." autocomplete="off"><span id="mosqueSearchClear" hidden>×</span></label>
 <div class="md-map-wrap"><div id="mosqueMap" aria-label="نقشه مساجد"></div><div class="md-map-note">برای مشاهده مشخصات، نشان مسجد را انتخاب کن · نقشه با انتساب OpenStreetMap</div></div>
@@ -74,17 +74,11 @@ body{background:var(--md-bg)!important;color:var(--md-ink)}
 <div style="margin-top:14px;padding:15px;border:1px solid #dce7f2;border-radius:16px;background:#fff;text-align:center"><b style="display:block;font-size:12px">مسجدتان در فهرست نیست؟</b><p style="margin:5px 0 10px;color:#71849a;font-size:10px">درخواست معرفی مسجد را ثبت کن تا بررسی شود.</p><a href="mosque-request.html" style="display:inline-block;padding:9px 15px;border-radius:11px;background:#eaf3ff;color:#1558a6;font-size:10px;font-weight:800;text-decoration:none">درخواست ثبت مسجد</a></div>
 </div>
 <nav class="bottom-nav" aria-label="ناوبری اصلی"></nav>
-<div class="drawer-backdrop" data-close-drawer></div>
-<aside class="app-drawer" aria-label="منوی برنامه" aria-hidden="true">
-<button class="drawer-close" type="button" data-close-drawer aria-label="بستن">×</button>
-<div class="drawer-head"><span><img src="images/halqeh-yar-mark.svg" alt=""></span><div><strong>حلقه‌یار</strong><small>شبکه مساجد شهرستان</small></div></div>
-<nav class="drawer-links"><a href="index.html">خانه</a><a href="mosques.html">یافتن مسجد</a><a href="activities.html">فعالیت‌ها</a><a href="schedule.html">برنامه هفتگی</a><a href="ring-registration.html">عضویت در حلقه</a><a href="register.html">ثبت‌نام اردو</a><a href="game.html">بازی حلقه</a><a href="leaderboard.html">رتبه‌بندی</a><a href="settings.html?return=mosques.html">تنظیمات</a><a href="contact.html">ارتباط با ما</a></nav>
-</aside>
 <div class="md-modal" id="mosqueModal" role="dialog" aria-modal="true" aria-label="مشخصات مسجد"><section class="md-sheet"><div class="md-sheet-head"><b>مشخصات مسجد</b><button id="mosqueModalClose" aria-label="بستن">×</button></div><div id="mosqueDetail"></div></section></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/core/storage.js?v=6.35.0"></script>
-<script src="js/core/preferences.js?v=6.35.0"></script>
-<script src="js/core/api.js?v=6.35.0"></script>
-<script src="js/main.js?v=6.35.0"></script>
-<script src="js/mosques.js?v=6.35.0"></script>
+<script src="js/core/storage.js?v=6.36.0"></script>
+<script src="js/core/preferences.js?v=6.36.0"></script>
+<script src="js/core/api.js?v=6.36.0"></script>
+<script src="js/main.js?v=6.36.0"></script>
+<script src="js/mosques.js?v=6.36.0"></script>
 </body></html>
