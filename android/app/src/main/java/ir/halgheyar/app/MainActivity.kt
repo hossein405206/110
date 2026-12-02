@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var updateState = UpdateState.HIDDEN
     private var lastAnimatedProgress = 0
     private var progressPolling = false
+    @Volatile private var updateCheckInProgress = false
 
     private enum class UpdateState { HIDDEN, AVAILABLE, DOWNLOADING, INSTALL_READY, WAITING_PERMISSION }
     private val updatePreferences by lazy { getSharedPreferences("halqeh_updates", MODE_PRIVATE) }
@@ -161,6 +162,7 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(HalqehBridge(), "HalqehNative")
         setupNetworkMonitoring()
         createUpdateBanner()
+        restoreUpdateDownloadState()
         checkForAppUpdate()
         val updateFilter = android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         ContextCompat.registerReceiver(this, updateReceiver, updateFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -336,6 +338,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkForAppUpdate() {
+        if (updateCheckInProgress || updateState != UpdateState.HIDDEN) return
+        updateCheckInProgress = true
         Thread {
             var connection: HttpURLConnection? = null
             try {
@@ -371,8 +375,33 @@ class MainActivity : ComponentActivity() {
                 // Update checks are silent; the app remains usable when GitHub is unavailable.
             } finally {
                 connection?.disconnect()
+                updateCheckInProgress = false
             }
         }.start()
+    }
+
+    private fun restoreUpdateDownloadState() {
+        updateDownloadId = updatePreferences.getLong("active_update_download_id", -1L)
+        updateAvailableUrl = updatePreferences.getString("active_update_url", null)
+        if (updateDownloadId <= 0L) return
+        val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query().setFilterById(updateDownloadId))
+        var status = -1
+        cursor?.use { if (it.moveToFirst()) status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) }
+        when (status) {
+            DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED -> {
+                updateState = UpdateState.DOWNLOADING
+                updateTitle.text = "دریافت به‌روزرسانی"
+                updatePercent.text = "در حال دریافت"
+                updateProgress.visibility = View.VISIBLE
+                revealUpdateBanner()
+                startProgressPolling()
+            }
+            DownloadManager.STATUS_SUCCESSFUL -> onUpdateDownloadComplete(manager.getUriForDownloadedFile(updateDownloadId))
+            DownloadManager.STATUS_FAILED -> {
+                updateAvailableUrl?.let { showUpdateAvailable(it, "دریافت ناموفق بود؛ لمس برای تلاش مجدد") }
+            }
+        }
     }
 
     private fun isNewerVersion(remote: String, local: String): Boolean {
