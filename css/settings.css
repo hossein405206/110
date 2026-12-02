@@ -103,3 +103,17 @@
 @keyframes hySettingsHeader{from{opacity:.75;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.settings-group,.settings-topbar{animation:none!important}}
 :root[data-reduce-motion="true"] .settings-group,:root[data-reduce-motion="true"] .settings-topbar{animation:none!important}
+
+/* Keep the settings header inside the viewport on narrow Android screens. */
+.hy-settings-page{width:100%;max-width:100%;overflow-x:clip;box-sizing:border-box}
+.settings-topbar{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))!important;gap:8px!important;overflow:hidden!important}
+.settings-back,.settings-topbar-spacer{width:36px!important;min-width:36px!important;flex:0 0 36px!important}
+.settings-topbar .header-brand{min-width:0!important;max-width:100%!important;flex:1 1 auto!important;overflow:hidden!important;gap:8px!important}
+.settings-topbar .header-brand__mark{flex:0 0 34px!important;width:34px!important;height:34px!important}
+.settings-topbar .header-brand__logo{max-width:24px!important;max-height:27px!important;object-fit:contain!important}
+.settings-topbar .header-brand__title{min-width:0!important;overflow:hidden!important}
+.settings-topbar .header-brand__title strong{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+:root[data-theme="light"] .settings-topbar{background:linear-gradient(120deg,#f9fcff,#eaf3fb)!important;border-bottom:1px solid #d8e6f3!important}
+:root[data-theme="light"] .settings-topbar .header-brand__title strong{color:#174f8d!important}
+:root[data-theme="light"] .settings-back{background:#e4eff9!important;border:1px solid #cadced!important;color:#245f96!important}
+:root[data-theme="dark"] .settings-topbar{background:linear-gradient(120deg,#12283d,#19374f)!important}
