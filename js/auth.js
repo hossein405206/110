@@ -75,6 +75,12 @@ function showWisdom(){
 var $=function(s){return document.querySelector(s);};
 function api(){return window.KanoonApp&&window.KanoonApp.api;}
 function toast(m,e){var t=window.KanoonApp&&window.KanoonApp.toast;if(t)(e?t.error:t.success)(m);else alert(m);}
+ function showAuthFeedback(form,message){
+  if(!form)return;
+  var box=form.querySelector('.auth-feedback');
+  if(!box){box=document.createElement('p');box.className='auth-feedback';box.setAttribute('role','alert');box.setAttribute('aria-live','assertive');form.insertBefore(box,form.firstChild);}
+  box.textContent=String(message||'خطای نامشخص در ورود');box.hidden=false;
+ }
 function normalizeDigits(value){return String(value||'').replace(/[۰-۹]/g,function(c){return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c));}).replace(/[٠-٩]/g,function(c){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c));});}
 function validPhone(p){return /^09\d{9}$/.test(normalizeDigits(p).trim());}
 function init(){
@@ -104,6 +110,7 @@ function init(){
  phone.addEventListener('input',function(){phone.value=normalizeDigits(phone.value).replace(/\D/g,'').slice(0,11);});
  form.addEventListener('submit',async function(e){
   e.preventDefault();
+  var previousFeedback=form.querySelector('.auth-feedback');if(previousFeedback){previousFeedback.hidden=true;previousFeedback.textContent='';}
   var n=authMode==='register'?name.value.trim().replace(/\s+/g,' '):'', p=normalizeDigits(phone.value).trim(), pass=password.value;
   if(authMode==='register'&&n.split(' ').filter(Boolean).length<2){toast('نام و نام خانوادگی را کامل وارد کن','error');name.focus();return;}
   if(!validPhone(p)){toast('شماره همراه نامعتبر است','error');phone.focus();return;}
@@ -130,7 +137,12 @@ function init(){
     return;
    }
    var profileLink=document.querySelector('.auth-actions a[href="profile.html"]');if(profileLink)profileLink.hidden=false;
-   if(window.KanoonApp&&window.KanoonApp.session)window.KanoonApp.session.setMember(res.member,res.token);
+   if(!res.member||typeof res.member!=='object'||!res.token)throw new Error('سرور پاسخ ورود را کامل برنگرداند. اتصال را بررسی کن و دوباره تلاش کن.');
+   var session=window.KanoonApp&&window.KanoonApp.session;
+   if(!session)throw new Error('بخش مدیریت ورود برنامه آماده نیست؛ برنامه را ببند و دوباره باز کن.');
+   session.setMember(res.member,res.token);
+   var savedSession=session.getMember();
+   if(!savedSession||savedSession.token!==res.token)throw new Error('ورود تأیید شد، اما ذخیره نشست در گوشی انجام نشد. فضای ذخیره‌سازی برنامه را بررسی کن و دوباره تلاش کن.');
    var returnTo = new URLSearchParams(window.location.search).get('return') || 'index.html';
    if (/^[a-z0-9-]+\.html(?:\?[^#]*)?(?:#[\w-]+)?$/i.test(returnTo) && !/^login\.html/i.test(returnTo)) {
     authNavigating=true;
@@ -146,7 +158,7 @@ function init(){
    document.querySelectorAll('.auth-step').forEach(function(step){step.classList.toggle('active',step.getAttribute('data-step')==='2')});
    password.value='';
    window.scrollTo(0,0);
-  }catch(err){toast(err.message||'خطا در ورود','error');}
+  }catch(err){showAuthFeedback(form,err.message||'خطا در ورود');toast(err.message||'خطا در ورود','error');}
   finally{
     if(requestTimer)clearTimeout(requestTimer);
     btn.disabled=false;btn.textContent=submitLabel;
