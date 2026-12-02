@@ -218,7 +218,7 @@ class MainActivity : ComponentActivity() {
             Thread {
                 var connection: HttpURLConnection? = null
                 try {
-                    connection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+                    var activeConnection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
                         instanceFollowRedirects = false
                         connectTimeout = 15_000
                         readTimeout = 30_000
@@ -228,12 +228,13 @@ class MainActivity : ComponentActivity() {
                         setRequestProperty("Accept", "application/json")
                         setRequestProperty("User-Agent", "HalqehYar-Android")
                     }
-                    connection.outputStream.use { it.write(payloadJson.toByteArray(Charsets.UTF_8)) }
+                    connection = activeConnection
+                    activeConnection.outputStream.use { it.write(payloadJson.toByteArray(Charsets.UTF_8)) }
 
-                    var responseCode = connection.responseCode
+                    var responseCode = activeConnection.responseCode
                     val responseBody: String
                     if (responseCode in 300..399) {
-                        val location = connection.getHeaderField("Location")
+                        val location = activeConnection.getHeaderField("Location")
                             ?: throw IllegalStateException("سرور نشانی پاسخ را برنگرداند.")
                         val redirectUrl = URL(URL(apiUrl), location)
                         val redirectUri = Uri.parse(redirectUrl.toString())
@@ -241,8 +242,8 @@ class MainActivity : ComponentActivity() {
                             redirectUri.host !in setOf("script.googleusercontent.com", "script.google.com")) {
                             throw IllegalStateException("مسیر پاسخ سرور معتبر نیست.")
                         }
-                        connection.disconnect()
-                        connection = (redirectUrl.openConnection() as HttpURLConnection).apply {
+                        activeConnection.disconnect()
+                        activeConnection = (redirectUrl.openConnection() as HttpURLConnection).apply {
                             instanceFollowRedirects = true
                             connectTimeout = 15_000
                             readTimeout = 30_000
@@ -250,11 +251,12 @@ class MainActivity : ComponentActivity() {
                             setRequestProperty("Accept", "application/json")
                             setRequestProperty("User-Agent", "HalqehYar-Android")
                         }
-                        responseCode = connection.responseCode
-                        val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                        connection = activeConnection
+                        responseCode = activeConnection.responseCode
+                        val stream = if (responseCode in 200..299) activeConnection.inputStream else activeConnection.errorStream
                         stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
                     } else {
-                        val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                        val stream = if (responseCode in 200..299) activeConnection.inputStream else activeConnection.errorStream
                         stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
                     }
                     if (responseCode !in 200..299) {
