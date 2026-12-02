@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 val uri = try { Uri.parse(url) } catch (_: Exception) { null }
                 if (uri == null || uri.scheme != "https" || uri.host != "github.com" ||
-                    !(uri.path ?: "").contains("/releases/download/") ||
+                    !(uri.path ?: "").startsWith("/hossein405206/110/releases/download/") ||
                     !(uri.path ?: "").endsWith(".apk", ignoreCase = true)) {
                     Toast.makeText(this@MainActivity, "پیوند دریافت نسخه معتبر نیست.", Toast.LENGTH_LONG).show()
                     return@runOnUiThread
@@ -279,6 +279,7 @@ class MainActivity : ComponentActivity() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 if (uri.scheme == "https" && uri.host == APP_HOST) return false
+                if (uri.scheme !in setOf("https", "mailto", "tel")) return true
                 return try {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
                     true
