@@ -35,7 +35,7 @@ async function loadProposals(){
 }
 async function loadMemberships(){
  const id=$('#membershipMosque').value;activeMosque=id;if(!id){$('#membershipList').innerHTML='<div class="na-empty">مسجدی انتخاب نشده است.</div>';return}
- try{const r=await call('listMosqueMembershipRequests',{mosqueId:id});const items=r.items||[];$('#membershipList').innerHTML=items.length?items.map(x=>'<article class="na-item"><div class="na-item-main"><b>'+esc(x.name)+'</b><small>'+esc(x.phone)+' · '+esc(x.createdAt)+'<br>'+esc(x.message||'بدون توضیح')}</small><div class="na-actions"><button class="good" data-approve="'+esc(x.id)+'">تأیید عضویت</button><button class="bad" data-reject="'+esc(x.id)+'">رد درخواست</button></div></div></article>').join(''):'<div class="na-empty">درخواست در انتظار بررسی برای این مسجد وجود ندارد.</div>';
+ try{const r=await call('listMosqueMembershipRequests',{mosqueId:id});const items=r.items||[];$('#membershipList').innerHTML=items.length?items.map(x=>'<article class="na-item"><div class="na-item-main"><b>'+esc(x.name)+'</b><small>'+esc(x.phone)+' · '+esc(x.createdAt)+'<br>'+esc(x.message||'بدون توضیح')+'</small><div class="na-actions"><button class="good" data-approve="'+esc(x.id)+'">تأیید عضویت</button><button class="bad" data-reject="'+esc(x.id)+'">رد درخواست</button></div></div></article>').join(''):'<div class="na-empty">درخواست در انتظار بررسی برای این مسجد وجود ندارد.</div>';
  $('#membershipList').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>membershipDecision(b.dataset.approve,'تأیید شد'));
  $('#membershipList').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>membershipDecision(b.dataset.reject,'رد شد'));
  }catch(e){$('#membershipList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
