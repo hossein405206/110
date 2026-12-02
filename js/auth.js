@@ -84,6 +84,22 @@ function init(){
  if(!form||!name||!phone||!password)return;
  var authMode=form.getAttribute('data-auth-mode')==='register'?'register':'login';
  var submitLabel=authMode==='register'?'ساخت حساب':'ورود';
+ function revealAuthResult(title,subtitle,pending){
+  var card=form.closest('.auth-direct-card');
+  var success=document.querySelector('.auth-step-success');
+  if(card)card.hidden=true;
+  if(success){success.hidden=false;success.classList.add('active');}
+  var titleEl=$('#welcomeTitle'),subtitleEl=$('#welcomeSubtitle');
+  if(titleEl)titleEl.textContent=title;
+  if(subtitleEl)subtitleEl.textContent=subtitle;
+  var profileLink=document.querySelector('.auth-actions a[href="profile.html"]');
+  if(profileLink)profileLink.hidden=!!pending;
+  var homeLink=document.querySelector('.auth-actions a[href="index.html"]');
+  if(pending&&homeLink){homeLink.href='login.html';homeLink.textContent='بازگشت به صفحه ورود';}
+  document.querySelectorAll('.auth-step').forEach(function(step){step.classList.toggle('active',step===success);});
+  password.value='';
+  window.scrollTo(0,0);
+ }
  if(authMode==='register')name.required=true;
  phone.addEventListener('input',function(){phone.value=normalizeDigits(phone.value).replace(/\D/g,'').slice(0,11);});
  form.addEventListener('submit',async function(e){
@@ -102,18 +118,16 @@ function init(){
    loading.innerHTML='<div class="hy-auth-loading-card"><span class="hy-auth-gear" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M20 4h8l1.5 5.2a15.5 15.5 0 0 1 3.5 1.5l4.9-2.4 5.7 5.7-2.4 4.9a15.5 15.5 0 0 1 1.5 3.5L48 24v8l-5.2 1.5a15.5 15.5 0 0 1-1.5 3.5l2.4 4.9-5.7 5.7-4.9-2.4a15.5 15.5 0 0 1-3.5 1.5L28 52h-8l-1.5-5.2a15.5 15.5 0 0 1-3.5-1.5l-4.9 2.4-5.7-5.7 2.4-4.9a15.5 15.5 0 0 1-1.5-3.5L0 32v-8l5.2-1.5a15.5 15.5 0 0 1 1.5-3.5l-2.4-4.9L10 8.4l4.9 2.4a15.5 15.5 0 0 1 3.5-1.5Z" transform="translate(4 0) scale(.83)"/><circle cx="24" cy="24" r="7"/></svg></span><strong>در حال اتصال به حلقه‌یار</strong><small>لطفاً چند لحظه صبر کن…</small></div>';
    document.body.appendChild(loading);
    document.body.classList.add('hy-auth-loading');
-   var authNavigating=false;
+   var authNavigating=false,requestTimer=null;
    try{
-   var res=await service.post({action:'memberAuth',name:n,phone:p,password:pass});
-   if(res&&res.pendingApproval){
-    $('#welcomeTitle').textContent='درخواست عضویت ثبت شد';
-    $('#welcomeSubtitle').textContent=res.message||'حساب پس از بررسی حضوری مسئول حلقه فعال می‌شود.';
+   var request=service.post({action:'memberAuth',name:n,phone:p,password:pass});
+   res=await Promise.race([request,new Promise(function(_,reject){requestTimer=setTimeout(function(){reject(new Error('پاسخ سرور بیش از ۳۵ ثانیه طول کشید؛ اتصال اینترنت را بررسی کن و دوباره تلاش کن.'));},35000);})]);
+   if(!res||typeof res!=='object')throw new Error('پاسخ سرور معتبر نیست؛ دوباره تلاش کن.');
+   if(res.pendingApproval){
     var resultIcon=document.querySelector('.auth-hero__icon--success span');
     if(resultIcon)resultIcon.textContent='⌛';
-    var profileLink=document.querySelector('.auth-actions a[href="profile.html"]');
-    if(profileLink)profileLink.hidden=true;
-    document.querySelectorAll('.auth-step').forEach(function(step){step.classList.toggle('active',step.getAttribute('data-step')==='2')});
-    password.value='';window.scrollTo(0,0);return;
+    revealAuthResult('درخواست عضویت ثبت شد',res.message||'حساب پس از بررسی مسئول حلقه فعال می‌شود.',true);
+    return;
    }
    var profileLink=document.querySelector('.auth-actions a[href="profile.html"]');if(profileLink)profileLink.hidden=false;
    if(window.KanoonApp&&window.KanoonApp.session)window.KanoonApp.session.setMember(res.member,res.token);
@@ -134,6 +148,7 @@ function init(){
    window.scrollTo(0,0);
   }catch(err){toast(err.message||'خطا در ورود','error');}
   finally{
+    if(requestTimer)clearTimeout(requestTimer);
     btn.disabled=false;btn.textContent=submitLabel;
     form.removeAttribute('aria-busy');
     if(!authNavigating){
