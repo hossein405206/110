@@ -202,6 +202,87 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
+        fun postApi(apiUrl: String, payloadJson: String, callbackId: String) {
+            if (!callbackId.matches(Regex("api_[A-Za-z0-9_]{1,80}"))) return
+            if (payloadJson.length > 250_000) {
+                deliverNativeApiResult(callbackId, "", "درخواست بیش از اندازه بزرگ است.")
+                return
+            }
+            val endpoint = try { Uri.parse(apiUrl) } catch (_: Exception) { null }
+            if (endpoint == null || endpoint.scheme != "https" || endpoint.host != "script.google.com" ||
+                !Regex("^/macros/s/[A-Za-z0-9_-]+/exec/?$").matches(endpoint.path ?: "")) {
+                deliverNativeApiResult(callbackId, "", "نشانی سرور حلقه‌یار معتبر نیست.")
+                return
+            }
+
+            Thread {
+                var connection: HttpURLConnection? = null
+                try {
+                    connection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = false
+                        connectTimeout = 15_000
+                        readTimeout = 30_000
+                        requestMethod = "POST"
+                        doOutput = true
+                        setRequestProperty("Content-Type", "text/plain;charset=utf-8")
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("User-Agent", "HalqehYar-Android")
+                    }
+                    connection.outputStream.use { it.write(payloadJson.toByteArray(Charsets.UTF_8)) }
+
+                    var responseCode = connection.responseCode
+                    val responseBody: String
+                    if (responseCode in 300..399) {
+                        val location = connection.getHeaderField("Location")
+                            ?: throw IllegalStateException("سرور نشانی پاسخ را برنگرداند.")
+                        val redirectUrl = URL(URL(apiUrl), location)
+                        val redirectUri = Uri.parse(redirectUrl.toString())
+                        if (redirectUri.scheme != "https" ||
+                            redirectUri.host !in setOf("script.googleusercontent.com", "script.google.com")) {
+                            throw IllegalStateException("مسیر پاسخ سرور معتبر نیست.")
+                        }
+                        connection.disconnect()
+                        connection = (redirectUrl.openConnection() as HttpURLConnection).apply {
+                            instanceFollowRedirects = true
+                            connectTimeout = 15_000
+                            readTimeout = 30_000
+                            requestMethod = "GET"
+                            setRequestProperty("Accept", "application/json")
+                            setRequestProperty("User-Agent", "HalqehYar-Android")
+                        }
+                        responseCode = connection.responseCode
+                        val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                        stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                    } else {
+                        val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+                        stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                    }
+                    if (responseCode !in 200..299) {
+                        throw IllegalStateException("پاسخ سرور ناموفق بود (HTTP $responseCode).")
+                    }
+                    if (responseBody.isBlank()) throw IllegalStateException("پاسخ سرور خالی بود.")
+                    deliverNativeApiResult(callbackId, responseBody, null)
+                } catch (error: Exception) {
+                    deliverNativeApiResult(callbackId, "", error.message ?: "ارتباط با سرور برقرار نشد.")
+                } finally {
+                    connection?.disconnect()
+                }
+            }.start()
+        }
+
+        private fun deliverNativeApiResult(callbackId: String, body: String, error: String?) {
+            val id = JSONObject.quote(callbackId)
+            val payload = JSONObject.quote(body)
+            val message = JSONObject.quote(error ?: "")
+            runOnUiThread {
+                webView.evaluateJavascript(
+                    "window.__halqehNativeApiResult && window.__halqehNativeApiResult($id, $payload, $message);",
+                    null
+                )
+            }
+        }
+
+        @JavascriptInterface
         fun shareText(text: String) {
             runOnUiThread {
                 val send = Intent(Intent.ACTION_SEND).apply {
