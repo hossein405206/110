@@ -1,9 +1,9 @@
-/* HalqehYar API client foundation — v6.29.0
+/* HalqehYar API client foundation — v6.37.0
  * Shared transport layer. Existing legacy Api in main.js remains active until migration.
  */
 (function (global) {
   'use strict';
-  const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwcH_YVGTYJF7d5Mvk7PMRGMWZ4NJIV4_e9pAhNW8N7NWODNH_Qah-arwJfrF4vQmh5Cg/exec';
+  const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwcH_YVGTYJF7d5M5Vk7PMRGMWZ4NJIV4_e9pAhNW8N7NWODNH_Qah-arwJfrF4vQmh5Cg/exec';
   const endpoint = () => (global.HalqehConfig && global.HalqehConfig.apiUrl) || DEFAULT_ENDPOINT;
   async function parseResponse(response) {
     const raw = await response.text();
