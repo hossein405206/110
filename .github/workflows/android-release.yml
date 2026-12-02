@@ -81,7 +81,7 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
 
           KEY_CERT_SHA="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
-          APK_CERT_SHA="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{gsub(":","",$2); print toupper($2); exit}' "$RUNNER_TEMP/apk-signature.txt")"
+          APK_CERT_SHA="$(awk '/certificate SHA-256 digest:/{sub(/^.*certificate SHA-256 digest:[[:space:]]*/, ""); gsub(":", ""); print toupper($0); exit}' "$RUNNER_TEMP/apk-signature.txt")"
           if [ -z "$KEY_CERT_SHA" ] || [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
             echo "::error::APK signing certificate does not match the configured persistent keystore."
             exit 1
