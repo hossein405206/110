@@ -3,7 +3,7 @@
  */
 (function (global) {
   'use strict';
-  const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwQu_bIijvel7wu1898AZVlWMKavL00egnJc6-eTT3HiWxxjOo54-LKUblvLNLZOCO9/exec';
+  const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwcH_YVGTYJF7d5Mvk7PMRGMWZ4NJIV4_e9pAhNW8N7NWODNH_Qah-arwJfrF4vQmh5Cg/exec';
   const endpoint = () => (global.HalqehConfig && global.HalqehConfig.apiUrl) || DEFAULT_ENDPOINT;
   async function parseResponse(response) {
     const raw = await response.text();
