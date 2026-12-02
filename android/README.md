@@ -33,10 +33,10 @@
    base64 -w 0 halqeh-yar-release.jks
    ```
 3. در مخزن GitHub از مسیر Settings → Secrets and variables → Actions این چهار Secret را بساز:
-   - `ANDROID_KEYSTORE_BASE64`
-   - `ANDROID_KEYSTORE_PASSWORD`
-   - `ANDROID_KEY_ALIAS`
-   - `ANDROID_KEY_PASSWORD`
+   - `SIGNING_KEYSTORE_BASE64`
+   - `SIGNING_STORE_PASSWORD`
+   - `SIGNING_KEY_ALIAS`
+   - `SIGNING_KEY_PASSWORD`
 4. فایل keystore و رمزهای آن را هرگز در مخزن یا چت عمومی قرار نده. دو نسخه پشتیبان رمزگذاری‌شده را در دو محل امن جداگانه نگه دار.
 5. برای انتشار، یک Tag مانند `v1.0.1` بساز یا گردش‌کار Android signed release را با version name و version code بالاتر اجرا کن.
 
