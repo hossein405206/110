@@ -9,6 +9,7 @@ val releaseVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.0.0"
 val syncWebsiteAssets by tasks.registering(Copy::class) {
     from(websiteRoot) {
         include("*.html")
+        include("service-worker.js", "manifest.webmanifest")
         include("css/**", "js/**", "images/**", "fonts/**")
     }
     into(layout.projectDirectory.dir("src/main/assets/site"))
