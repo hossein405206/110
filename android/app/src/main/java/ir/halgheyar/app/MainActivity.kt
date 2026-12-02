@@ -232,8 +232,7 @@ class MainActivity : ComponentActivity() {
                     activeConnection.outputStream.use { it.write(payloadJson.toByteArray(Charsets.UTF_8)) }
 
                     var responseCode = activeConnection.responseCode
-                    val responseBody: String
-                    if (responseCode in 300..399) {
+                    val responseBody = if (responseCode in 300..399) {
                         val location = activeConnection.getHeaderField("Location")
                             ?: throw IllegalStateException("سرور نشانی پاسخ را برنگرداند.")
                         val redirectUrl = URL(URL(apiUrl), location)
