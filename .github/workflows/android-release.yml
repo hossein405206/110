@@ -1,10 +1,6 @@
 name: Android signed release
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/release-trigger.txt'
   workflow_dispatch:
     inputs:
       version_name:
