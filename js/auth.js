@@ -121,7 +121,7 @@ function init(){
    var authNavigating=false,requestTimer=null;
    try{
    var request=service.post({action:'memberAuth',name:n,phone:p,password:pass});
-   res=await Promise.race([request,new Promise(function(_,reject){requestTimer=setTimeout(function(){reject(new Error('پاسخ سرور بیش از ۳۵ ثانیه طول کشید؛ اتصال اینترنت را بررسی کن و دوباره تلاش کن.'));},35000);})]);
+   var res=await Promise.race([request,new Promise(function(_,reject){requestTimer=setTimeout(function(){reject(new Error('پاسخ سرور بیش از ۳۵ ثانیه طول کشید؛ اتصال اینترنت را بررسی کن و دوباره تلاش کن.'));},35000);})]);
    if(!res||typeof res!=='object')throw new Error('پاسخ سرور معتبر نیست؛ دوباره تلاش کن.');
    if(res.pendingApproval){
     var resultIcon=document.querySelector('.auth-hero__icon--success span');
