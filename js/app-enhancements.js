@@ -1,6 +1,8 @@
 /* HalqehYar Android experience layer — progressive enhancements */
 (function(){
 'use strict';
+if(window.__halqehExperienceLoaded)return;
+window.__halqehExperienceLoaded=true;
 const KEY='halqeyar.preferences.v1';
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
 const save=o=>{try{localStorage.setItem(KEY,JSON.stringify({...read(),...o}))}catch(e){}};
