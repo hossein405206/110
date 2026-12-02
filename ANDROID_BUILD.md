@@ -37,16 +37,20 @@ keytool -genkeypair -v \
 - macOS: `base64 < halqeyar-release.jks | tr -d '\\n'`
 - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("halqeyar-release.jks"))`
 
-## تنظیم GitHub Secrets
+## استفاده از امضای ثابت پروژهٔ ۳۱۳
 
-در مخزن GitHub به Settings → Secrets and variables → Actions → New repository secret برو و این چهار Secret را بساز:
+پروژهٔ ۳۱۳ از چهار Secret با نام‌های زیر برای کلید امضای Release استفاده می‌کند. برای اینکه حلقه‌یار ۱۱۰ با همان هویت امضاکننده ساخته شود، **همان فایل Keystore و همان مقادیر قبلی** را در Secrets مخزن ۱۱۰ نیز تنظیم کن؛ کلید جدید نساز.
+
+مقادیر Secretهای مخزن ۳۱۳ قابل بازیابی یا انتقال خودکار از طریق GitHub API نیستند. اگر فایل Keystore اصلی را در پشتیبان امن داری، همان فایل را استفاده کن. هرگز فایل یا رمزها را در گفتگو، Issue، Commit یا فایل عمومی مخزن قرار نده.
+
+در مخزن GitHub پروژهٔ ۱۱۰ به Settings → Secrets and variables → Actions → New repository secret برو و همین چهار Secret را با مقادیر دقیق پروژهٔ ۳۱۳ بساز:
 
 | نام Secret | مقدار |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | متن Base64 فایل Keystore |
-| `ANDROID_KEYSTORE_PASSWORD` | رمز Keystore |
-| `ANDROID_KEY_ALIAS` | نام Alias، مثلاً `halqeyar` |
-| `ANDROID_KEY_PASSWORD` | رمز کلید Alias |
+| `SIGNING_KEYSTORE_BASE64` | متن Base64 فایل Keystore |
+| `SIGNING_STORE_PASSWORD` | رمز Keystore |
+| `SIGNING_KEY_ALIAS` | نام Alias، مثلاً `halqeyar` |
+| `SIGNING_KEY_PASSWORD` | رمز کلید Alias |
 
 مقادیر را در کد، فایل workflow یا گفتگو قرار نده. اگر هرکدام افشا شد، آن را محرمانه تلقی کن و برای امنیت اقدام مناسب انجام بده.
 
@@ -59,7 +63,9 @@ keytool -genkeypair -v \
 4. `version_code` را عدد صحیحی بزرگ‌تر از نسخه منتشرشده قبلی قرار بده (مثلاً `1` برای اولین انتشار).
 5. اجرا را شروع کن. APK امضاشده در GitHub Release قرار می‌گیرد.
 
-هر به‌روزرسانی عمومی باید Application ID یکسان، همان Keystore و Alias، و `versionCode` افزایشی داشته باشد. هرگز کلید امضا را عوض نکن.
+هر به‌روزرسانی عمومی باید Application ID ثابت `ir.halgheyar.app`، همان Keystore و Alias، و `versionCode` افزایشی داشته باشد. هرگز کلید امضا را عوض نکن. امضای یکسان به‌تنهایی جایگزینی برنامه‌ای با `applicationId` متفاوت را ممکن نمی‌کند؛ شناسهٔ برنامهٔ ۱۱۰ با ۳۱۳ متفاوت است و نباید از ۱۱۰ به ۳۱۳ تغییر کند.
+
+اگر نسخهٔ فعلی نصب‌شده با کلید Debug امضا شده باشد، نصب نخستین Release با کلید ثابت ممکن است یک‌بار نیازمند حذف نسخهٔ Debug شود؛ پس از مهاجرت به Release ثابت، به‌روزرسانی‌های بعدی باید با همان کلید و `versionCode` بالاتر نصب شوند.
 
 ## پیش از انتشار در مایکت
 - APK Release را روی گوشی واقعی نصب و آزمایش کن.
