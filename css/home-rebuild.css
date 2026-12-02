@@ -124,6 +124,14 @@ body{font-family:'EstedadLocal',Tahoma,sans-serif!important}
 
 
 /* حلقه‌یار 6.25 — stable first paint, compact navigation and corrected logo artwork */
+/* Hide membership-only drawer links until membership access is confirmed. */
+html.hy-membership-pending .home-app .app-drawer .drawer-links a[href="activities.html"],
+html.hy-membership-pending .home-app .app-drawer .drawer-links a[href="schedule.html"],
+html.hy-membership-pending .home-app .app-drawer .drawer-links a[href="ring-registration.html"],
+html.hy-membership-pending .home-app .app-drawer .drawer-links a[href="register.html"],
+html.hy-membership-pending .home-app .app-drawer .drawer-links a[href="weekly-session.html"],
+html.hy-membership-pending .home-app .app-drawer .drawer-links a[href="game.html"],
+html.hy-membership-pending .home-app .app-drawer .drawer-links a[href="leaderboard.html"]{display:none!important;}
 html.hy-membership-pending .home-app .app-events-section,
 html.hy-membership-pending .home-app .home-week-strip,
 html.hy-membership-pending .home-app .app-quick-section{
