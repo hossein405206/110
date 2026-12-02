@@ -1,5 +1,6 @@
 package ir.halgheyar.app
 
+import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -8,11 +9,14 @@ import android.content.Context
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.webkit.JavascriptInterface
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.app.DownloadManager
 import android.net.Uri
 import android.os.Environment
@@ -30,6 +34,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -39,6 +45,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
@@ -49,6 +58,18 @@ class MainActivity : ComponentActivity() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var updateDownloadId: Long = -1L
     private var updateReceiverRegistered = false
+    private lateinit var updateBanner: LinearLayout
+    private lateinit var updateTitle: TextView
+    private lateinit var updatePercent: TextView
+    private lateinit var updateProgress: ProgressBar
+    private val updateHandler = Handler(Looper.getMainLooper())
+    private var updateAvailableUrl: String? = null
+    private var installerUri: Uri? = null
+    private var updateState = UpdateState.HIDDEN
+    private var lastAnimatedProgress = 0
+    private var progressPolling = false
+
+    private enum class UpdateState { HIDDEN, AVAILABLE, DOWNLOADING, INSTALL_READY, WAITING_PERMISSION }
     private val updatePreferences by lazy { getSharedPreferences("halqeh_updates", MODE_PRIVATE) }
     private val updateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -60,8 +81,13 @@ class MainActivity : ComponentActivity() {
             val successful = cursor?.use {
                 it.moveToFirst() && it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL
             } ?: false
-            if (successful) openDownloadedInstaller(manager.getUriForDownloadedFile(id))
-            else Toast.makeText(this@MainActivity, "دریافت نسخه جدید ناموفق بود؛ دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+            if (successful) onUpdateDownloadComplete(manager.getUriForDownloadedFile(id))
+            else {
+                stopProgressPolling()
+                updateState = UpdateState.AVAILABLE
+                updateAvailableUrl?.let { showUpdateAvailable(it, "دریافت ناموفق بود؛ دوباره تلاش کن") }
+                Toast.makeText(this@MainActivity, "دریافت نسخه جدید ناموفق بود؛ دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -72,10 +98,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        val pendingUrl = updatePreferences.getString("pending_update_url", null)
-        if (!pendingUrl.isNullOrBlank() && (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())) {
-            updatePreferences.edit().remove("pending_update_url").apply()
-            beginApkDownload(pendingUrl)
+        val waitingForPermission = updatePreferences.getBoolean("waiting_install_permission", false)
+        if (waitingForPermission && (Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())) {
+            updatePreferences.edit().putBoolean("waiting_install_permission", false).apply()
+            installerUri?.let { openDownloadedInstaller(it) }
+                ?: resumeCompletedDownload()
         }
     }
 
@@ -133,6 +160,8 @@ class MainActivity : ComponentActivity() {
         configureWebView()
         webView.addJavascriptInterface(HalqehBridge(), "HalqehNative")
         setupNetworkMonitoring()
+        createUpdateBanner()
+        checkForAppUpdate()
         val updateFilter = android.content.IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         ContextCompat.registerReceiver(this, updateReceiver, updateFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         updateReceiverRegistered = true
@@ -165,14 +194,7 @@ class MainActivity : ComponentActivity() {
                     Toast.makeText(this@MainActivity, "پیوند دریافت نسخه معتبر نیست.", Toast.LENGTH_LONG).show()
                     return@runOnUiThread
                 }
-                if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
-                    updatePreferences.edit().putString("pending_update_url", url).apply()
-                    Toast.makeText(this@MainActivity, "اجازه نصب را فعال کن؛ دریافت نسخه پس از بازگشت خودکار آغاز می‌شود.", Toast.LENGTH_LONG).show()
-                    try {
-                        startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                    } catch (_: Exception) {}
-                    return@runOnUiThread
-                }
+                updateAvailableUrl = url
                 beginApkDownload(url)
             }
         }
@@ -227,7 +249,151 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun createUpdateBanner() {
+        updateTitle = TextView(this).apply {
+            text = "به‌روزرسانی برنامه"
+            textSize = 12.5f
+            setTextColor(Color.WHITE)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            maxLines = 1
+        }
+        updatePercent = TextView(this).apply {
+            text = "نسخه جدید"
+            textSize = 11f
+            setTextColor(Color.rgb(185, 210, 218))
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            maxLines = 1
+        }
+        updateProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(83, 205, 177))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(52, 74, 91))
+            visibility = View.GONE
+        }
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(updateTitle, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(updatePercent, LinearLayout.LayoutParams(-2, -2))
+        }
+        updateBanner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(9), dp(14), dp(8))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(17, 39, 55))
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), Color.rgb(63, 139, 132))
+            }
+            elevation = dp(8).toFloat()
+            alpha = 0f
+            visibility = View.GONE
+            isClickable = true
+            isFocusable = true
+            contentDescription = "به‌روزرسانی برنامه"
+            addView(labels, LinearLayout.LayoutParams(-1, -2))
+            addView(updateProgress, LinearLayout.LayoutParams(-1, dp(3)).apply {
+                topMargin = dp(6)
+            })
+            setOnClickListener {
+                when (updateState) {
+                    UpdateState.AVAILABLE -> updateAvailableUrl?.let { beginApkDownload(it) }
+                    UpdateState.INSTALL_READY, UpdateState.WAITING_PERMISSION -> requestInstallPermissionOrOpen()
+                    UpdateState.DOWNLOADING -> Toast.makeText(this@MainActivity, "دریافت نسخه جدید در حال انجام است.", Toast.LENGTH_SHORT).show()
+                    else -> Unit
+                }
+            }
+        }
+        val params = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        ).apply {
+            leftMargin = dp(14)
+            rightMargin = dp(14)
+            bottomMargin = dp(76)
+        }
+        container.addView(updateBanner, params)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun showUpdateAvailable(url: String, detail: String? = null) {
+        updateAvailableUrl = url
+        updateState = UpdateState.AVAILABLE
+        updateTitle.text = "به‌روزرسانی برنامه"
+        updatePercent.text = detail ?: "نسخه جدید آماده است"
+        updateProgress.visibility = View.GONE
+        revealUpdateBanner()
+    }
+
+    private fun revealUpdateBanner() {
+        updateBanner.visibility = View.VISIBLE
+        updateBanner.animate().cancel()
+        updateBanner.translationY = dp(12).toFloat()
+        updateBanner.alpha = 0f
+        updateBanner.animate().alpha(1f).translationY(0f).setDuration(260).start()
+    }
+
+    private fun checkForAppUpdate() {
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://api.github.com/repos/hossein405206/110/releases/latest").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 9000
+                    readTimeout = 9000
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "HalqehYar-Android")
+                }
+                if (connection.responseCode !in 200..299) return@Thread
+                val payload = connection.inputStream.bufferedReader().use { it.readText() }
+                val release = JSONObject(payload)
+                val tag = release.optString("tag_name").removePrefix("v").trim()
+                val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+                if (!isNewerVersion(tag, current)) return@Thread
+                val assets = release.optJSONArray("assets") ?: return@Thread
+                var apkUrl: String? = null
+                for (index in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(index) ?: continue
+                    if (asset.optString("name") == "app-release.apk") {
+                        apkUrl = asset.optString("browser_download_url")
+                        break
+                    }
+                }
+                val url = apkUrl ?: return@Thread
+                val uri = Uri.parse(url)
+                if (uri.scheme != "https" || uri.host != "github.com" ||
+                    !(uri.path ?: "").startsWith("/hossein405206/110/releases/download/") ||
+                    !(uri.path ?: "").endsWith(".apk", ignoreCase = true)) return@Thread
+                runOnUiThread { showUpdateAvailable(url, "نسخه $tag آماده است") }
+            } catch (_: Exception) {
+                // Update checks are silent; the app remains usable when GitHub is unavailable.
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun isNewerVersion(remote: String, local: String): Boolean {
+        fun parts(value: String): List<Int>? {
+            val clean = value.trim().removePrefix("v")
+            if (!clean.matches(Regex("\\d+(\\.\\d+){0,3}"))) return null
+            return clean.split(".").map { it.toIntOrNull() ?: return null }
+        }
+        val a = parts(remote) ?: return false
+        val b = parts(local) ?: return false
+        for (index in 0 until maxOf(a.size, b.size)) {
+            val left = a.getOrElse(index) { 0 }
+            val right = b.getOrElse(index) { 0 }
+            if (left != right) return left > right
+        }
+        return false
+    }
+
     private fun beginApkDownload(url: String) {
+        if (updateState == UpdateState.DOWNLOADING) return
         try {
             val request = DownloadManager.Request(Uri.parse(url))
                 .setTitle("به‌روزرسانی حلقه‌یار")
@@ -238,10 +404,123 @@ class MainActivity : ComponentActivity() {
                 .setAllowedOverRoaming(false)
                 .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "halqeh-yar-update-${System.currentTimeMillis()}.apk")
             updateDownloadId = (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            Toast.makeText(this, "دریافت نسخه جدید آغاز شد؛ پس از پایان، پنجره نصب باز می‌شود.", Toast.LENGTH_LONG).show()
+            updatePreferences.edit().putLong("active_update_download_id", updateDownloadId).putString("active_update_url", url).apply()
+            updateState = UpdateState.DOWNLOADING
+            updateTitle.text = "دریافت به‌روزرسانی"
+            updatePercent.text = "۰٪"
+            updateProgress.progress = 0
+            updateProgress.visibility = View.VISIBLE
+            revealUpdateBanner()
+            startProgressPolling()
         } catch (_: Exception) {
             Toast.makeText(this, "شروع دریافت نسخه جدید ممکن نشد.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun startProgressPolling() {
+        if (progressPolling) return
+        progressPolling = true
+        updateHandler.post(progressRunnable)
+    }
+
+    private val progressRunnable = object : Runnable {
+        override fun run() {
+            if (!progressPolling || updateDownloadId <= 0L) return
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val cursor = manager.query(DownloadManager.Query().setFilterById(updateDownloadId))
+            var downloaded = 0L
+            var total = -1L
+            var status = DownloadManager.STATUS_PENDING
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                }
+            }
+            when (status) {
+                DownloadManager.STATUS_SUCCESSFUL -> {
+                    stopProgressPolling()
+                    onUpdateDownloadComplete(manager.getUriForDownloadedFile(updateDownloadId))
+                    return
+                }
+                DownloadManager.STATUS_FAILED -> {
+                    stopProgressPolling()
+                    updateState = UpdateState.AVAILABLE
+                    updateAvailableUrl?.let { showUpdateAvailable(it, "دریافت ناموفق بود؛ لمس برای تلاش مجدد") }
+                    return
+                }
+                else -> {
+                    val percent = if (total > 0L) ((downloaded * 100L) / total).toInt().coerceIn(0, 100) else -1
+                    if (percent >= 0) animateDownloadProgress(percent)
+                    else updatePercent.text = "در حال دریافت"
+                }
+            }
+            updateHandler.postDelayed(this, 350L)
+        }
+    }
+
+    private fun animateDownloadProgress(target: Int) {
+        if (target == lastAnimatedProgress) return
+        val start = lastAnimatedProgress
+        ValueAnimator.ofInt(start, target).apply {
+            duration = 280L
+            addUpdateListener { animation ->
+                val value = animation.animatedValue as Int
+                updateProgress.progress = value
+                updatePercent.text = "${toPersianDigits(value)}٪"
+            }
+            start()
+        }
+        lastAnimatedProgress = target
+    }
+
+    private fun toPersianDigits(value: Int): String =
+        value.toString().map { char -> if (char in '0'..'9') ('۰'.code + (char - '0')).toChar() else char }.joinToString("")
+
+    private fun stopProgressPolling() {
+        progressPolling = false
+        updateHandler.removeCallbacks(progressRunnable)
+    }
+
+    private fun onUpdateDownloadComplete(uri: Uri?) {
+        installerUri = uri
+        updatePreferences.edit().putBoolean("update_download_complete", true).apply()
+        updateState = UpdateState.INSTALL_READY
+        updateProgress.visibility = View.VISIBLE
+        updatePercent.text = "۱۰۰٪"
+        updateProgress.progress = 100
+        updateTitle.text = "دانلود کامل شد"
+        revealUpdateBanner()
+        requestInstallPermissionOrOpen()
+    }
+
+    private fun requestInstallPermissionOrOpen() {
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            updateState = UpdateState.WAITING_PERMISSION
+            updatePreferences.edit().putBoolean("waiting_install_permission", true).apply()
+            updateTitle.text = "اجازه نصب را فعال کن"
+            updatePercent.text = "برای ادامه لمس کن"
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            } catch (_: Exception) {
+                Toast.makeText(this, "تنظیم اجازه نصب را از تنظیمات برنامه فعال کن.", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        updatePreferences.edit().putBoolean("waiting_install_permission", false).apply()
+        installerUri?.let { openDownloadedInstaller(it) } ?: resumeCompletedDownload()
+    }
+
+    private fun resumeCompletedDownload() {
+        val id = updatePreferences.getLong("active_update_download_id", -1L)
+        if (id <= 0L) return
+        val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+        val successful = cursor?.use {
+            it.moveToFirst() && it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL
+        } ?: false
+        if (successful) onUpdateDownloadComplete(manager.getUriForDownloadedFile(id))
     }
 
     private fun openDownloadedInstaller(uri: Uri?) {
@@ -379,6 +658,8 @@ class MainActivity : ComponentActivity() {
             try { unregisterReceiver(updateReceiver) } catch (_: Exception) {}
             updateReceiverRegistered = false
         }
+        stopProgressPolling()
+        updateBanner?.animate()?.cancel()
         webView.apply {
             stopLoading()
             loadUrl("about:blank")
