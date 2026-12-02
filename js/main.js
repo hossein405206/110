@@ -33,7 +33,7 @@
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '6.38.0',
+    VERSION: '6.39.0',
     BACKEND_VERSION: '4.47.0-multi-mosque-foundation',
     BACKEND_COMPATIBLE_VERSIONS: ['4.46.0-weekly-sessions']
   };
@@ -210,6 +210,36 @@
 
     post: async function (payload) {
       Logger.info('POST', payload.action);
+
+      // در اپ اندروید، درخواست POST از پل بومی عبور می‌کند تا محدودیت CORS/redirect وب‌ویو مانع ورود نشود.
+      if (window.HalqehNative && typeof window.HalqehNative.postApi === 'function') {
+        return new Promise(function (resolve, reject) {
+          var callbacks = window.__halqehNativeApiCallbacks || (window.__halqehNativeApiCallbacks = {});
+          var callbackId = 'api_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          callbacks[callbackId] = { resolve: resolve, reject: reject, action: payload && payload.action };
+
+          if (typeof window.__halqehNativeApiResult !== 'function') {
+            window.__halqehNativeApiResult = function (id, raw, nativeError) {
+              var pending = window.__halqehNativeApiCallbacks && window.__halqehNativeApiCallbacks[id];
+              if (!pending) return;
+              delete window.__halqehNativeApiCallbacks[id];
+              if (nativeError) { pending.reject(new Error(nativeError)); return; }
+              try {
+                var json = JSON.parse(raw);
+                if (!json || !json.ok) throw new Error(json && json.error || ('سرور برای عملیات «' + String(pending.action || 'نامشخص') + '» پاسخ ناموفق برگرداند.'));
+                pending.resolve(json);
+              } catch (error) { pending.reject(error); }
+            };
+          }
+
+          try {
+            window.HalqehNative.postApi(CONFIG.API_URL, JSON.stringify(payload), callbackId);
+          } catch (error) {
+            delete callbacks[callbackId];
+            reject(error);
+          }
+        });
+      }
 
       var res;
       try {
