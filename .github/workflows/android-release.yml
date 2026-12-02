@@ -1,9 +1,6 @@
 name: Android signed release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       version_name:
@@ -11,7 +8,7 @@ on:
         required: true
         type: string
       version_code:
-        description: "عدد نسخه؛ باید از نسخه قبلی بیشتر باشد"
+        description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
         type: number
 
@@ -22,8 +19,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || github.ref_name }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || github.run_number }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -60,18 +57,42 @@ jobs:
             echo "::error::Add the same SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD and SIGNING_KEY_ALIAS values used by project 313 to this repository's Actions secrets."
             exit 1
           fi
+          case "$ANDROID_VERSION_CODE" in
+            ''|*[!0-9]*|0)
+              echo "::error::version_code must be a positive integer."
+              exit 1
+              ;;
+          esac
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/halqeyar-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/halqeyar-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/halqeyar-release.jks" >> "$GITHUB_ENV"
-          echo "ANDROID_VERSION_NAME=${ANDROID_VERSION_NAME#v}" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
         run: gradle -p android assembleRelease
 
+      - name: Verify APK identity and signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -s "$APK"
+          test -x "$BUILD_TOOLS/apksigner"
+          test -x "$BUILD_TOOLS/aapt"
+
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
+
+          KEY_CERT_SHA="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
+          APK_CERT_SHA="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{gsub(":","",$2); print toupper($2); exit}' "$RUNNER_TEMP/apk-signature.txt")"
+          if [ -z "$KEY_CERT_SHA" ] || [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
+            echo "::error::APK signing certificate does not match the configured persistent keystore."
+            exit 1
+          fi
+
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='ir.halgheyar.app' versionCode='$ANDROID_VERSION_CODE'"
+
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', inputs.version_name) }}
-          name: حلقه‌یار ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', inputs.version_name) }}
+          tag_name: v${{ inputs.version_name }}
+          name: حلقه‌یار v${{ inputs.version_name }}
           generate_release_notes: true
           files: android/app/build/outputs/apk/release/app-release.apk
