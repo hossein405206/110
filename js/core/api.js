@@ -1,4 +1,4 @@
-/* HalqehYar API client foundation — v6.37.0
+/* HalqehYar API client foundation — v6.38.0
  * Shared transport layer. Existing legacy Api in main.js remains active until migration.
  */
 (function (global) {
