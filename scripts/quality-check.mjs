@@ -14,7 +14,7 @@ function walk(dir) {
     if (entry.isDirectory()) walk(full);
     else if (entry.isFile()) {
       if (entry.name.endsWith('.html')) htmlFiles.push(full);
-      if (entry.name.endsWith('.js') && !entry.includes?.('service-worker')) jsFiles.push(full);
+      if (entry.name.endsWith('.js')) jsFiles.push(full);
     }
   }
 }
@@ -33,7 +33,7 @@ for (const page of htmlFiles) {
   const html = fs.readFileSync(page, 'utf8');
   for (const match of html.matchAll(attrPattern)) {
     const raw = match[2].trim();
-    if (!raw || raw.startsWith('#') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) continue;
+    if (!raw || raw.startsWith('#') || raw.includes("'+") || raw.includes('\${') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) continue;
     const clean = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
     if (!clean || clean.startsWith('/')) continue;
     const target = path.resolve(path.dirname(page), clean);
