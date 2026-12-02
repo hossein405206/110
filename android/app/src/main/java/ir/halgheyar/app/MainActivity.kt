@@ -305,13 +305,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        val bannerWidth = minOf(dp(440), resources.displayMetrics.widthPixels - dp(28))
         val params = FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
+            bannerWidth,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
         ).apply {
-            leftMargin = dp(14)
-            rightMargin = dp(14)
             bottomMargin = dp(76)
         }
         container.addView(updateBanner, params)
@@ -405,6 +404,7 @@ class MainActivity : ComponentActivity() {
                 .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "halqeh-yar-update-${System.currentTimeMillis()}.apk")
             updateDownloadId = (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
             updatePreferences.edit().putLong("active_update_download_id", updateDownloadId).putString("active_update_url", url).apply()
+            lastAnimatedProgress = 0
             updateState = UpdateState.DOWNLOADING
             updateTitle.text = "دریافت به‌روزرسانی"
             updatePercent.text = "۰٪"
@@ -484,6 +484,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onUpdateDownloadComplete(uri: Uri?) {
+        if (updateState == UpdateState.INSTALL_READY || updateState == UpdateState.WAITING_PERMISSION) return
         installerUri = uri
         updatePreferences.edit().putBoolean("update_download_complete", true).apply()
         updateState = UpdateState.INSTALL_READY
@@ -586,7 +587,10 @@ class MainActivity : ComponentActivity() {
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                runOnUiThread { updateNetworkStatus() }
+                runOnUiThread {
+                    updateNetworkStatus()
+                    if (updateState == UpdateState.HIDDEN) checkForAppUpdate()
+                }
             }
 
             override fun onLost(network: Network) {
@@ -659,7 +663,7 @@ class MainActivity : ComponentActivity() {
             updateReceiverRegistered = false
         }
         stopProgressPolling()
-        updateBanner?.animate()?.cancel()
+        if (::updateBanner.isInitialized) updateBanner.animate().cancel()
         webView.apply {
             stopLoading()
             loadUrl("about:blank")
