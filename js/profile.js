@@ -93,7 +93,7 @@
         hero.classList.toggle('profile-hero--registered', key !== 'unregistered');
         hero.classList.toggle('profile-hero--unregistered', key === 'unregistered');
       }
-      var labels = {unregistered:'هنوز عضو نشده',member:'عضو حلقه',official:'مسئول',coach:'مربی',owner:''};
+      var labels = {unregistered:'عضویت در حلقه ثبت نشده',member:'عضو حلقه',official:'مسئول',coach:'مربی',owner:''};
       badge.className = 'profile-role-badge role-badge--' + key;
       badge.textContent = labels[key];
       badge.hidden = key === 'owner';
