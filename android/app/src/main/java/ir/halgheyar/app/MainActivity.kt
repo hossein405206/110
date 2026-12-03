@@ -293,11 +293,24 @@ class MainActivity : ComponentActivity() {
                 "getAppVersion" -> replyProxy.postMessage(
                     JSONObject().put("id", id).put("result", bridge.getAppVersion()).toString()
                 )
-                "postApi" -> bridge.postApi(
-                    request.optString("apiUrl"),
-                    request.optString("payloadJson"),
-                    request.optString("callbackId")
-                )
+                "postApi" -> {
+                    val callbackId = request.optString("callbackId")
+                    if (!callbackId.matches(Regex("api_[A-Za-z0-9_]{1,80}"))) {
+                        replyProxy.postMessage(
+                            JSONObject().put("id", id).put("error", "شناسه درخواست معتبر نیست.").toString()
+                        )
+                    } else {
+                        // Acknowledge bridge delivery before starting network I/O.
+                        replyProxy.postMessage(
+                            JSONObject().put("id", id).put("result", "accepted").toString()
+                        )
+                        bridge.postApi(
+                            request.optString("apiUrl"),
+                            request.optString("payloadJson"),
+                            callbackId
+                        )
+                    }
+                }
                 "shareText" -> bridge.shareText(request.optString("text"))
                 "setSystemBarsDark" -> bridge.setSystemBarsDark(request.optBoolean("isDark"))
                 "showLocalNotification" -> bridge.showLocalNotification(
@@ -320,10 +333,12 @@ class MainActivity : ComponentActivity() {
               transport.onmessage = (event) => {
                 let response;
                 try { response = JSON.parse(event.data); } catch (_) { return; }
-                const resolve = pending.get(response.id);
-                if (!resolve) return;
+                const entry = pending.get(response.id);
+                if (!entry) return;
+                clearTimeout(entry.timer);
                 pending.delete(response.id);
-                resolve(response.result);
+                if (response.error) entry.reject(new Error(response.error));
+                else entry.resolve(response.result);
               };
 
               const send = (action, data, expectsReply) => {
@@ -334,10 +349,15 @@ class MainActivity : ComponentActivity() {
                   return undefined;
                 }
                 return new Promise((resolve, reject) => {
-                  pending.set(id, resolve);
+                  const timer = setTimeout(() => {
+                    pending.delete(id);
+                    reject(new Error('پل ارتباطی برنامه پاسخی نداد؛ WebView را به‌روزرسانی و دوباره تلاش کن.'));
+                  }, 8000);
+                  pending.set(id, { resolve, reject, timer });
                   try {
                     transport.postMessage(JSON.stringify(message));
                   } catch (error) {
+                    clearTimeout(timer);
                     pending.delete(id);
                     reject(error);
                   }
@@ -351,8 +371,13 @@ class MainActivity : ComponentActivity() {
                 value: Object.freeze({
                   getFcmToken: () => send('getFcmToken', {}, true),
                   getAppVersion: () => send('getAppVersion', {}, true),
-                  postApi: (apiUrl, payloadJson, callbackId) =>
-                    send('postApi', { apiUrl, payloadJson, callbackId }, false),
+                  postApi: (apiUrl, payloadJson, callbackId) => {
+                    send('postApi', { apiUrl, payloadJson, callbackId }, true).catch((error) => {
+                      if (typeof window.__halqehNativeApiResult === 'function') {
+                        window.__halqehNativeApiResult(callbackId, '', error && error.message || 'پل ارتباطی برنامه پاسخ نداد.');
+                      }
+                    });
+                  },
                   shareText: (text) => send('shareText', { text: String(text || '').slice(0, 4000) }, false),
                   setSystemBarsDark: (isDark) =>
                     send('setSystemBarsDark', { isDark: !!isDark }, false),
