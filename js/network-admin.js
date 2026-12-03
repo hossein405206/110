@@ -57,10 +57,25 @@ async function saveMosque(e){e.preventDefault();const p={id:$('#mosqueId').value
  await call('saveMosque',p);$('#mosqueImageId').value=p.imageId||'';$('#mosqueImage').value=p.imageUrl||'';$('#mosqueImageFile').value='';msg('اطلاعات مسجد ذخیره شد.');await loadMosques();await loadManagers();await loadOverview()
  }catch(e){if(uploadedId){try{await call('cleanupEventImage',{imageId:uploadedId})}catch(ignore){}}msg(e.message,true)}}
 async function saveManager(e){e.preventDefault();try{await call('saveMosqueManager',{mosqueId:$('#managerMosque').value,coachCode:$('#managerCode').value.trim(),role:$('#managerRole').value.trim()});$('#managerCode').value='';await loadManagers();alert('مسئول مسجد ثبت شد.')}catch(e){alert(e.message)}}
+async function sendPushNotification(e){
+ e.preventDefault();
+ const title=$('#pushTitle').value.trim(),body=$('#pushBody').value.trim(),button=$('#sendPushNotification'),status=$('#pushNotificationStatus');
+ if(!title||!body){if(status)status.textContent='عنوان و متن اعلان را کامل کن.';return}
+ if(!window.confirm('اعلان برای همه دستگاه‌های ثبت‌شده ارسال شود؟'))return;
+ button.disabled=true;button.textContent='در حال ارسال…';if(status)status.textContent='در حال ارتباط امن با سرویس اعلان…';
+ try{
+  const result=await call('sendPushNotification',{title:title,body:body});
+  const attempted=Number(result.attempted||0),sent=Number(result.sent||0),failed=Number(result.failed||0),remaining=Number(result.remaining||0);
+  if(status)status.textContent='نتیجه: '+sent+' ارسال موفق از '+attempted+' دستگاه؛ '+failed+' ناموفق.'+(remaining?' '+remaining+' دستگاه باقی مانده‌اند؛ برای ادامه دوباره ارسال را اجرا کن.':'');
+  if(!remaining&&sent>0)$('#pushNotificationForm').reset();
+ }catch(error){if(status)status.textContent=error.message||'ارسال اعلان انجام نشد.'}
+ finally{button.disabled=false;button.textContent='ارسال اعلان'}
+}
 async function start(){
  if(!auth())return;
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $('#mosqueForm').onsubmit=saveMosque;$('#managerForm').onsubmit=saveManager;$('#newMosque').onclick=clearForm;$('#membershipMosque').onchange=loadMemberships;
+ const pushForm=$('#pushNotificationForm');if(pushForm)pushForm.addEventListener('submit',sendPushNotification);
  initMap();
  try{await Promise.all([loadMosques(),loadProposals()]);await Promise.all([loadOverview(),loadManagers()])}catch(e){alert(e.message)}
 }
