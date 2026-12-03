@@ -1,15 +1,21 @@
 name: Android signed release
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/release-trigger.txt"
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.0.1"
+        description: "نسخه، مانند 1.0.5"
         required: true
+        default: "1.0.5"
         type: string
       version_code:
         description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
+        default: 5
         type: number
 
 permissions:
@@ -19,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.0' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 1 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.5' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 5 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
