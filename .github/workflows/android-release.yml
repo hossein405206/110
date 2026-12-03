@@ -1,21 +1,21 @@
-name: Android signed release
+name: Android signed release (v1.0.8 identical rebuild)
 
 on:
   push:
-    branches: [main]
+    branches: [release-v108-identical]
     paths:
       - ".github/release-trigger.txt"
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.0.8"
+        description: "نسخهٔ جدید"
         required: true
-        default: "1.0.8"
+        default: "1.1.3"
         type: string
       version_code:
-        description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
+        description: "باید از 12 بیشتر باشد"
         required: true
-        default: 8
+        default: 13
         type: number
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.8' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 8 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.3' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 13 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -60,7 +60,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
-            echo "::error::Add this project's dedicated SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD and SIGNING_KEY_ALIAS values to this repository's Actions secrets."
+            echo "::error::Missing the dedicated persistent signing secrets for repository 110."
             exit 1
           fi
           case "$ANDROID_VERSION_CODE" in
@@ -76,29 +76,25 @@ jobs:
       - name: Build signed release APK
         run: gradle -p android assembleRelease
 
-      - name: Verify APK identity and signature
+      - name: Verify APK identity and persistent signer
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -s "$APK"
-          test -x "$BUILD_TOOLS/apksigner"
-          test -x "$BUILD_TOOLS/aapt"
-
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
-
           KEY_CERT_SHA="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
           APK_CERT_SHA="$(awk '/certificate SHA-256 digest:/{sub(/^.*certificate SHA-256 digest:[[:space:]]*/, ""); gsub(":", ""); print toupper($0); exit}' "$RUNNER_TEMP/apk-signature.txt")"
-          if [ -z "$KEY_CERT_SHA" ] || [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
-            echo "::error::APK signing certificate does not match the configured persistent keystore."
+          EXPECTED_CERT_SHA="764D931B85F2E1231015438C42EE3F0685F67C659996B09CFDF08518DF2FB315"
+          if [ -z "$KEY_CERT_SHA" ] || [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ] || [ "$APK_CERT_SHA" != "$EXPECTED_CERT_SHA" ]; then
+            echo "::error::APK is not signed with the project's original persistent release certificate."
             exit 1
           fi
-
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='ir.halgheyar.app' versionCode='$ANDROID_VERSION_CODE'"
 
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name || '1.0.8' }}
-          name: حلقه‌یار v${{ inputs.version_name || '1.0.8' }}
-          generate_release_notes: true
+          tag_name: v${{ inputs.version_name || '1.1.3' }}
+          name: حلقه‌یار v${{ inputs.version_name || '1.1.3' }} (بازسازی دقیق کد ۱.۰.۸)
+          generate_release_notes: false
           files: android/app/build/outputs/apk/release/app-release.apk
