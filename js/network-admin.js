@@ -42,7 +42,7 @@ async function loadMemberships(){
 }
 async function membershipDecision(id,status){try{await call('setMosqueMembershipStatus',{mosqueId:activeMosque,id:id,status:status});await loadMemberships();await loadOverview()}catch(e){alert(e.message)}}
 async function loadManagers(){
- try{const r=await call('listMosqueManagers');const items=r.items||[];$('#managerList').innerHTML=items.length?items.map(x=>{const m=mosques.find(z=>z.id===x.mosqueId);return '<div class="na-item"><div class="na-item-main"><b>'+esc(x.coachName)+' · '+esc(x.role)+'</b><small>'+esc(m?m.name:x.mosqueId)+' · کد مربی: '+esc(x.coachCode)+' · '+(x.active?'فعال':'غیرفعال')+'</small></div></div>'}).join(''):'<div class="na-empty">هنوز مسئولی برای مسجدها تعیین نشده است.</div>'}catch(e){$('#managerList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
+ try{const r=await call('listMosqueManagers');const items=r.items||[];$('#managerList').innerHTML=items.length?items.map(x=>{const m=mosques.find(z=>z.id===x.mosqueId);return '<div class="na-item"><div class="na-item-main"><b>'+esc(x.coachName)+' · '+esc(x.role)+'</b><small>'+esc(m?m.name:x.mosqueId)+' · '+(x.active?'فعال':'غیرفعال')+'</small></div></div>'}).join(''):'<div class="na-empty">هنوز مسئولی برای مسجدها تعیین نشده است.</div>'}catch(e){$('#managerList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
 }
 async function loadOverview(){
  try{const [a,b]=await Promise.all([call('listMosqueProposals'),call('listMosquesAdmin')]);const pp=a.items||[],mm=b.items||[];$('#statProposals').textContent=pp.filter(x=>x.status==='در انتظار بررسی').length;$('#statMosques').textContent=mm.filter(x=>x.status==='فعال').length;
