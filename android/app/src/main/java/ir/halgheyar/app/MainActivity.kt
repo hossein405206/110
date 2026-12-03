@@ -6,7 +6,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import android.webkit.JavascriptInterface
-import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import android.graphics.Color
@@ -37,6 +36,7 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
@@ -104,6 +104,10 @@ class MainActivity : ComponentActivity() {
         configureWebView()
         webView.addJavascriptInterface(HalqehBridge(), "HalqehNative")
         setupNetworkMonitoring()
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
+                .edit().putString("fcm_token", token).apply()
+        }
         if (savedInstanceState == null) webView.loadUrl(HOME_URL)
         else webView.restoreState(savedInstanceState)
 
@@ -116,6 +120,10 @@ class MainActivity : ComponentActivity() {
 
 
     private inner class HalqehBridge {
+        @JavascriptInterface
+        fun getFcmToken(): String = getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
+            .getString("fcm_token", "") ?: ""
+
         @JavascriptInterface
         fun getAppVersion(): String {
             return try {
