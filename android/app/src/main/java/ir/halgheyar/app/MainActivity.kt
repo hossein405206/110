@@ -35,7 +35,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import androidx.webkit.WebMessageCompat
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
@@ -178,7 +177,7 @@ class MainActivity : ComponentActivity() {
 
     private fun sendBridgeReply(replyProxy: androidx.webkit.JavaScriptReplyProxy, data: JSONObject) {
         runOnUiThread {
-            try { replyProxy.postMessage(WebMessageCompat(data.toString())) }
+            try { replyProxy.postMessage(data.toString()) }
             catch (error: Exception) { android.util.Log.w("HalqehYar", "Bridge reply failed", error) }
         }
     }
