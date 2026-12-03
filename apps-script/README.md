@@ -1,8 +1,12 @@
-# یادداشت انتشار بک‌اند ۴.۴۸.۰ — اصلاح ورود و پیام خطای امن
+# یادداشت انتشار بک‌اند ۴.۴۹.۰ — زیرساخت امن اعلان Firebase
 
 - خطای ورود ناشی از ناسازگاری نوع آرگومان در HMAC اصلاح شد: کلید PBKDF2 اکنون به آرایهٔ بایت UTF-8 تبدیل می‌شود تا هر دو آرگومان فراخوانی HMAC از نوع بایت باشند.
 - خطاهای فنی داخلی دیگر متن خام و گیج‌کنندهٔ Apps Script را به کاربر نشان نمی‌دهند؛ کاربر پیام آرام و قابل‌فهم به‌همراه کد پیگیری دریافت می‌کند و جزئیات فنی فقط در شیت «گزارش خطاها» باقی می‌ماند.
-- نسخهٔ پاسخ API: `4.48.0-auth-stability`.
+- نسخهٔ پاسخ API: `4.49.0-fcm-foundation`.
+- زیرساخت FCM اضافه شد: ثبت/لغو توکن دستگاه عضو، ارسال اعلان فقط با دسترسی مدیر مرکزی، پاک‌سازی توکن‌های نامعتبر.
+- شیت «دستگاه‌های اعلان» به‌صورت خودکار هنگام اولین استفاده ساخته می‌شود؛ اجرای `setup()` لازم نیست.
+- برای فعال‌شدن ارسال واقعی، باید `FCM_CLIENT_EMAIL` و `FCM_PRIVATE_KEY` را در Script Properties تنظیم کرد. کلید خصوصی هرگز نباید در GitHub یا APK قرار بگیرد.
+- فعلاً برنامه اندروید هنوز باید توکن FCM را پس از ورود عضو به عملیات `registerFcmToken` ارسال کند و پنل مدیر نیز باید به `sendPushNotification` متصل شود؛ تا تکمیل این دو بخش، اعلان عملیاتی نیست.
 - **انتشار ضروری است:** در Google Apps Script از Deploy → Manage deployments → Edit → New version → Deploy استفاده کن. همان Deployment و URL فعلی را نگه دار؛ Deployment جدید نساز. برای این اصلاح نیازی به اجرای `setup()` نیست.
 
 ---
@@ -84,7 +88,7 @@ DRIVE_FOLDER_ID: 'ID_FOLDER'
 - هر گزارش بین ۱ تا ۱۰ عکس می‌پذیرد. تصویرهای آپلودشده در پوشهٔ Drive قرار می‌گیرند و برای نمایش در صفحهٔ عمومی باید اشتراک‌گذاری تصویری مجاز باشد.
 - اگر ارسال بخشی از عکس‌ها یا ذخیرهٔ گزارش شکست بخورد، سیستم برای پاک‌سازی عکس‌های استفاده‌نشده تلاش می‌کند.
 
-بعد از انتشار کد فعلی مخزن، `?action=ping` باید نسخهٔ `4.29.0-attendance-member-history` را نشان بدهد. احراز هویت مسئولین با کد فقط از طریق POST انجام می‌شود؛ کد ورود را در URL قرار نده.
+بعد از انتشار کد فعلی مخزن، `?action=ping` باید نسخهٔ `4.49.0-fcm-foundation` را نشان بدهد. احراز هویت مسئولین با کد فقط از طریق POST انجام می‌شود؛ کد ورود را در URL قرار نده.
 
 ### سوابق کامل حضور و غیاب اعضا — نسخهٔ 4.29.0
 
@@ -128,7 +132,7 @@ DRIVE_FOLDER_ID: 'ID_FOLDER'
 
 ## Endpoint فعلی سایت
 
-`https://script.google.com/macros/s/AKfycbwQu_bIijvel7wu1898AZVlWMKavL00egnJc6-eTT3HiWxxjOo54-LKUblvLNLZOCO9/exec`
+`https://script.google.com/macros/s/AKfycbwcH_YVGTYJF7dM5Vk7PMRGMWZ4NJIV4_e9pAhNW8N7NWODNH_Qah-arwJfrF4vQmh5Cg/exec`
 
 این همان Web App endpoint است که در `js/main.js` تنظیم شده است. پس از تغییر `Code.gs`، Deployment فعلی را ویرایش و نسخه جدید را Deploy کن؛ تغییر فایل GitHub به‌تنهایی کد منتشرشده Google Apps Script را تغییر نمی‌دهد.
 
@@ -136,3 +140,27 @@ DRIVE_FOLDER_ID: 'ID_FOLDER'
 تاریخ تولد در سرور نیز نرمال‌سازی می‌شود: ارقام فارسی، عربی یا لاتین پذیرفته می‌شوند و مقدار معتبر به قالب ثابت `yyyy/MM/dd` ذخیره می‌شود. مقدار نامعتبر رد خواهد شد.
 
 نسخهٔ کد بک‌اند فعلی مخزن: `4.29.0-attendance-member-history`.
+
+
+## اعلان Firebase — نسخهٔ ۴.۴۹.۰
+
+پروژهٔ Firebase اندروید: `halqeyar`  
+شناسهٔ بسته: `ir.halgheyar.app`
+
+### آماده‌سازی امن اعتبارنامه
+در Google Cloud Console پروژهٔ `halqeyar`، API مربوط به Firebase Cloud Messaging را فعال کن و برای یک Service Account مجوز **Firebase Cloud Messaging API Admin** بده. سپس در Apps Script → Project Settings → Script Properties این مقادیر را تنظیم کن:
+
+- `FCM_PROJECT_ID` = `halqeyar`
+- `FCM_CLIENT_EMAIL` = فیلد `client_email` از فایل JSON حساب سرویس
+- `FCM_PRIVATE_KEY` = فیلد `private_key` از همان فایل JSON (کل متن PEM)
+
+فایل JSON حساب سرویس را در مخزن GitHub یا داخل APK قرار نده و آن را در گفت‌وگو ارسال نکن. فقط مقادیر لازم را مستقیم در Script Properties وارد کن.
+
+### عملیات API
+- `registerFcmToken`: عضو واردشده، توکن دستگاه را ثبت می‌کند.
+- `unregisterFcmToken`: عضو توکن دستگاه خودش را غیرفعال می‌کند.
+- `sendPushNotification`: فقط مربی ارشد/مدیر مرکزی مجاز به ارسال اعلان عمومی است؛ ورودی‌ها `token`، `title` و `body` هستند.
+- حداکثر ۳۰۰ دستگاه در هر فراخوانی پردازش می‌شوند؛ مقدار `remaining` تعداد دستگاه‌های باقی‌مانده را نشان می‌دهد.
+
+### انتشار
+فایل `Code.gs` را در همان پروژهٔ فعلی Apps Script جایگزین کن و از **Deploy → Manage deployments → Edit → New version → Deploy** استفاده کن. URL فعلی را حفظ کن؛ Deployment جدید نساز. نیازی به اجرای `setup()` نیست. پس از انتشار، بازکردن `?action=ping` باید `4.49.0-fcm-foundation` را نشان بدهد.
