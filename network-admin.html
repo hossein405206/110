@@ -23,6 +23,16 @@
 <div class="na-field"><label for="mosqueColor">رنگ نشان مسجد در نقشه</label><input class="na-color" id="mosqueColor" type="color" value="#245f9e"></div>
 <div class="na-field"><label for="mosqueStatus">وضعیت نمایش</label><select id="mosqueStatus"><option>فعال</option><option>در انتظار بررسی</option><option>تعلیق</option></select></div>
 <div class="na-field full"><label>امکانات آماری پروفایل اعضا</label><label><input id="mosqueShowProfilePoints" type="checkbox"> نمایش «امتیاز کل» برای اعضای این مسجد</label><label><input id="mosqueShowProfileBestScore" type="checkbox"> نمایش «بیشترین رکورد تاریخ» برای اعضای این مسجد</label><small class="na-status">این گزینه‌ها فقط روی اعضای دارای عضویت تأییدشده در همین مسجد اثر می‌گذارند؛ در حالت پیش‌فرض خاموش‌اند.</small></div>
+<div class="na-field full"><label>امکانات فعال این مسجد</label>
+<div class="na-feature-grid">
+<label><input id="featureGame" type="checkbox" checked> بازی و امتیازها</label>
+<label><input id="featureEvents" type="checkbox" checked> رویدادها و فعالیت‌ها</label>
+<label><input id="featureSchedule" type="checkbox" checked> برنامه هفتگی</label>
+<label><input id="featureRegistrations" type="checkbox" checked> ثبت‌نام‌ها و اردوها</label>
+<label><input id="featureAttendance" type="checkbox" checked> حضور و غیاب</label>
+<label><input id="featureReports" type="checkbox" checked> گزارش‌ها</label>
+<label><input id="featureFeedback" type="checkbox" checked> انتقاد و پیشنهاد</label>
+</div><small class="na-status">غیرفعال‌کردن هر امکان باید در صفحه و API همان مسجد هم اعمال شود؛ این مرحله تنظیمات آن را ذخیره می‌کند.</small></div>
 <div class="na-field full"><label>موقعیت مسجد روی نقشه (برای ثبت مختصات روی نقشه بزن)</label><div id="adminMap"></div><div class="na-coord"><input id="mosqueLat" placeholder="عرض جغرافیایی" inputmode="decimal"><input id="mosqueLng" placeholder="طول جغرافیایی" inputmode="decimal"></div></div>
 <div class="na-field full"><button class="na-btn primary" type="submit">ذخیره مسجد</button><div class="na-status" id="mosqueFormStatus"></div></div>
 </form></div>
