@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "210333848695",
+    "project_id": "halqehyar",
+    "storage_bucket": "halqehyar.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:210333848695:android:65c1749f1a23e93a1c6272",
+        "android_client_info": {
+          "package_name": "ir.halgheyar.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCq9on1tU6W5J-lQESyF_dqzLxXxxOV3hM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
