@@ -111,7 +111,7 @@ function init(){
  form.addEventListener('submit',async function(e){
   e.preventDefault();
   var previousFeedback=form.querySelector('.auth-feedback');if(previousFeedback){previousFeedback.hidden=true;previousFeedback.textContent='';}
-  var n=authMode==='register'?name.value.trim().replace(/\s+/g,' '):'', p=normalizeDigits(phone.value).trim(), pass=password.value;
+  var n=String(name.value||'').trim().replace(/\s+/g,' '), p=normalizeDigits(phone.value).trim(), pass=password.value;
   if(authMode==='register'&&n.split(' ').filter(Boolean).length<2){toast('نام و نام خانوادگی را کامل وارد کن','error');name.focus();return;}
   if(!validPhone(p)){toast('شماره همراه نامعتبر است','error');phone.focus();return;}
   if(!pass||pass.length<8){toast('گذرواژه باید دست‌کم ۸ نویسه داشته باشد','error');password.focus();return;}
@@ -174,7 +174,7 @@ function init(){
    document.querySelectorAll('.auth-step').forEach(function(step){step.classList.toggle('active',step.getAttribute('data-step')==='2')});
    password.value='';
    window.scrollTo(0,0);
-  }catch(err){showAuthFeedback(form,err.message||'خطا در ورود');toast(err.message||'خطا در ورود','error');}
+  }catch(err){var authError=String(err&&err.message||'خطا در ورود');if(authMode==='login'&&/این حساب قدیمی هنوز گذرواژه ندارد/.test(authError)){var nameGroup=name.closest('.form-group');if(nameGroup)nameGroup.hidden=false;name.required=true;name.placeholder='نام و نام خانوادگی ثبت‌شده';showAuthFeedback(form,'برای فعال‌سازی اولیه این حساب، نام و نام خانوادگی را دقیقاً مطابق اطلاعات ثبت‌شده وارد کن و دوباره دکمه ورود را بزن.');name.focus();}else{showAuthFeedback(form,authError);toast(authError,'error');}}
   finally{
     if(requestTimer)clearTimeout(requestTimer);
     btn.disabled=false;btn.textContent=submitLabel;
