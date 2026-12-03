@@ -1,7 +1,7 @@
 (function(){'use strict';
 if(new URLSearchParams(window.location.search).get('campOfficial')==='1'){window.location.replace('camp-official.html');return;}
 var $=function(s){return document.querySelector(s)},state={token:'',name:'',isMaster:false,isCampOfficial:false,editingCampId:'',permissions:{},events:[],data:null};
-var PERMS=[['events','رویدادها'],['schedule','برنامه هفتگی'],['registrations','ثبت‌نام‌ها'],['reports','گزارش‌ها'],['game','جایزه بازی'],['officials','مدیریت مسئولین'],['feedback','انتقاد و پیشنهاد']];
+var PERMS=[['events','رویدادها'],['schedule','برنامه هفتگی'],['registrations','ثبت‌نام‌ها'],['attendance','حضور و غیاب و اعضا'],['reports','گزارش‌ها'],['game','جایزه بازی'],['officials','مدیریت مسئولین'],['feedback','انتقاد و پیشنهاد']];
 function api(){return window.KanoonApp&&window.KanoonApp.api}
 function sessionGet(key){try{return window.sessionStorage.getItem(key)||''}catch(e){return ''}}
 function sessionSet(key,value){try{window.sessionStorage.setItem(key,value);return true}catch(e){return false}}
@@ -38,7 +38,9 @@ function applyPermissions(){
   return;
  }
  document.querySelectorAll('.coach-permission-section,.coach-quick-link').forEach(function(s){
-   var p=s.getAttribute('data-permission');s.classList.toggle('permission-hidden',!state.isMaster && state.permissions[p]!==true);
+   var p=s.getAttribute('data-permission'),featureMap={events:'events',schedule:'schedule',registrations:'registrations',attendance:'attendance',reports:'reports',game:'game',feedback:'feedback'};
+   var feature=featureMap[p],featureDisabled=!!(feature&&state.data&&state.data.features&&state.data.features[feature]===false);
+   s.classList.toggle('permission-hidden',!state.isMaster&&(state.permissions[p]!==true||featureDisabled));
  });
  var staff=$('#coachStaffPanel'),official=$('#officialStaffPanel');
  if(staff)staff.classList.toggle('hidden',!state.isMaster);
@@ -83,8 +85,8 @@ function login(){
    if(loginPanel)loginPanel.classList.add('hidden');
    if(dashboard)dashboard.classList.remove('hidden');
    if(state.isMaster){loadCoaches();var networkLink=document.getElementById('networkAdminQuickLink');if(networkLink){networkLink.hidden=false;networkLink.style.display='block';}}
-   if(state.isMaster||state.permissions.officials)loadOfficials();
-   if(state.isMaster||state.permissions.feedback)loadFeedback();
+   if(!state.isMaster&&state.permissions.officials)loadOfficials();
+   if(!state.isMaster&&state.permissions.feedback&&state.data&&state.data.features&&state.data.features.feedback!==false)loadFeedback();
   }catch(err){
    console.error('[CoachLogin] ورود ناموفق بود',err);
    // Roll back a partial login if dashboard initialization failed.
@@ -121,11 +123,12 @@ function isCurrentAttendanceTrend(items,today){
  return String(last.date||'').slice(0,10)===String(today).slice(0,10)&&items.every(function(item){return /^\d{4}-\d{2}-\d{2}$/.test(String(item.date||''));});
 }
 async function load(){
+ if(state.isMaster){state.data={features:{events:true,schedule:true,registrations:true,attendance:true,reports:true,game:true,feedback:true}};applyPermissions();return;}
  if(state.isCampOfficial){await loadCamps();await loadCampPaymentReceipts();return;}
- var r=await api().post({action:'getDashboard',token:state.token});state.data=r;state.events=r.events||[];
+ var r=await api().post({action:'getDashboard',token:state.token});state.data=r;state.events=r.events||[];var mosqueLabel=$('#coachMosqueName');if(mosqueLabel)mosqueLabel.textContent=r.mosque&&r.mosque.name?'مسجد '+r.mosque.name:'مسجد تخصیص‌یافته';applyPermissions();
  // Ignore a stale/malformed trend payload; rebuild from the dashboard attendance rows instead.
  var trend=isCurrentAttendanceTrend(r.attendanceTrend,r.today)?r.attendanceTrend:buildAttendanceTrendFallback(r.attendance||[]);
- renderAttendanceTrend(trend);renderStats(r.stats);renderEvents(state.events);renderRegs(r.registrations||[]);renderRecentMembers(r.recentMembers||[]);renderRingRegs(r.ringRegistrations||[]);renderAttendance(r.attendance||[]);renderWarnings(r.warnings||[]);$('#gamePrize').value=r.prize||'به بیشترین رکورد هفته جایزه داده می شود';if(state.isMaster||state.permissions.events){loadActivityReports();loadCamps();}}
+ renderAttendanceTrend(trend);renderStats(r.stats);renderEvents(state.events);renderRegs(r.registrations||[]);renderRecentMembers(r.recentMembers||[]);renderRingRegs(r.ringRegistrations||[]);renderAttendance(r.attendance||[]);renderWarnings(r.warnings||[]);$('#gamePrize').value=r.prize||'به بیشترین رکورد هفته جایزه داده می شود';if(state.permissions.events&&r.features&&r.features.events!==false)loadActivityReports();if(state.permissions.registrations&&r.features&&r.features.registrations!==false)loadCamps();}
 
 function renderAttendanceTrend(items){
  var chart=$('#attendanceTrendChart'),summary=$('#attendanceTrendSummary');if(!chart)return;
@@ -667,7 +670,7 @@ function setup(){
  state.token=sessionGet('coach_token');state.name=sessionGet('coach_name');state.isMaster=sessionGet('coach_master')==='1';state.isCampOfficial=sessionGet('coach_camp_official')==='1';
  try{state.permissions=JSON.parse(sessionGet('coach_permissions')||'{}')}catch(err){state.permissions={}}
  if(state.token){
-  var archiveDateInput=$('#attendanceArchiveDate');if(archiveDateInput&&!state.isCampOfficial){api().post({action:'getAttendanceArchiveDates',token:state.token}).then(function(r){archiveDateInput.setAttribute('data-available-dates',JSON.stringify(r.dates||[]));}).catch(function(){archiveDateInput.setAttribute('data-available-dates','[]');});}
+  var archiveDateInput=$('#attendanceArchiveDate');if(archiveDateInput&&!state.isCampOfficial&&!state.isMaster){api().post({action:'getAttendanceArchiveDates',token:state.token}).then(function(r){archiveDateInput.setAttribute('data-available-dates',JSON.stringify(r.dates||[]));}).catch(function(){archiveDateInput.setAttribute('data-available-dates','[]');});}
   var loginPanel=$('#coachLogin'),dashboard=$('#coachDashboard'),nameEl=$('#coachName');
   if(loginPanel)loginPanel.classList.add('hidden');
   if(dashboard)dashboard.classList.remove('hidden');
@@ -675,9 +678,8 @@ function setup(){
   renderCoachRoleBadge();applyPermissions();
   Promise.resolve().then(function(){var client=api();return client&&client.checkBackendVersion?client.checkBackendVersion():null;}).then(function(){return load()}).then(function(){
    if(state.isMaster)loadCoaches();
-   if((state.isMaster||state.permissions.events)&&!state.isCampOfficial)loadCamps();
-   if(state.isMaster||state.permissions.officials)loadOfficials();
-   if(state.isMaster||state.permissions.feedback)loadFeedback();
+   if(!state.isMaster&&state.permissions.officials)loadOfficials();
+   if(!state.isMaster&&state.permissions.feedback)loadFeedback();
   }).catch(function(err){
    var msg=err&&err.message||'بارگذاری پنل ناموفق بود';
    if(/نشست|توکن|منقضی|دسترسی مسئول|حساب مربی غیرفعال/i.test(msg)){
