@@ -8,7 +8,7 @@
 - حداقل Android: 6.0 (API 23)
 - Java: 17
 - WebView محلی با WebViewAssetLoader
-- پل JavaScript محدود برای نسخهٔ برنامه، توکن اعلان، اشتراک‌گذاری و API
+- پل پیام‌رسانی محدود و قفل‌شده به مبدأ داخلی WebView با `WebMessageListener`؛ بدون `addJavascriptInterface`
 - بدون `REQUEST_INSTALL_PACKAGES` و بدون نصب APK از داخل برنامه
 - پیوندهای خارجی در مرورگر سیستم باز می‌شوند
 
@@ -47,6 +47,13 @@
 ## همگام‌سازی رابط
 
 برای تغییر رابط وب، فایل‌های ریشهٔ مخزن را ویرایش کن. برای تغییرات مخصوص اندروید، فایل‌های داخل `android/app/src/main` را ویرایش کن. رابط وب در زمان ساخت APK بسته‌بندی می‌شود.
+
+## امنیت WebView و کنترل‌های انتشار
+
+- ارتباط بومی و JavaScript فقط از مبدأ HTTPS داخلی `appassets.androidplatform.net` پذیرفته می‌شود و پیام‌های فریم‌های فرعی رد می‌شوند.
+- پل بومی از `WebMessageListener` و اسکریپت زمان شروع سند استفاده می‌کند؛ `addJavascriptInterface` حذف شده است.
+- درخواست API فقط به endpoint مشخص Apps Script روی HTTPS پذیرفته می‌شود؛ اندازهٔ payload محدود است و مقصد redirect نیز اعتبارسنجی می‌شود.
+- بارگذاری Leaflet در صفحات نقشه با Subresource Integrity و `crossorigin=anonymous` قفل شده است؛ این کنترل، دست‌کاری فایل CDN را تشخیص می‌دهد، اما همچنان برای دریافت فایل به CDN نیاز است.
 
 ## کنترل‌های امنیتی انتشار و پیگیری Play Protect
 
