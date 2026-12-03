@@ -1,1 +1,0 @@
-Firebase FCM integration and removal of in-app APK updater. Release 1.0.5 / code 5.
