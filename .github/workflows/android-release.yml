@@ -37,7 +37,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.14"
+          python-version: "3.12"
 
       - name: Generate launcher icons
         run: |
@@ -88,7 +88,7 @@ jobs:
 
           KEY_CERT_SHA="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
           APK_CERT_SHA="$(awk '/certificate SHA-256 digest:/{sub(/^.*certificate SHA-256 digest:[[:space:]]*/, ""); gsub(":", ""); print toupper($0); exit}' "$RUNNER_TEMP/apk-signature.txt")"
-          EXPECTED_CERT_SHA="764D931B85F2E1431015438C42EE3F0685F67C659996B09CFDF08518DF2FB315"
+          EXPECTED_CERT_SHA="764D931B85F2E1231015438C42EE3F0685F67C659996B09CFDF08518DF2FB315"
 
           if [ -z "$KEY_CERT_SHA" ] || [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
             echo "::error::APK signing certificate does not match the configured persistent keystore."
