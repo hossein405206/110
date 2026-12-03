@@ -6,6 +6,7 @@ import android.content.Context
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import android.webkit.JavascriptInterface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import android.graphics.Color
@@ -31,8 +32,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewCompat
-import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
@@ -92,7 +91,7 @@ class MainActivity : ComponentActivity() {
             .build()
 
         configureWebView()
-        configureSecureBridge()
+        webView.addJavascriptInterface(HalqehBridge(), "HalqehNative")
         setupNetworkMonitoring()
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
@@ -109,155 +108,125 @@ class MainActivity : ComponentActivity() {
     }
 
 
-    private fun configureSecureBridge() {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
-            !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            android.util.Log.e("HalqehYar", "Secure WebView messaging is unavailable; native bridge remains disabled.")
-            return
+    private inner class HalqehBridge {
+        @JavascriptInterface
+        fun getFcmToken(): String = getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
+            .getString("fcm_token", "") ?: ""
+
+        @JavascriptInterface
+        fun getAppVersion(): String {
+            return try {
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+            } catch (_: Exception) { "1.0.0" }
         }
 
-        WebViewCompat.addWebMessageListener(
-            webView,
-            "HalqehNativePort",
-            setOf("https://$APP_HOST")
-        ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
-            if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != APP_HOST) return@addWebMessageListener
-            val data = try { JSONObject(message.data ?: return@addWebMessageListener) }
-                catch (_: Exception) { return@addWebMessageListener }
-            when (data.optString("type")) {
-                "getFcmToken" -> {
-                    val token = getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
-                        .getString("fcm_token", "") ?: ""
-                    sendBridgeReply(replyProxy, JSONObject().put("type", "fcmToken")
-                        .put("requestId", data.optString("requestId")).put("token", token))
-                }
-                "getAppVersion" -> {
-                    val version = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0" }
-                        catch (_: Exception) { "1.0.0" }
-                    sendBridgeReply(replyProxy, JSONObject().put("type", "appVersion")
-                        .put("requestId", data.optString("requestId")).put("version", version))
-                }
-                "setSystemBarsDark" -> runOnUiThread {
-                    val dark = data.optBoolean("isDark", false)
-                    window.statusBarColor = if (dark) Color.rgb(16, 26, 44) else Color.rgb(15, 107, 98)
-                    window.navigationBarColor = Color.rgb(16, 26, 44)
-                    WindowInsetsControllerCompat(window, container).apply {
-                        isAppearanceLightStatusBars = false
-                        isAppearanceLightNavigationBars = false
-                    }
-                }
-                "shareText" -> runOnUiThread {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, data.optString("text").take(4000))
-                    }
-                    try { startActivity(Intent.createChooser(send, "اشتراک‌گذاری حلقه‌یار")) }
-                    catch (_: ActivityNotFoundException) { }
-                }
-                "showLocalNotification" -> showLocalNotification(
-                    data.optString("title").take(80), data.optString("body").take(500)
-                )
-                "postApi" -> handleNativeApiRequest(data, replyProxy)
+        @JavascriptInterface
+        fun postApi(apiUrl: String, payloadJson: String, callbackId: String) {
+            if (!callbackId.matches(Regex("api_[A-Za-z0-9_]{1,80}"))) return
+            if (payloadJson.length > 250_000) {
+                deliverNativeApiResult(callbackId, "", "درخواست بیش از اندازه بزرگ است.")
+                return
             }
-        }
+            val endpoint = try { Uri.parse(apiUrl) } catch (_: Exception) { null }
+            if (endpoint == null || endpoint.scheme != "https" || endpoint.host != "script.google.com" ||
+                !Regex("^/macros/s/[A-Za-z0-9_-]+/exec/?$").matches(endpoint.path ?: "")) {
+                deliverNativeApiResult(callbackId, "", "نشانی سرور حلقه‌یار معتبر نیست.")
+                return
+            }
 
-        WebViewCompat.addDocumentStartJavaScript(
-            webView,
-            SECURE_BRIDGE_SCRIPT,
-            setOf("https://$APP_HOST")
-        )
-    }
-
-    private fun sendBridgeReply(replyProxy: androidx.webkit.JavaScriptReplyProxy, data: JSONObject) {
-        runOnUiThread {
-            try { replyProxy.postMessage(data.toString()) }
-            catch (error: Exception) { android.util.Log.w("HalqehYar", "Bridge reply failed", error) }
-        }
-    }
-
-    private fun handleNativeApiRequest(
-        data: JSONObject,
-        replyProxy: androidx.webkit.JavaScriptReplyProxy
-    ) {
-        val callbackId = data.optString("callbackId")
-        val apiUrl = data.optString("url")
-        val payloadJson = data.optString("payload")
-        if (!callbackId.matches(Regex("api_[A-Za-z0-9_]{1,80}"))) return
-        if (payloadJson.length > 250_000) {
-            sendBridgeReply(replyProxy, JSONObject().put("type", "apiResult")
-                .put("callbackId", callbackId).put("body", "")
-                .put("error", "درخواست بیش از اندازه بزرگ است."))
-            return
-        }
-
-        val endpoint = try { Uri.parse(apiUrl) } catch (_: Exception) { null }
-        val validEndpoint = endpoint != null && endpoint.scheme == "https" &&
-            endpoint.host == "script.google.com" &&
-            Regex("^/macros/s/[A-Za-z0-9_-]+/exec/?$").matches(endpoint.path ?: "")
-        val validPayload = try {
-            val parsed = JSONObject(payloadJson)
-            parsed.has("action") && parsed.optString("action").matches(Regex("[A-Za-z][A-Za-z0-9_]{0,80}"))
-        } catch (_: Exception) { false }
-        if (!validEndpoint || !validPayload) {
-            sendBridgeReply(replyProxy, JSONObject().put("type", "apiResult")
-                .put("callbackId", callbackId).put("body", "")
-                .put("error", "درخواست یا نشانی سرور معتبر نیست."))
-            return
-        }
-
-        Thread {
-            var activeConnection: HttpURLConnection? = null
-            try {
-                var connection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = false
-                    connectTimeout = 15_000
-                    readTimeout = 30_000
-                    requestMethod = "POST"
-                    doOutput = true
-                    setRequestProperty("Content-Type", "text/plain;charset=utf-8")
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "HalqehYar-Android")
-                }
-                activeConnection = connection
-                connection.outputStream.use { it.write(payloadJson.toByteArray(Charsets.UTF_8)) }
-
-                var responseCode = connection.responseCode
-                var responseBody: String
-                if (responseCode in 300..399) {
-                    val location = connection.getHeaderField("Location")
-                        ?: throw IllegalStateException("سرور نشانی پاسخ را برنگرداند.")
-                    val redirectUrl = URL(URL(apiUrl), location)
-                    val redirectUri = Uri.parse(redirectUrl.toString())
-                    if (redirectUri.scheme != "https" || redirectUri.host != "script.googleusercontent.com") {
-                        throw IllegalStateException("مسیر پاسخ سرور معتبر نیست.")
-                    }
-                    connection.disconnect()
-                    connection = (redirectUrl.openConnection() as HttpURLConnection).apply {
-                        instanceFollowRedirects = true
+            Thread {
+                var connection: HttpURLConnection? = null
+                try {
+                    var activeConnection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+                        instanceFollowRedirects = false
                         connectTimeout = 15_000
                         readTimeout = 30_000
-                        requestMethod = "GET"
+                        requestMethod = "POST"
+                        doOutput = true
+                        setRequestProperty("Content-Type", "text/plain;charset=utf-8")
                         setRequestProperty("Accept", "application/json")
                         setRequestProperty("User-Agent", "HalqehYar-Android")
                     }
-                    activeConnection = connection
-                    responseCode = connection.responseCode
-                }
+                    connection = activeConnection
+                    activeConnection.outputStream.use { it.write(payloadJson.toByteArray(Charsets.UTF_8)) }
 
-                val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
-                responseBody = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-                if (responseCode !in 200..299) throw IllegalStateException("پاسخ سرور ناموفق بود (HTTP $responseCode).")
-                if (responseBody.isBlank()) throw IllegalStateException("پاسخ سرور خالی بود.")
-                sendBridgeReply(replyProxy, JSONObject().put("type", "apiResult")
-                    .put("callbackId", callbackId).put("body", responseBody).put("error", ""))
-            } catch (error: Exception) {
-                sendBridgeReply(replyProxy, JSONObject().put("type", "apiResult")
-                    .put("callbackId", callbackId).put("body", "")
-                    .put("error", error.message ?: "ارتباط با سرور برقرار نشد."))
-            } finally {
-                activeConnection?.disconnect()
+                    var responseCode = activeConnection.responseCode
+                    val responseBody = if (responseCode in 300..399) {
+                        val location = activeConnection.getHeaderField("Location")
+                            ?: throw IllegalStateException("سرور نشانی پاسخ را برنگرداند.")
+                        val redirectUrl = URL(URL(apiUrl), location)
+                        val redirectUri = Uri.parse(redirectUrl.toString())
+                        if (redirectUri.scheme != "https" ||
+                            redirectUri.host !in setOf("script.googleusercontent.com", "script.google.com")) {
+                            throw IllegalStateException("مسیر پاسخ سرور معتبر نیست.")
+                        }
+                        activeConnection.disconnect()
+                        activeConnection = (redirectUrl.openConnection() as HttpURLConnection).apply {
+                            instanceFollowRedirects = true
+                            connectTimeout = 15_000
+                            readTimeout = 30_000
+                            requestMethod = "GET"
+                            setRequestProperty("Accept", "application/json")
+                            setRequestProperty("User-Agent", "HalqehYar-Android")
+                        }
+                        connection = activeConnection
+                        responseCode = activeConnection.responseCode
+                        val stream = if (responseCode in 200..299) activeConnection.inputStream else activeConnection.errorStream
+                        stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                    } else {
+                        val stream = if (responseCode in 200..299) activeConnection.inputStream else activeConnection.errorStream
+                        stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                    }
+                    if (responseCode !in 200..299) {
+                        throw IllegalStateException("پاسخ سرور ناموفق بود (HTTP $responseCode).")
+                    }
+                    if (responseBody.isBlank()) throw IllegalStateException("پاسخ سرور خالی بود.")
+                    deliverNativeApiResult(callbackId, responseBody, null)
+                } catch (error: Exception) {
+                    deliverNativeApiResult(callbackId, "", error.message ?: "ارتباط با سرور برقرار نشد.")
+                } finally {
+                    connection?.disconnect()
+                }
+            }.start()
+        }
+
+        private fun deliverNativeApiResult(callbackId: String, body: String, error: String?) {
+            val id = JSONObject.quote(callbackId)
+            val payload = JSONObject.quote(body)
+            val message = JSONObject.quote(error ?: "")
+            runOnUiThread {
+                webView.evaluateJavascript(
+                    "window.__halqehNativeApiResult && window.__halqehNativeApiResult($id, $payload, $message);",
+                    null
+                )
             }
-        }.start()
+        }
+
+        @JavascriptInterface
+        fun shareText(text: String) {
+            runOnUiThread {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text.take(4000))
+                }
+                startActivity(Intent.createChooser(send, "اشتراک‌گذاری حلقه‌یار"))
+            }
+        }
+
+        @JavascriptInterface
+        fun setSystemBarsDark(isDark: Boolean) {
+            runOnUiThread {
+                WindowInsetsControllerCompat(window, container).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun showLocalNotification(title: String, body: String) {
+            this@MainActivity.showLocalNotification(title.take(80), body.take(500))
+        }
     }
 
     private fun showLocalNotification(title: String, body: String) {
@@ -290,63 +259,8 @@ class MainActivity : ComponentActivity() {
     private companion object {
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
-        const val SECURE_BRIDGE_SCRIPT = """
-            (function () {
-              'use strict';
-              var port = window.HalqehNativePort;
-              if (!port || window.HalqehNative) return;
-              var pending = Object.create(null);
-              var sequence = 0;
-              function request(type, extra) {
-                var id = 'native_' + (++sequence) + '_' + Date.now().toString(36);
-                return new Promise(function (resolve, reject) {
-                  pending[id] = { resolve: resolve, reject: reject };
-                  var message = Object.assign({ type: type, requestId: id }, extra || {});
-                  try { port.postMessage(JSON.stringify(message)); }
-                  catch (error) { delete pending[id]; reject(error); }
-                });
-              }
-              port.onmessage = function (event) {
-                var data;
-                try { data = JSON.parse(event.data); } catch (_) { return; }
-                if (data.type === 'apiResult') {
-                  if (typeof window.__halqehNativeApiResult === 'function') {
-                    window.__halqehNativeApiResult(data.callbackId, data.body || '', data.error || '');
-                  }
-                  return;
-                }
-                var item = pending[data.requestId];
-                if (!item) return;
-                delete pending[data.requestId];
-                if (data.error) item.reject(new Error(data.error));
-                else item.resolve(data.token !== undefined ? data.token :
-                                  data.version !== undefined ? data.version : '');
-              };
-              Object.defineProperty(window, 'HalqehNative', {
-                configurable: false,
-                enumerable: false,
-                writable: false,
-                value: Object.freeze({
-                  postApi: function (url, payload, callbackId) {
-                    port.postMessage(JSON.stringify({ type: 'postApi', url: url, payload: payload, callbackId: callbackId }));
-                  },
-                  getFcmToken: function () { return request('getFcmToken'); },
-                  getAppVersion: function () { return request('getAppVersion'); },
-                  setSystemBarsDark: function (isDark) {
-                    port.postMessage(JSON.stringify({ type: 'setSystemBarsDark', isDark: !!isDark }));
-                  },
-                  shareText: function (text) {
-                    port.postMessage(JSON.stringify({ type: 'shareText', text: String(text || '').slice(0, 4000) }));
-                  },
-                  showLocalNotification: function (title, body) {
-                    port.postMessage(JSON.stringify({ type: 'showLocalNotification',
-                      title: String(title || '').slice(0, 80), body: String(body || '').slice(0, 500) }));
-                  }
-                })
-              });
-            })();
-        """
     }
+
     private fun configureWebView() {
         webView.settings.apply {
             javaScriptEnabled = true
