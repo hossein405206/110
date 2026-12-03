@@ -8,14 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.0.8"
+        description: "نسخه، مانند 1.0.9"
         required: true
-        default: "1.0.8"
+        default: "1.0.9"
         type: string
       version_code:
         description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
-        default: 8
+        default: 9
         type: number
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.8' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 8 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.0.9' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 9 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -76,7 +76,7 @@ jobs:
       - name: Build signed release APK
         run: gradle -p android assembleRelease
 
-      - name: Verify APK identity and signature
+      - name: Verify APK identity, permissions and persistent signer
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
@@ -88,17 +88,45 @@ jobs:
 
           KEY_CERT_SHA="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
           APK_CERT_SHA="$(awk '/certificate SHA-256 digest:/{sub(/^.*certificate SHA-256 digest:[[:space:]]*/, ""); gsub(":", ""); print toupper($0); exit}' "$RUNNER_TEMP/apk-signature.txt")"
+          EXPECTED_CERT_SHA="764D931B85F2E1231015438C42EE3F0685F67C659996B09CFDF08518DF2FB315"
+
           if [ -z "$KEY_CERT_SHA" ] || [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
             echo "::error::APK signing certificate does not match the configured persistent keystore."
+            exit 1
+          fi
+          if [ "$APK_CERT_SHA" != "$EXPECTED_CERT_SHA" ]; then
+            echo "::error::Release signing certificate changed. Refusing to publish an update signed with a different key."
             exit 1
           fi
 
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='ir.halgheyar.app' versionCode='$ANDROID_VERSION_CODE'"
 
+          "$BUILD_TOOLS/aapt" dump permissions "$APK" | tee "$RUNNER_TEMP/apk-permissions.txt"
+          if grep -E "android.permission.(REQUEST_INSTALL_PACKAGES|QUERY_ALL_PACKAGES|SYSTEM_ALERT_WINDOW|READ_SMS|RECEIVE_SMS|READ_CALL_LOG|WRITE_CALL_LOG|READ_CONTACTS|WRITE_CONTACTS|RECORD_AUDIO|CAMERA|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)" "$RUNNER_TEMP/apk-permissions.txt"; then
+            echo "::error::APK contains a sensitive permission that is not approved for this app. Review the manifest before release."
+            exit 1
+          fi
+
+          sha256sum "$APK" | tee SHA256SUMS.txt
+          {
+            echo "App: HalqehYar"
+            echo "Application ID: ir.halgheyar.app"
+            echo "Version: $ANDROID_VERSION_NAME ($ANDROID_VERSION_CODE)"
+            echo "Signing certificate SHA-256: $APK_CERT_SHA"
+            echo
+            echo "Requested/merged APK permissions:"
+            cat "$RUNNER_TEMP/apk-permissions.txt"
+            echo
+            echo "The Play Protect Uncommon notice is a reputation/recognition warning. A successful build or clean permission audit does not itself guarantee that Google will remove it."
+          } > RELEASE_SECURITY.txt
+
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name || '1.0.8' }}
-          name: حلقه‌یار v${{ inputs.version_name || '1.0.8' }}
+          tag_name: v${{ inputs.version_name || '1.0.9' }}
+          name: حلقه‌یار v${{ inputs.version_name || '1.0.9' }}
           generate_release_notes: true
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: |
+            android/app/build/outputs/apk/release/app-release.apk
+            SHA256SUMS.txt
+            RELEASE_SECURITY.txt
