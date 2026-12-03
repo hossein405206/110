@@ -8,14 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.1.2"
+        description: "نسخه، مانند 1.1.4"
         required: true
-        default: "1.1.2"
+        default: "1.1.4"
         type: string
       version_code:
         description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
-        default: 12
+        default: 14
         type: number
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.2' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 12 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.4' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 14 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -37,7 +37,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Generate launcher icons
         run: |
@@ -88,7 +88,7 @@ jobs:
 
           KEY_CERT_SHA="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
           APK_CERT_SHA="$(awk '/certificate SHA-256 digest:/{sub(/^.*certificate SHA-256 digest:[[:space:]]*/, ""); gsub(":", ""); print toupper($0); exit}' "$RUNNER_TEMP/apk-signature.txt")"
-          EXPECTED_CERT_SHA="764D931B85F2E1231015438C42EE3F0685F67C659996B09CFDF08518DF2FB315"
+          EXPECTED_CERT_SHA="764D931B85F2E1431015438C42EE3F0685F67C659996B09CFDF08518DF2FB315"
 
           if [ -z "$KEY_CERT_SHA" ] || [ "$KEY_CERT_SHA" != "$APK_CERT_SHA" ]; then
             echo "::error::APK signing certificate does not match the configured persistent keystore."
@@ -123,8 +123,8 @@ jobs:
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name || '1.1.2' }}
-          name: حلقه‌یار v${{ inputs.version_name || '1.1.2' }}
+          tag_name: v${{ inputs.version_name || '1.1.4' }}
+          name: حلقه‌یار v${{ inputs.version_name || '1.1.4' }}
           generate_release_notes: true
           files: |
             android/app/build/outputs/apk/release/app-release.apk
