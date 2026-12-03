@@ -50,6 +50,12 @@ android {
         }
     }
 }
+// Firebase Analytics is optional for this app. Exclude it even if a transitive
+// Firebase dependency requests it; Messaging does not require Analytics to deliver FCM.
+configurations.configureEach {
+    exclude(group = "com.google.firebase", module = "firebase-analytics")
+}
+
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-messaging")
