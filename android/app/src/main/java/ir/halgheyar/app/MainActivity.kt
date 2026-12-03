@@ -37,6 +37,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebMessageCompat
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import com.google.firebase.messaging.FirebaseMessaging
@@ -366,12 +367,23 @@ class MainActivity : ComponentActivity() {
         }
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest) =
-                assetLoader.shouldInterceptRequest(request.url)
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                val uri = request.url
+                val localResponse = assetLoader.shouldInterceptRequest(uri)
+                if (localResponse != null) return localResponse
+                if (uri.scheme == "https" && uri.host == APP_HOST) {
+                    return android.webkit.WebResourceResponse(
+                        "text/plain", "utf-8", 403, "Forbidden", emptyMap(),
+                        ByteArrayInputStream(ByteArray(0))
+                    )
+                }
+                return null
+            }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest): Boolean {
                 val uri = request.url
-                if (uri.scheme == "https" && uri.host == APP_HOST) return false
+                if (uri.scheme == "https" && uri.host == APP_HOST && uri.path?.startsWith("/assets/") == true) return false
+                if (uri.host == APP_HOST) return true
                 if (uri.scheme !in setOf("https", "mailto", "tel")) return true
                 return try {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
