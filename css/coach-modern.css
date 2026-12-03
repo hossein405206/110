@@ -154,3 +154,5 @@
  .coach-page .coach-stat:hover{transform:translateY(-2px)!important}
 }
 @media(prefers-reduced-motion:reduce){.coach-page *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.coach-page .coach-mosque-name{display:block;margin-top:3px;color:rgba(255,255,255,.82);font-size:.72rem;font-weight:700;line-height:1.6}
