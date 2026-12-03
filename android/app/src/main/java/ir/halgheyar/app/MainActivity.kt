@@ -641,14 +641,22 @@ class MainActivity : ComponentActivity() {
             return
         }
         try {
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
+            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                setData(uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 clipData = ClipData.newUri(contentResolver, "به‌روزرسانی حلقه‌یار", uri)
+                putExtra(Intent.EXTRA_RETURN_RESULT, true)
             }
             startActivity(installIntent)
+        } catch (error: SecurityException) {
+            updateState = UpdateState.INSTALL_READY
+            Toast.makeText(this, "اندروید اجازه دسترسی به فایل نصب را نداد. مجوز نصب برنامه را بررسی کن.", Toast.LENGTH_LONG).show()
+        } catch (error: ActivityNotFoundException) {
+            updateState = UpdateState.INSTALL_READY
+            Toast.makeText(this, "نصب‌کننده‌ای برای بازکردن فایل APK پیدا نشد.", Toast.LENGTH_LONG).show()
         } catch (_: Exception) {
-            Toast.makeText(this, "باز کردن نصب‌کننده اندروید ممکن نشد.", Toast.LENGTH_LONG).show()
+            updateState = UpdateState.INSTALL_READY
+            Toast.makeText(this, "باز کردن نصب‌کننده اندروید ممکن نشد؛ فایل دانلودشده حفظ شد.", Toast.LENGTH_LONG).show()
         }
     }
 
