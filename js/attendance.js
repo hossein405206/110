@@ -57,12 +57,13 @@
 
   function getSession() {
     if (window.KanoonApp && window.KanoonApp.session) {
-      return {
-        member: window.KanoonApp.session.getMember(),
-        official: window.KanoonApp.session.getOfficial()
-      };
+      var member=window.KanoonApp.session.getMember(),official=window.KanoonApp.session.getOfficial();
+      var coachToken='',coachPermissions={};
+      try{coachToken=sessionStorage.getItem('coach_token')||'';coachPermissions=JSON.parse(sessionStorage.getItem('coach_permissions')||'{}');}catch(e){}
+      var coach=coachToken.length>20&&coachPermissions.attendance===true?{token:coachToken,name:sessionStorage.getItem('coach_name')||'مربی مسجد',role:'coach'}:null;
+      return {member:member,official:official||coach,isCoach:!official&&!!coach};
     }
-    return { member: null, official: null };
+    return { member: null, official: null, isCoach:false };
   }
 
   function getAPI() {
@@ -91,6 +92,7 @@
     members: [],
     records: {}, // { memberKey: { maghrib: {status,note}, isha: {status,note} } }
     official: null,
+    isCoach: false,
     attendanceLocked: false,
     pendingMembers: []
   };
@@ -479,6 +481,7 @@
   function init() {
     var session = getSession();
     state.official = session.official;
+    state.isCoach = !!session.isCoach;
 
     // چک ورود
     if (!state.official) {
@@ -494,9 +497,11 @@
     var nameEl = $('#officialName');
     if (dateEl) dateEl.textContent = todayPersian();
     if (nameEl) nameEl.textContent = state.official.name || 'مسئول';
+    var backLink=$('header .header-back');if(state.isCoach&&backLink)backLink.href='coach.html';
+    var pendingPanel=$('#pendingMembersPanel');if(state.isCoach&&pendingPanel)pendingPanel.hidden=true;
 
     setupSearch();
-    setupPendingApprovals();
+    if(!state.isCoach)setupPendingApprovals();
     setupMemberModal();
     setupMarkAll();
     setupSave();
