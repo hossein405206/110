@@ -28,9 +28,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
@@ -53,18 +51,12 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
+        // Keep the WebView inside the safe content area; Android reserves system-bar insets.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = Color.rgb(15, 107, 98)
+        window.navigationBarColor = Color.rgb(16, 26, 44)
 
         container = FrameLayout(this)
-        ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
-            val systemBars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
 
         webView = WebView(this)
         container.addView(webView, FrameLayout.LayoutParams(
@@ -90,7 +82,6 @@ class MainActivity : ComponentActivity() {
         ))
 
         setContentView(container)
-        ViewCompat.requestApplyInsets(container)
         WindowInsetsControllerCompat(window, container).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -148,9 +139,11 @@ class MainActivity : ComponentActivity() {
                 }
                 "setSystemBarsDark" -> runOnUiThread {
                     val dark = data.optBoolean("isDark", false)
+                    window.statusBarColor = if (dark) Color.rgb(16, 26, 44) else Color.rgb(15, 107, 98)
+                    window.navigationBarColor = Color.rgb(16, 26, 44)
                     WindowInsetsControllerCompat(window, container).apply {
-                        isAppearanceLightStatusBars = !dark
-                        isAppearanceLightNavigationBars = !dark
+                        isAppearanceLightStatusBars = false
+                        isAppearanceLightNavigationBars = false
                     }
                 }
                 "shareText" -> runOnUiThread {

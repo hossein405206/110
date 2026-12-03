@@ -1,4 +1,4 @@
-/* Halqeyar 110 PWA service worker — 6.38.0 */
+/* Halqeyar 110 PWA service worker — 6.40.0 */
 const VERSION='6.38.0';
 const STATIC_CACHE='halqeyar-static-'+VERSION;
 const PAGE_CACHE='halqeyar-pages-'+VERSION;

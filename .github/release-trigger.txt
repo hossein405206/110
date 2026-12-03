@@ -1,3 +1,1 @@
-Trigger signed Android v1.0.9 release build with settings header, legacy account login and profile UI fixes.
-version_name=1.0.9
-version_code=9
+v1.1.0

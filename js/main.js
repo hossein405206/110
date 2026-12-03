@@ -33,9 +33,9 @@
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '6.39.0',
-    BACKEND_VERSION: '4.49.0-fcm-foundation',
-    BACKEND_COMPATIBLE_VERSIONS: ['4.47.0-multi-mosque-foundation', '4.46.0-weekly-sessions']
+    VERSION: '6.40.0',
+    BACKEND_VERSION: '4.51.0-game-score-guard',
+    BACKEND_COMPATIBLE_VERSIONS: ['4.50.0-mosque-profile-features', '4.49.0-fcm-foundation']
   };
 
   /* ══════════════════════════════════════════════════════════════════════

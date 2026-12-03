@@ -126,7 +126,6 @@
     }
     var hasStatus = ['maghrib','isha'].some(function(p) { return !!(memberRecords[p] && memberRecords[p].status); });
     return '<article class="att-item ' + (hasStatus ? 'has-status' : '') + '" data-phone="' + escapeHtml(phone) + '" data-member-id="' + escapeHtml(member.id || '') + '" data-record-key="' + escapeHtml(key) + '">'
-      + '<button type="button" class="att-remove" title="حذف از فهرست فعال" aria-label="غیرفعال‌کردن عضو">×</button>'
       + '<div class="att-item__header"><div class="att-item__avatar">' + escapeHtml(initial) + '</div><div class="att-item__name">' + escapeHtml(fullName) + '</div><div class="att-item__index">' + toPersian(index + 1) + '</div></div>'
       + prayerSection('maghrib', 'نماز مغرب') + prayerSection('isha', 'نماز عشاء') + '</article>';
   }

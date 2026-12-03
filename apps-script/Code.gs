@@ -71,7 +71,7 @@ var HEADERS = {
 /* HTTP                                                                      */
 /* -------------------------------------------------------------------------- */
 
-var APP_VERSION = '4.50.0-mosque-profile-features';
+var APP_VERSION = '4.51.0-game-score-guard';
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -1037,6 +1037,7 @@ function handlePost(p) {
     return saveGamePrize(String(p.prize || '').trim());
   }
 
+  if (action === 'startGameRun') return startGameRun_(p);
   if (action === 'submitGameScore') {
     return submitGameScore(p);
   }
@@ -1774,14 +1775,28 @@ function memberAuth(p) {
       // ساخت حساب سایت نیازی به تأیید ندارد؛ تأیید جداگانه فقط برای عضویت در حلقه است.
       var legacySalt = String(existing.passwordSalt || '');
       var legacyHash = String(existing.passwordHash || '');
-      if (!legacyHash || !legacySalt || !verifyMemberPassword_(password, legacySalt, legacyHash)) {
-        throw new Error('شماره همراه یا گذرواژه اشتباه است');
+      var initialized = false;
+      if (legacyHash && legacySalt) {
+        if (!verifyMemberPassword_(password, legacySalt, legacyHash)) {
+          throw new Error('شماره همراه یا گذرواژه اشتباه است');
+        }
+        if (isLegacyMemberPasswordHash_(legacyHash)) setMemberPassword(existing.id, password);
+      } else {
+        var pendingStoredName = String(existing.name || ((existing.firstName || '') + ' ' + (existing.lastName || '')))
+          .trim().replace(/\s+/g, ' ');
+        if (!pendingStoredName) {
+          throw new Error('اطلاعات این حساب قدیمی برای فعال‌سازی امن کافی نیست؛ از مربی حلقه بخواه نام ثبت‌شده را بررسی و حساب را اصلاح کند.');
+        }
+        if (!fullName || pendingStoredName !== fullName) {
+          throw new Error('این حساب قدیمی هنوز گذرواژه ندارد. برای فعال‌سازی اولیه، یک‌بار نام ثبت‌شده را دقیق وارد کن؛ بعد از آن فقط شماره و گذرواژه لازم است.');
+        }
+        setMemberPassword(existing.id, password);
+        initialized = true;
       }
-      if (isLegacyMemberPasswordHash_(legacyHash)) setMemberPassword(existing.id, password);
       var upgraded = findMemberByPhone(phone, true);
       activateMemberAccount_(existing.id, fullName, upgraded.passwordSalt, upgraded.passwordHash);
       existing = findMemberByPhone(phone, true);
-      return {ok:true, member:publicMember(existing), token:issueToken('member', phone), existing:true, passwordInitialized:false};
+      return {ok:true, member:publicMember(existing), token:issueToken('member', phone), existing:true, passwordInitialized:initialized};
     }
     if (!truthy(existing.active)) throw new Error('حساب این شماره همراه غیرفعال است؛ با مربی حلقه تماس بگیر');
 
@@ -3515,30 +3530,75 @@ function equipGameCosmetic_(p) {
     saveGameWallet_(wallet);return {ok:true,wallet:walletPublic_(wallet.item)};
   }finally{lock.releaseLock();}
 }
+function startGameRun_(p) {
+  var auth = requireToken(p.token, ['member']);
+  var member = findMemberByPhone(auth.subject, true);
+  if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
+  if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
+  var runId = 'gr_' + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('GAME_RUN_' + runId, JSON.stringify({
+    memberId: String(member.id),
+    startedAt: Date.now()
+  }), 1200);
+  return {ok:true, runId:runId};
+}
+
 function submitGameScore(p) {
   var auth = requireToken(p.token, ['member']);
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
-  var score = Math.floor(Number(p.score || 0));
-  if (!isFinite(score) || score < 0 || score > 100000) throw new Error('امتیاز نامعتبر است');
+
+  var score = Math.floor(Number(p.score));
+  if (!isFinite(score) || score < 0 || score > 600) throw new Error('امتیاز نامعتبر است');
+  var runId = String(p.runId || '').trim();
+  if (!/^gr_[A-Za-z0-9]{32}$/.test(runId)) throw new Error('شناسهٔ امن دور بازی معتبر نیست؛ بازی را دوباره شروع کن');
+
   var memberSheet = getSheet('اعضا');
   var memberRow = findRow(memberSheet, 'id', member.id);
   if (!memberRow) throw new Error('رکورد عضو پیدا نشد');
   var week = currentWeekKey(), sheet = getSheet('بازی');
-  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
   try {
-    // هر دور شناسهٔ مستقل دارد؛ عبورهای همان دور فقط یک‌بار جایزه می‌گیرند.
-    var runId=String(p.runId||'').trim();
-    if(!/^[A-Za-z0-9_-]{8,100}$/.test(runId))throw new Error('شناسهٔ دور بازی نامعتبر است؛ بازی را دوباره شروع کن');
-    var wallet=gameWalletRow_(member.id,true),runs=[];
-    try{runs=JSON.parse(String(wallet.item.runs||'[]'));}catch(e){runs=[];}
-    if(runs.indexOf(runId)<0){
-      wallet.item.coins=Math.max(0,Number(wallet.item.coins||0))+score*2;
-      runs.push(runId);if(runs.length>120)runs=runs.slice(-120);
-      wallet.item.runs=JSON.stringify(runs);saveGameWallet_(wallet);
+    var wallet = gameWalletRow_(member.id, true), runs = [];
+    try { runs = JSON.parse(String(wallet.item.runs || '[]')); } catch (e) { runs = []; }
+    if (!Array.isArray(runs)) runs = [];
+
+    // Older entries are plain IDs; new entries are ID|day|coins for daily reward accounting.
+    var alreadyProcessed = runs.some(function(entry) {
+      return String(entry || '').split('|')[0] === runId;
+    });
+    if (!alreadyProcessed) {
+      var cache = CacheService.getScriptCache();
+      var rawSession = cache.get('GAME_RUN_' + runId);
+      if (!rawSession) throw new Error('زمان اعتبار دور بازی تمام شده یا دوری برای این شناسه وجود ندارد؛ دوباره بازی را شروع کن');
+      var session;
+      try { session = JSON.parse(rawSession); } catch (e) { session = null; }
+      if (!session || String(session.memberId) !== String(member.id)) throw new Error('این دور بازی متعلق به حساب شما نیست');
+
+      var elapsed = Date.now() - Number(session.startedAt || 0);
+      if (!isFinite(elapsed) || elapsed < 500 || elapsed > 20 * 60 * 1000) throw new Error('زمان دور بازی معتبر نیست');
+      // First pipe scoring occurs after ~2.4s; subsequent pipes are spaced ~1.4s apart.
+      var plausibleMax = Math.min(600, elapsed < 2200 ? 0 : Math.floor((elapsed - 2200) / 1350) + 1);
+      if (score > plausibleMax) throw new Error('امتیاز با مدت زمان این دور بازی سازگار نیست؛ رکورد ثبت نشد');
+
+      var todayKey = Utilities.formatDate(new Date(), CFG.TIMEZONE, 'yyyyMMdd');
+      var dailyCoins = runs.reduce(function(total, entry) {
+        var parts = String(entry || '').split('|');
+        return parts.length === 3 && parts[1] === todayKey
+          ? total + Math.max(0, Number(parts[2] || 0)) : total;
+      }, 0);
+      var reward = Math.min(score * 2, Math.max(0, 500 - dailyCoins));
+      wallet.item.coins = Math.max(0, Number(wallet.item.coins || 0)) + reward;
+      runs.push(runId + '|' + todayKey + '|' + reward);
+      if (runs.length > 500) runs = runs.slice(-500);
+      wallet.item.runs = JSON.stringify(runs);
+      saveGameWallet_(wallet);
+      cache.remove('GAME_RUN_' + runId);
     }
-    var walletState=walletPublic_(wallet.item);
+
+    var walletState = walletPublic_(wallet.item);
     var rows = getSheetObjects('بازی'), existing = null, existingRow = 0;
     for (var i = 0; i < rows.length; i++) {
       if (normalizeGameWeekKey_(rows[i].weekKey) === week && String(rows[i].memberId) === String(member.id)) {
@@ -3552,19 +3612,18 @@ function submitGameScore(p) {
     var weeklyBest = existing ? Number(existing.score || 0) : 0;
     var lifetimeBest = Number(member.bestScore || 0);
 
-    // رکورد هفتگی و رکورد تاریخی مستقل‌اند.
-if (score <= weeklyBest) {
-  return {ok:true, saved:false, score:weeklyBest, weekKey:week, lifetimeBest:lifetimeBest, coins:walletState.coins, wallet:walletState,
-    leaderboard:leaderboardForWeek(week), allTimeLeaderboard:allTimeLeaderboard()};
-}
+    if (score <= weeklyBest) {
+      return {ok:true, saved:false, score:weeklyBest, weekKey:week, lifetimeBest:lifetimeBest,
+        coins:walletState.coins, wallet:walletState, leaderboard:leaderboardForWeek(week),
+        allTimeLeaderboard:allTimeLeaderboard()};
+    }
 
-// رکورد هفتگی با امتیاز بهتر به‌روز می‌شود؛ رکورد تاریخی فقط هنگام شکستن بهترین قبلی تغییر می‌کند.
-if (score > lifetimeBest) {
-  var bestScoreColumn = HEADERS['اعضا'].indexOf('bestScore') + 1;
-  if (bestScoreColumn < 1) throw new Error('ستون رکورد تاریخی در شیت اعضا پیدا نشد');
-  memberSheet.getRange(memberRow, bestScoreColumn).setValue(score);
-  lifetimeBest = score;
-}
+    if (score > lifetimeBest) {
+      var bestScoreColumn = HEADERS['اعضا'].indexOf('bestScore') + 1;
+      if (bestScoreColumn < 1) throw new Error('ستون رکورد تاریخی در شیت اعضا پیدا نشد');
+      memberSheet.getRange(memberRow, bestScoreColumn).setValue(score);
+      lifetimeBest = score;
+    }
 
     if (existing) {
       var vals = sheet.getRange(existingRow, 1, 1, 5).getValues()[0];
@@ -3577,8 +3636,9 @@ if (score > lifetimeBest) {
       sheet.appendRow([week, member.id, playerName, score, nowIso()]);
     }
 
-    return {ok:true, saved:true, score:score, weekKey:week, lifetimeBest:lifetimeBest, coins:walletState.coins, wallet:walletState,
-      leaderboard:leaderboardForWeek(week), allTimeLeaderboard:allTimeLeaderboard()};
+    return {ok:true, saved:true, score:score, weekKey:week, lifetimeBest:lifetimeBest,
+      coins:walletState.coins, wallet:walletState, leaderboard:leaderboardForWeek(week),
+      allTimeLeaderboard:allTimeLeaderboard()};
   } finally {
     lock.releaseLock();
   }

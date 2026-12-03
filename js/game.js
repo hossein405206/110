@@ -202,22 +202,39 @@
     if(state==='playing'||submitting)return;
     if(raf)cancelAnimationFrame(raf);
     raf=0;lastFrame=0;
-    state='ready';score=0;worldTime=0;pipes=[];particles=[];runId='run_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12);
+    state='ready';score=0;worldTime=0;pipes=[];particles=[];runId='';
     bird={x:88,y:H*.48,vy:0,r:13,wing:0};
     scoreEl.textContent=faNum(0);
     setButton('بازی آماده است',false);
     say('بازی آماده است.');
     draw();
   }
-  function beginPlaying(){
+  async function beginPlaying(){
     if(state!=='ready')return;
-    state='playing';lastFrame=0;
-    spawnPipe(W+26);
-    bird.vy=-390;bird.wing=1;
-    emitFeathers();
-    setButton('در حال بازی…',true);
-    say('برای پرواز روی صفحه بزن یا کلید فاصله را فشار بده.');
-    raf=requestAnimationFrame(loop);
+    state='starting';
+    setButton('در حال آماده‌سازی…',true);
+    say('در حال دریافت مجوز امن شروع بازی…');
+    try{
+      if(member&&member.token){
+        var started=await api().post({action:'startGameRun',token:member.token});
+        if(!started||!/^gr_[A-Za-z0-9]{32}$/.test(String(started.runId||'')))throw new Error('مجوز شروع بازی از سرور دریافت نشد.');
+        runId=started.runId;
+      }else{
+        runId='';
+      }
+      state='playing';lastFrame=0;
+      spawnPipe(W+26);
+      bird.vy=-390;bird.wing=1;
+      emitFeathers();
+      setButton('در حال بازی…',true);
+      say('برای پرواز روی صفحه بزن یا کلید فاصله را فشار بده.');
+      raf=requestAnimationFrame(loop);
+    }catch(error){
+      state='ready';
+      setButton('شروع بازی',false);
+      say(error&&error.message?error.message:'شروع بازی ممکن نشد؛ دوباره تلاش کن.');
+      toast(error&&error.message?error.message:'شروع بازی ممکن نشد.',true);
+    }
   }
   function flap(){
     if(state==='ready'){beginPlaying();return;}
