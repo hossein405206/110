@@ -5,8 +5,8 @@ plugins {
 }
 val websiteRoot = rootProject.projectDir.parentFile
 val releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-val releaseVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 12
-val releaseVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.1.2"
+val releaseVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 15
+val releaseVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.1.5"
 val syncWebsiteAssets by tasks.registering(Copy::class) {
     from(websiteRoot) {
         include("*.html")
