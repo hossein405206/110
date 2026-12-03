@@ -66,7 +66,7 @@ async function sendPushNotification(e){
  try{
   const result=await call('sendPushNotification',{title:title,body:body});
   const attempted=Number(result.attempted||0),sent=Number(result.sent||0),failed=Number(result.failed||0),remaining=Number(result.remaining||0);
-  if(status)status.textContent='نتیجه: '+sent+' ارسال موفق از '+attempted+' دستگاه؛ '+failed+' ناموفق.'+(remaining?' '+remaining+' دستگاه باقی مانده‌اند؛ برای ادامه دوباره ارسال را اجرا کن.':'');
+  if(status)status.textContent='نتیجه: '+sent+' ارسال موفق از '+attempted+' دستگاه؛ '+failed+' ناموفق.'+(remaining?' '+remaining+' دستگاه در این نوبت ارسال نشدند؛ سقف هر نوبت ۳۰۰ دستگاه است.':'');
   if(!remaining&&sent>0)$('#pushNotificationForm').reset();
  }catch(error){if(status)status.textContent=error.message||'ارسال اعلان انجام نشد.'}
  finally{button.disabled=false;button.textContent='ارسال اعلان'}
