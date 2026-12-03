@@ -60,7 +60,7 @@ var HEADERS = {
   'بازخوردها': ['id','name','phone','category','message','status','createdAt'],
   'ثبت‌نام حلقه': ['id','memberId','firstName','lastName','phone','nationalCode','birthDate','fatherName','fatherPhone','address','school','grade','guardianName','emergencyPhone','status','createdAt','updatedAt'],
   'گزارش خطاها': ['timestamp','requestId','method','action','category','message','stack'],
-  'مساجد': ['id','name','imamName','imamPhone','address','city','province','latitude','longitude','imageUrl','imageId','themeColor','description','showProfilePoints','showProfileBestScore','status','createdAt','updatedAt','createdBy'],
+  'مساجد': ['id','name','imamName','imamPhone','address','city','province','latitude','longitude','imageUrl','imageId','themeColor','description','showProfilePoints','showProfileBestScore','features','status','createdAt','updatedAt','createdBy'],
   'درخواست ثبت مسجد': ['id','mosqueName','imamName','imamPhone','address','city','province','latitude','longitude','submitterName','submitterPhone','notes','status','createdAt','updatedAt','reviewedAt','reviewedBy'],
   'عضویت‌های مسجد': ['id','mosqueId','memberId','memberPhone','status','message','createdAt','updatedAt','reviewedAt','reviewedBy'],
   'مسئولان مسجد': ['id','mosqueId','coachCode','coachName','role','active','createdAt','updatedAt'],
@@ -3968,8 +3968,16 @@ function byNewest(a,b) {
 function mosqueText_(v,max){return String(v==null?'':v).replace(/[<>]/g,'').trim().slice(0,max);}
 function validIranPhone_(v){var p=normalizeIranMobile_(String(v||''));return /^09\d{9}$/.test(p)?p:'';}
 function validCoordinate_(v,min,max){if(v===''||v==null)return '';var n=Number(v);if(!isFinite(n)||n<min||n>max)throw new Error('موقعیت جغرافیایی معتبر نیست');return n;}
+function defaultMosqueFeatures_(){return {game:true,events:true,schedule:true,registrations:true,attendance:true,reports:true,feedback:true};}
+function normalizeMosqueFeatures_(value,fallback){
+ var defaults=defaultMosqueFeatures_(),source=value;
+ if(typeof source==='string'){try{source=JSON.parse(source||'{}');}catch(e){source={};}}
+ if(!source||typeof source!=='object'||Array.isArray(source))source=fallback||{};
+ var out={};Object.keys(defaults).forEach(function(k){out[k]=Object.prototype.hasOwnProperty.call(source,k)?truthy(source[k]):(fallback&&Object.prototype.hasOwnProperty.call(fallback,k)?truthy(fallback[k]):defaults[k]);});
+ return out;
+}
 function masterNetworkAuth_(token){var a=requireToken(token,['coach']);if(!a.isMaster)throw new Error('این بخش فقط در اختیار مدیر مرکزی سامانه است');return a;}
-function mosquePublicShape_(m){return {id:String(m.id||''),name:String(m.name||''),address:String(m.address||''),city:String(m.city||''),province:String(m.province||''),latitude:m.latitude===''||m.latitude==null?null:Number(m.latitude),longitude:m.longitude===''||m.longitude==null?null:Number(m.longitude),imageUrl:String(m.imageUrl||''),themeColor:/^#[0-9a-f]{6}$/i.test(String(m.themeColor||''))?String(m.themeColor):'#245f9e',description:String(m.description||''),showProfilePoints:truthy(m.showProfilePoints),showProfileBestScore:truthy(m.showProfileBestScore)};}
+function mosquePublicShape_(m){return {id:String(m.id||''),name:String(m.name||''),address:String(m.address||''),city:String(m.city||''),province:String(m.province||''),latitude:m.latitude===''||m.latitude==null?null:Number(m.latitude),longitude:m.longitude===''||m.longitude==null?null:Number(m.longitude),imageUrl:String(m.imageUrl||''),themeColor:/^#[0-9a-f]{6}$/i.test(String(m.themeColor||''))?String(m.themeColor):'#245f9e',description:String(m.description||''),showProfilePoints:truthy(m.showProfilePoints),showProfileBestScore:truthy(m.showProfileBestScore),features:normalizeMosqueFeatures_(m.features)};}
 function listMosquesPublic_(){return {ok:true,items:getSheetObjects('مساجد').filter(function(m){return String(m.status||'')==='فعال';}).map(mosquePublicShape_)};}
 function getMosquePublic_(id){var target=String(id||'').trim();if(!target)throw new Error('شناسه مسجد مشخص نیست');var m=getSheetObjects('مساجد').filter(function(x){return String(x.id)===target&&String(x.status)==='فعال';})[0];if(!m)throw new Error('مسجد موردنظر پیدا نشد');return {ok:true,item:mosquePublicShape_(m)};}
 function submitMosqueProposal_(p){
@@ -3986,7 +3994,7 @@ function saveMosque_(p){
  var imageUrl=String(p.imageUrl||'').trim();if(imageUrl&&(!/^https:\/\//i.test(imageUrl)||imageUrl.length>2048))throw new Error('نشانی تصویر باید یک پیوند امن HTTPS باشد');
  var color=String(p.themeColor||'#245f9e');if(!/^#[0-9a-f]{6}$/i.test(color))throw new Error('رنگ نشان مسجد معتبر نیست');
  var sh=getSheet('مساجد'),rows=getSheetObjects('مساجد'),pos=id?findRow(sh,'id',id):0;if(id&&!pos)throw new Error('مسجد برای ویرایش پیدا نشد');var old=pos?rows.filter(function(x){return String(x.id)===id;})[0]||{}:{};
- var row={id:id||uid('MSQ'),name:name,imamName:imam,imamPhone:imamPhone,address:address,city:city,province:province,latitude:validCoordinate_(p.latitude,-90,90),longitude:validCoordinate_(p.longitude,-180,180),imageUrl:imageUrl,imageId:mosqueText_(p.imageId,256),themeColor:color,description:mosqueText_(p.description,1200),showProfilePoints:truthy(p.showProfilePoints),showProfileBestScore:truthy(p.showProfileBestScore),status:status,createdAt:String(old.createdAt||nowIso()),updatedAt:nowIso(),createdBy:String(old.createdBy||auth.subject||'master')};
+ var row={id:id||uid('MSQ'),name:name,imamName:imam,imamPhone:imamPhone,address:address,city:city,province:province,latitude:validCoordinate_(p.latitude,-90,90),longitude:validCoordinate_(p.longitude,-180,180),imageUrl:imageUrl,imageId:mosqueText_(p.imageId,256),themeColor:color,description:mosqueText_(p.description,1200),showProfilePoints:truthy(p.showProfilePoints),showProfileBestScore:truthy(p.showProfileBestScore),features:JSON.stringify(normalizeMosqueFeatures_(p.features,old.features)),status:status,createdAt:String(old.createdAt||nowIso()),updatedAt:nowIso(),createdBy:String(old.createdBy||auth.subject||'master')};
  if(pos)sh.getRange(pos,1,1,HEADERS['مساجد'].length).setValues([rowToArray('مساجد',row)]);else sh.appendRow(rowToArray('مساجد',row));return {ok:true,item:mosquePublicShape_(row)};
 }
 function listMosqueProposals_(p){
