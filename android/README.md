@@ -69,5 +69,5 @@ Workflow انتشار قبل از ساخت Release این کنترل‌ها را
 - راهنمای توسعه‌دهندگان: https://developers.google.com/android/play-protect/warning-dev-guidance
 - فرم رسمی اعتراض: https://support.google.com/googleplay/android-developer/contact/protectappeals
 
-برای نسخهٔ موجود v1.0.8، نیازی به ساخت APK تازه صرفاً برای رفع این پیام نیست. هر انتشار بعدی باید با همان کلید و versionCode بالاتر انجام شود.
+نسخهٔ قبلی منتشرشده v1.0.8 است؛ اصلاحات رابط در نسخهٔ بعدی v1.0.9 با همان کلید امضا و versionCode بالاتر منتشر می‌شوند. هشدار شناخت Play Protect با ساخت نسخهٔ تازه به‌تنهایی حذف‌شدنش تضمین نمی‌شود.
 
