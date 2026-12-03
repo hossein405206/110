@@ -399,6 +399,18 @@ function setup() {
 }
 
 
+function migrateMultiMosqueSchema(){
+ var ss=getSS(),names=TENANT_SCOPED_SHEETS_.concat(['عضویت‌های مسجد','مسئولان مسجد','دستگاه‌های اعلان']),seen={},result=[];
+ names.forEach(function(name){
+  if(seen[name])return;seen[name]=true;
+  if(!HEADERS[name])throw new Error('سرستون‌های شیت '+name+' تعریف نشده است');
+  var sh=ensureSheet(ss,name,HEADERS[name]);
+  migrateSheetHeaders(sh,name);
+  result.push({sheet:name,columns:HEADERS[name].length,rows:Math.max(0,sh.getLastRow()-1)});
+ });
+ return {ok:true,migratedSheets:result.length,details:result,message:'ساختار چندمسجدی آماده شد؛ حساب اعضا، حساب مالک، مربیان، تنظیمات و Script Properties تغییر نکردند.'};
+}
+
 /* -------------------------------------------------------------------------- */
 /* Firebase Cloud Messaging                                                   */
 /* -------------------------------------------------------------------------- */
