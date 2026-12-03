@@ -63,14 +63,15 @@ var HEADERS = {
   'مساجد': ['id','name','imamName','imamPhone','address','city','province','latitude','longitude','imageUrl','imageId','themeColor','description','status','createdAt','updatedAt','createdBy'],
   'درخواست ثبت مسجد': ['id','mosqueName','imamName','imamPhone','address','city','province','latitude','longitude','submitterName','submitterPhone','notes','status','createdAt','updatedAt','reviewedAt','reviewedBy'],
   'عضویت‌های مسجد': ['id','mosqueId','memberId','memberPhone','status','message','createdAt','updatedAt','reviewedAt','reviewedBy'],
-  'مسئولان مسجد': ['id','mosqueId','coachCode','coachName','role','active','createdAt','updatedAt']
+  'مسئولان مسجد': ['id','mosqueId','coachCode','coachName','role','active','createdAt','updatedAt'],
+  'دستگاه‌های اعلان': ['token','memberId','phone','active','createdAt','updatedAt']
 };
 
 /* -------------------------------------------------------------------------- */
 /* HTTP                                                                      */
 /* -------------------------------------------------------------------------- */
 
-var APP_VERSION = '4.48.0-auth-stability';
+var APP_VERSION = '4.49.0-fcm-foundation';
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -397,6 +398,184 @@ function setup() {
   };
 }
 
+
+/* -------------------------------------------------------------------------- */
+/* Firebase Cloud Messaging                                                   */
+/* -------------------------------------------------------------------------- */
+
+// FCM credentials belong in Apps Script > Project Settings > Script Properties.
+// Required keys: FCM_PROJECT_ID, FCM_CLIENT_EMAIL, FCM_PRIVATE_KEY.
+function registerFcmToken_(p) {
+  var auth = requireToken(p.token, ['member']);
+  var member = findMemberByPhone(auth.subject, true);
+  if (!member || !truthy(member.active)) throw new Error('حساب عضو فعال نیست');
+  var deviceToken = String(p.fcmToken || '').trim();
+  if (deviceToken.length < 50 || deviceToken.length > 4096 || /\\s/.test(deviceToken)) {
+    throw new Error('شناسه اعلان دستگاه معتبر نیست');
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = getSheet('دستگاه‌های اعلان');
+    var rows = getSheetObjects('دستگاه‌های اعلان');
+    var now = nowIso();
+    var found = rows.filter(function(row) { return String(row.token || '') === deviceToken; })[0];
+    var record = {
+      token: deviceToken,
+      memberId: String(member.id || ''),
+      phone: normalizeIranMobile_(auth.subject),
+      active: true,
+      createdAt: String(found && found.createdAt || now),
+      updatedAt: now
+    };
+    if (found) {
+      var rowNumber = findRow(sheet, 'token', deviceToken);
+      sheet.getRange(rowNumber, 1, 1, HEADERS['دستگاه‌های اعلان'].length)
+        .setValues([rowToArray('دستگاه‌های اعلان', record)]);
+    } else {
+      sheet.appendRow(rowToArray('دستگاه‌های اعلان', record));
+    }
+    return { ok: true, registered: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function unregisterFcmToken_(p) {
+  var auth = requireToken(p.token, ['member']);
+  var member = findMemberByPhone(auth.subject, true);
+  if (!member) throw new Error('حساب عضو پیدا نشد');
+  var deviceToken = String(p.fcmToken || '').trim();
+  if (!deviceToken) throw new Error('شناسه اعلان دستگاه مشخص نیست');
+  var sheet = getSheet('دستگاه‌های اعلان');
+  var rowNumber = findRow(sheet, 'token', deviceToken);
+  if (!rowNumber) return { ok: true, unregistered: true };
+  var values = sheet.getRange(rowNumber, 1, 1, HEADERS['دستگاه‌های اعلان'].length).getValues()[0];
+  var headers = HEADERS['دستگاه‌های اعلان'];
+  if (String(values[headers.indexOf('memberId')]) !== String(member.id)) {
+    throw new Error('این دستگاه متعلق به حساب شما نیست');
+  }
+  values[headers.indexOf('active')] = false;
+  values[headers.indexOf('updatedAt')] = nowIso();
+  sheet.getRange(rowNumber, 1, 1, headers.length).setValues([values]);
+  return { ok: true, unregistered: true };
+}
+
+function fcmConfig_() {
+  var props = PropertiesService.getScriptProperties();
+  var config = {
+    projectId: String(props.getProperty('FCM_PROJECT_ID') || 'halqeyar').trim(),
+    clientEmail: String(props.getProperty('FCM_CLIENT_EMAIL') || '').trim(),
+    privateKey: String(props.getProperty('FCM_PRIVATE_KEY') || '').replace(/\\\\n/g, '\\n').trim()
+  };
+  if (!config.projectId || !config.clientEmail || !config.privateKey) {
+    throw new Error('تنظیمات امن Firebase کامل نیست؛ کلیدهای FCM_CLIENT_EMAIL و FCM_PRIVATE_KEY را در Script Properties وارد کن');
+  }
+  return config;
+}
+
+function fcmAccessToken_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get('FCM_ACCESS_TOKEN_V1');
+  if (cached) return cached;
+
+  var config = fcmConfig_();
+  var now = Math.floor(Date.now() / 1000);
+  var header = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  var claims = b64(JSON.stringify({
+    iss: config.clientEmail,
+    scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: now,
+    exp: now + 3600
+  }));
+  var unsigned = header + '.' + claims;
+  var signature = b64Bytes(Utilities.computeRsaSha256Signature(unsigned, config.privateKey));
+  var assertion = unsigned + '.' + signature;
+  var response = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+    method: 'post',
+    contentType: 'application/x-www-form-urlencoded',
+    payload: {
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: assertion
+    },
+    muteHttpExceptions: true
+  });
+  var status = response.getResponseCode();
+  var data = {};
+  try { data = JSON.parse(response.getContentText() || '{}'); } catch (_) {}
+  if (status < 200 || status >= 300 || !data.access_token) {
+    console.error('[FCM] OAuth token request failed: HTTP ' + status);
+    throw new Error('دریافت مجوز امن Firebase ناموفق بود؛ تنظیمات حساب سرویس را بررسی کن');
+  }
+  cache.put('FCM_ACCESS_TOKEN_V1', String(data.access_token), Math.max(60, Math.min(3500, Number(data.expires_in || 3600) - 60)));
+  return String(data.access_token);
+}
+
+function sendPushNotification_(p) {
+  masterNetworkAuth_(p.token);
+  var title = String(p.title || '').trim();
+  var body = String(p.body || '').trim();
+  if (!title || title.length > 100) throw new Error('عنوان اعلان را وارد کن (حداکثر ۱۰۰ نویسه)');
+  if (!body || body.length > 1000) throw new Error('متن اعلان را وارد کن (حداکثر ۱۰۰۰ نویسه)');
+
+  var config = fcmConfig_();
+  var accessToken = fcmAccessToken_();
+  var sheet = getSheet('دستگاه‌های اعلان');
+  var rows = getSheetObjects('دستگاه‌های اعلان').filter(function(row) {
+    return truthy(row.active) && String(row.token || '').length >= 50;
+  });
+  var maxPerRequest = Math.min(rows.length, 300);
+  var sent = 0, failed = 0, invalidated = 0;
+  var headers = HEADERS['دستگاه‌های اعلان'];
+  for (var i = 0; i < maxPerRequest; i++) {
+    var row = rows[i];
+    var endpoint = 'https://fcm.googleapis.com/v1/projects/' +
+      encodeURIComponent(config.projectId) + '/messages:send';
+    var response = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      payload: JSON.stringify({
+        message: {
+          token: String(row.token),
+          notification: { title: title, body: body },
+          android: { priority: 'HIGH', notification: { channel_id: 'halqeh_notifications' } }
+        }
+      }),
+      muteHttpExceptions: true
+    });
+    var status = response.getResponseCode();
+    if (status >= 200 && status < 300) {
+      sent++;
+      continue;
+    }
+    failed++;
+    var errorText = response.getContentText() || '';
+    if (/UNREGISTERED|registration-token-not-registered/i.test(errorText)) {
+      var rowNumber = findRow(sheet, 'token', String(row.token));
+      if (rowNumber) {
+        var values = sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
+        values[headers.indexOf('active')] = false;
+        values[headers.indexOf('updatedAt')] = nowIso();
+        sheet.getRange(rowNumber, 1, 1, headers.length).setValues([values]);
+        invalidated++;
+      }
+    } else {
+      console.warn('[FCM] Delivery failed with HTTP ' + status + ' for one device; token omitted.');
+    }
+  }
+  return {
+    ok: true,
+    attempted: maxPerRequest,
+    sent: sent,
+    failed: failed,
+    invalidated: invalidated,
+    remaining: Math.max(0, rows.length - maxPerRequest)
+  };
+}
+
 /* -------------------------------------------------------------------------- */
 /* GET Actions                                                                */
 /* -------------------------------------------------------------------------- */
@@ -696,6 +875,9 @@ function handlePost(p) {
   if (action === 'setMosqueProposalStatus') return setMosqueProposalStatus_(p);
   if (action === 'setMosqueMembershipStatus') return setMosqueMembershipStatus_(p);
   if (action === 'saveMosqueManager') return saveMosqueManager_(p);
+  if (action === 'registerFcmToken') return registerFcmToken_(p);
+  if (action === 'unregisterFcmToken') return unregisterFcmToken_(p);
+  if (action === 'sendPushNotification') return sendPushNotification_(p);
 
   if (action === 'memberAuth') { return withLoginThrottle_('member', p.phone, function(){ return memberAuth(p); }); }
   if (action === 'approveMember') return approvePendingMember_(p);
