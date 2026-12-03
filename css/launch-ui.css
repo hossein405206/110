@@ -37,7 +37,7 @@ body:has(.profile-page),body:has(.game-page){background:var(--launch-bg)!importa
 .app-header:has(+.profile-page){background:#0e1c29;border-bottom:1px solid var(--launch-line)}
 .game-page{width:min(100%,620px);padding:12px 16px calc(110px + env(safe-area-inset-bottom));color:var(--launch-ink)}
 .game-page .game-hero{position:relative;overflow:hidden;padding:22px 18px;border:1px solid var(--launch-line);border-radius:24px;background:radial-gradient(circle at 85% 0,rgba(80,214,184,.2),transparent 44%),linear-gradient(145deg,#19374a,#102231 75%);box-shadow:none;text-align:right}
-.game-page .game-hero h2{margin:0 0 8px;font:800 1.35rem/1.7 inherit;color:#f5faf7}
+.game-page .game-hero h2{margin:0 0 8px;font-family:inherit;font-size:1.35rem;font-weight:800;line-height:1.7;color:#f5faf7}
 .game-page .game-hero p{max-width:34rem;color:#a7bec1;font-size:.78rem;line-height:1.9}
 .game-page .prize-panel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:15px}
 .game-page .prize-panel__label{color:var(--launch-gold);font-size:.75rem;font-weight:800}
