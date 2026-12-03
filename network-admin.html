@@ -22,6 +22,7 @@
 <div class="na-field full"><label for="mosqueImageFile">تصویر مسجد (اختیاری؛ حداکثر ۲ مگابایت پس از فشرده‌سازی)</label><input id="mosqueImageFile" type="file" accept="image/jpeg,image/png,image/webp"><input id="mosqueImage" type="url" placeholder="یا پیوند HTTPS تصویر موجود" style="margin-top:6px"></div>
 <div class="na-field"><label for="mosqueColor">رنگ نشان مسجد در نقشه</label><input class="na-color" id="mosqueColor" type="color" value="#245f9e"></div>
 <div class="na-field"><label for="mosqueStatus">وضعیت نمایش</label><select id="mosqueStatus"><option>فعال</option><option>در انتظار بررسی</option><option>تعلیق</option></select></div>
+<div class="na-field full"><label>امکانات آماری پروفایل اعضا</label><label><input id="mosqueShowProfilePoints" type="checkbox"> نمایش «امتیاز کل» برای اعضای این مسجد</label><label><input id="mosqueShowProfileBestScore" type="checkbox"> نمایش «بیشترین رکورد تاریخ» برای اعضای این مسجد</label><small class="na-status">این گزینه‌ها فقط روی اعضای دارای عضویت تأییدشده در همین مسجد اثر می‌گذارند؛ در حالت پیش‌فرض خاموش‌اند.</small></div>
 <div class="na-field full"><label>موقعیت مسجد روی نقشه (برای ثبت مختصات روی نقشه بزن)</label><div id="adminMap"></div><div class="na-coord"><input id="mosqueLat" placeholder="عرض جغرافیایی" inputmode="decimal"><input id="mosqueLng" placeholder="طول جغرافیایی" inputmode="decimal"></div></div>
 <div class="na-field full"><button class="na-btn primary" type="submit">ذخیره مسجد</button><div class="na-status" id="mosqueFormStatus"></div></div>
 </form></div>
@@ -31,5 +32,5 @@
 
 <section class="na-section" id="tab-notifications"><div class="na-panel"><h2>ارسال اعلان به اعضای حلقه‌یار</h2><p class="na-status">این پیام برای دستگاه‌هایی ارسال می‌شود که توکن اعلان آن‌ها ثبت شده است. در هر نوبت حداکثر ۳۰۰ دستگاه بررسی می‌شود.</p><form id="pushNotificationForm" class="na-form"><div class="na-field full"><label for="pushTitle">عنوان اعلان</label><input id="pushTitle" maxlength="100" required placeholder="مثلاً برنامه جلسه این هفته"></div><div class="na-field full"><label for="pushBody">متن اعلان</label><textarea id="pushBody" maxlength="1000" required placeholder="متن کوتاه و روشن پیام را بنویس…"></textarea></div><div class="na-field full"><button class="na-btn primary" id="sendPushNotification" type="submit">ارسال اعلان</button><p class="na-status" id="pushNotificationStatus" role="status" aria-live="polite"></p></div></form></div></section>
 </main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="js/main.js?v=6.40.0"></script><script src="js/network-admin.js?v=6.43.0"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="js/main.js?v=6.40.0"></script><script src="js/network-admin.js?v=6.43.1"></script>
 </body></html>
