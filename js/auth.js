@@ -141,6 +141,17 @@ function init(){
    var session=window.KanoonApp&&window.KanoonApp.session;
    if(!session)throw new Error('بخش مدیریت ورود برنامه آماده نیست؛ برنامه را ببند و دوباره باز کن.');
    session.setMember(res.member,res.token);
+   // Register the Android FCM token after login; never block authentication on push setup.
+   try {
+    var nativeToken=window.HalqehNative&&typeof window.HalqehNative.getFcmToken==='function'?String(window.HalqehNative.getFcmToken()||''):'';
+    if(nativeToken&&nativeToken.length>=50&&nativeToken.length<=4096){
+     service.post({action:'registerFcmToken',token:res.token,fcmToken:nativeToken}).catch(function(error){
+      if(window.console&&console.warn)console.warn('[HalqehYar] FCM token registration failed:',error&&error.message||'unknown');
+     });
+    }
+   } catch(notificationError) {
+    if(window.console&&console.warn)console.warn('[HalqehYar] FCM token unavailable:',notificationError&&notificationError.message||'unknown');
+   }
    var savedSession=session.getMember();
    if(!savedSession||savedSession.token!==res.token)throw new Error('ورود تأیید شد، اما ذخیره نشست در گوشی انجام نشد. فضای ذخیره‌سازی برنامه را بررسی کن و دوباره تلاش کن.');
    var returnTo = new URLSearchParams(window.location.search).get('return') || 'index.html';
