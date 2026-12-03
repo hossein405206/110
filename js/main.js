@@ -34,8 +34,8 @@
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
     VERSION: '6.39.0',
-    BACKEND_VERSION: '4.47.0-multi-mosque-foundation',
-    BACKEND_COMPATIBLE_VERSIONS: ['4.46.0-weekly-sessions']
+    BACKEND_VERSION: '4.49.0-fcm-foundation',
+    BACKEND_COMPATIBLE_VERSIONS: ['4.47.0-multi-mosque-foundation', '4.46.0-weekly-sessions']
   };
 
   /* ══════════════════════════════════════════════════════════════════════
