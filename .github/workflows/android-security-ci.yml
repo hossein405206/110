@@ -49,6 +49,19 @@ jobs:
         with:
           gradle-version: "8.13"
 
+      - name: Audit WebView bridge restrictions
+        shell: bash
+        run: |
+          SOURCE="android/app/src/main/java/ir/halgheyar/app/MainActivity.kt"
+          if grep -q "addJavascriptInterface" "$SOURCE"; then
+            echo "::error::Legacy addJavascriptInterface must not be used."
+            exit 1
+          fi
+          grep -q "addWebMessageListener" "$SOURCE"
+          grep -q "WEB_MESSAGE_LISTENER" "$SOURCE"
+          grep -q "sourceOrigin.host != APP_HOST" "$SOURCE"
+          grep -q "isMainFrame" "$SOURCE"
+
       - name: Compile Android debug APK
         run: gradle -p android assembleDebug
 
