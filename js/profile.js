@@ -166,8 +166,35 @@
       }
     }
 
+    // قابلیت‌های آماری بر اساس تنظیمات مسجدی که عضویت آن تأیید شده است.
+    loadMosqueProfileFeatures(member);
+
     // تعداد اردو (از API می‌گیریم)
     loadCampCount(member);
+  }
+
+  async function loadMosqueProfileFeatures(member) {
+    var pointsCard = $('#profileStatPoints');
+    var bestCard = $('#profileStatBestScore');
+    if (pointsCard) pointsCard.hidden = true;
+    if (bestCard) bestCard.hidden = true;
+    var api = getAPI();
+    if (!api || !member || !member.token) return;
+    try {
+      var result = await api.post({ action: 'listMyMosqueMemberships', token: member.token });
+      var approved = (result.items || []).filter(function (item) {
+        return String(item.status || '') === 'تأیید شد' && item.mosque;
+      }).sort(function (a, b) {
+        return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || ''));
+      });
+      var mosque = approved.length ? approved[0].mosque : null;
+      if (!mosque) return;
+      if (pointsCard) pointsCard.hidden = mosque.showProfilePoints !== true;
+      if (bestCard) bestCard.hidden = mosque.showProfileBestScore !== true;
+    } catch (error) {
+      // در صورت خطا، آمار اختیاری نمایش داده نمی‌شوند؛ پروفایل اصلی بدون اختلال می‌ماند.
+      console.warn('Mosque profile features unavailable:', error);
+    }
   }
 
   async function loadCampCount(member) {
