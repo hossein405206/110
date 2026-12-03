@@ -467,7 +467,7 @@ function fcmConfig_() {
   var config = {
     projectId: String(props.getProperty('FCM_PROJECT_ID') || 'halqeyar').trim(),
     clientEmail: String(props.getProperty('FCM_CLIENT_EMAIL') || '').trim(),
-    privateKey: String(props.getProperty('FCM_PRIVATE_KEY') || '').replace(/\\\\n/g, '\\n').trim()
+    privateKey: String(props.getProperty('FCM_PRIVATE_KEY') || '').replace(/\\n/g, '\n').trim()
   };
   if (!config.projectId || !config.clientEmail || !config.privateKey) {
     throw new Error('تنظیمات امن Firebase کامل نیست؛ کلیدهای FCM_CLIENT_EMAIL و FCM_PRIVATE_KEY را در Script Properties وارد کن');
