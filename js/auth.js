@@ -141,14 +141,15 @@ function init(){
    var session=window.KanoonApp&&window.KanoonApp.session;
    if(!session)throw new Error('بخش مدیریت ورود برنامه آماده نیست؛ برنامه را ببند و دوباره باز کن.');
    session.setMember(res.member,res.token);
+   if(typeof session.setActiveMosque==='function'&&typeof res.activeMosqueId==='string')session.setActiveMosque(res.activeMosqueId);
    // Register the Android FCM token asynchronously; notification setup never blocks login.
    try {
     var nativeBridge=window.HalqehNative;
     if(nativeBridge&&typeof nativeBridge.getFcmToken==='function'){
      Promise.resolve(nativeBridge.getFcmToken()).then(function(nativeToken){
       nativeToken=String(nativeToken||'');
-      if(nativeToken.length>=50&&nativeToken.length<=4096){
-       return service.post({action:'registerFcmToken',token:res.token,fcmToken:nativeToken});
+      if(nativeToken.length>=50&&nativeToken.length<=4096&&res.activeMosqueId){
+       return service.post({action:'registerFcmToken',token:res.token,fcmToken:nativeToken,mosqueId:res.activeMosqueId});
       }
      }).catch(function(error){
       if(window.console&&console.warn)console.warn('[HalqehYar] FCM token registration failed:',error&&error.message||'unknown');

@@ -33,9 +33,9 @@
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '6.40.0',
-    BACKEND_VERSION: '4.51.0-game-score-guard',
-    BACKEND_COMPATIBLE_VERSIONS: ['4.50.0-mosque-profile-features', '4.49.0-fcm-foundation']
+    VERSION: '6.46.0',
+    BACKEND_VERSION: '4.52.0-multi-mosque-tenant',
+    BACKEND_COMPATIBLE_VERSIONS: ['4.51.0-game-score-guard', '4.50.0-mosque-profile-features', '4.49.0-fcm-foundation']
   };
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -194,6 +194,9 @@
     },
 
     get: async function (params) {
+      params = Object.assign({}, params || {});
+      var activeMosque = Session.getActiveMosque(), memberSession=Session.getMember();
+      if (activeMosque && (!params.token || (memberSession && params.token===memberSession.token)) && !params.mosqueId) params.mosqueId = activeMosque;
       var url = Api._buildUrl(params);
       Logger.info('GET', url);
 
@@ -209,6 +212,9 @@
     },
 
     post: async function (payload) {
+      payload = Object.assign({}, payload || {});
+      var activeMosque = Session.getActiveMosque(), memberSession=Session.getMember();
+      if (activeMosque && (!payload.token || (memberSession && payload.token===memberSession.token)) && !payload.mosqueId) payload.mosqueId = activeMosque;
       Logger.info('POST', payload.action);
 
       // در اپ اندروید، درخواست POST از پل بومی عبور می‌کند تا محدودیت CORS/redirect وب‌ویو مانع ورود نشود.
@@ -366,6 +372,9 @@
       } catch (e) { Logger.error('Session set error', e); }
     },
     getMember: function () { return this._read(this._keyUser, this._legacyUser); },
+    setActiveMosque: function (mosqueId) { try { var id=String(mosqueId||'').trim(); if(id)localStorage.setItem('halqeyar.activeMosqueId.v1',id); else localStorage.removeItem('halqeyar.activeMosqueId.v1'); return !!id; } catch(e) { return false; } },
+    getActiveMosque: function () { try { return String(localStorage.getItem('halqeyar.activeMosqueId.v1')||'').trim(); } catch(e) { return ''; } },
+    clearActiveMosque: function () { try { localStorage.removeItem('halqeyar.activeMosqueId.v1'); } catch(e) {} },
     clearMember: function () {
       try { localStorage.removeItem(this._keyUser); sessionStorage.removeItem(this._legacyUser); } catch (e) {}
     },
@@ -391,7 +400,11 @@
     var official = Session.getOfficial();
     var hasMember = !!(member && typeof member.token === 'string' && member.token.length > 20);
     var hasOfficial = !!(official && typeof official.token === 'string' && official.token.length > 20);
-    if (hasMember || hasOfficial) return true;
+    var hasCoachAttendance = false;
+    if (page === 'attendance.html') {
+      try { var coachToken=sessionStorage.getItem('coach_token')||'';var coachPermissions=JSON.parse(sessionStorage.getItem('coach_permissions')||'{}');hasCoachAttendance=coachToken.length>20&&sessionStorage.getItem('coach_master')!=='1'&&coachPermissions.attendance===true; } catch(e) {}
+    }
+    if (hasMember || hasOfficial || hasCoachAttendance) return true;
     var returnTo = page + (location.search || '') + (location.hash || '');
     location.replace('login.html?return=' + encodeURIComponent(returnTo));
     return false;
