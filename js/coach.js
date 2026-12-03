@@ -77,11 +77,25 @@ function login(){
    var loginPanel=$('#coachLogin'),dashboard=$('#coachDashboard'),nameEl=$('#coachName');
    if(nameEl)nameEl.textContent=state.name;
    renderCoachRoleBadge();applyPermissions();
-   // Load the dashboard before hiding the login form, so a backend failure remains visible.
-   await load();
-   loginStatus('',false);
+   // Authentication is complete at this point. Reveal the dashboard immediately;
+   // dashboard data is a separate request and must not invalidate a valid login.
    if(loginPanel)loginPanel.classList.add('hidden');
    if(dashboard)dashboard.classList.remove('hidden');
+   try{
+    await load();
+    loginStatus('',false);
+   }catch(dashboardError){
+    console.error('[CoachDashboard] ورود تأیید شد اما دریافت اطلاعات پنل ناموفق بود',dashboardError);
+    toast('ورود موفق بود؛ دریافت اطلاعات پنل زمان‌بر شد. از داخل پنل دوباره تلاش کن.',1);
+    var statsBox=$('#coachStats');
+    if(statsBox)statsBox.innerHTML='<div class="empty"><p>ورود با موفقیت انجام شد، اما دریافت اطلاعات پنل کامل نشد.</p><button type="button" class="btn-secondary" id="retryCoachDashboard">تلاش دوباره</button></div>';
+    var retryButton=$('#retryCoachDashboard');
+    if(retryButton)retryButton.addEventListener('click',async function(){
+      setBusy(retryButton,'در حال دریافت…');
+      try{await load();}catch(retryError){toast(retryError&&retryError.message||'دریافت اطلاعات ناموفق بود',1);}
+      finally{clearBusy(retryButton);}
+    });
+   }
    if(state.isMaster){loadCoaches();var networkLink=document.getElementById('networkAdminQuickLink');if(networkLink){networkLink.hidden=false;networkLink.style.display='block';}}
    if(state.isMaster||state.permissions.officials)loadOfficials();
    if(state.isMaster||state.permissions.feedback)loadFeedback();
