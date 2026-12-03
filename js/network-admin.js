@@ -35,7 +35,7 @@ async function loadProposals(){
 }
 async function loadMemberships(){
  const id=$('#membershipMosque').value;activeMosque=id;if(!id){$('#membershipList').innerHTML='<div class="na-empty">مسجدی انتخاب نشده است.</div>';return}
- try{const r=await call('listMosqueMembershipRequests',{mosqueId:id});const items=r.items||[];$('#membershipList').innerHTML=items.length?items.map(x=>'<article class="na-item"><div class="na-item-main"><b>'+esc(x.name)+'</b><small>'+esc(x.phone)+' · '+esc(x.createdAt)+'<br>'+esc(x.message||'بدون توضیح')+'</small><div class="na-actions"><button class="good" data-approve="'+esc(x.id)+'">تأیید عضویت</button><button class="bad" data-reject="'+esc(x.id)+'">رد درخواست</button></div></div></article>').join(''):'<div class="na-empty">درخواست در انتظار بررسی برای این مسجد وجود ندارد.</div>';
+ try{const r=await call('listMosqueMembershipRequests',{mosqueId:id});const items=r.items||[];$('#statMemberships').textContent=items.length;$('#membershipList').innerHTML=items.length?items.map(x=>'<article class="na-item"><div class="na-item-main"><b>'+esc(x.name)+'</b><small>'+esc(x.phone)+' · '+esc(x.createdAt)+'<br>'+esc(x.message||'بدون توضیح')+'</small><div class="na-actions"><button class="good" data-approve="'+esc(x.id)+'">تأیید عضویت</button><button class="bad" data-reject="'+esc(x.id)+'">رد درخواست</button></div></div></article>').join(''):'<div class="na-empty">درخواست در انتظار بررسی برای این مسجد وجود ندارد.</div>';
  $('#membershipList').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>membershipDecision(b.dataset.approve,'تأیید شد'));
  $('#membershipList').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>membershipDecision(b.dataset.reject,'رد شد'));
  }catch(e){$('#membershipList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
@@ -44,11 +44,16 @@ async function membershipDecision(id,status){try{await call('setMosqueMembership
 async function loadManagers(){
  try{const r=await call('listMosqueManagers');const items=r.items||[];$('#managerList').innerHTML=items.length?items.map(x=>{const m=mosques.find(z=>z.id===x.mosqueId);return '<div class="na-item"><div class="na-item-main"><b>'+esc(x.coachName)+' · '+esc(x.role)+'</b><small>'+esc(m?m.name:x.mosqueId)+' · '+(x.active?'فعال':'غیرفعال')+'</small></div></div>'}).join(''):'<div class="na-empty">هنوز مسئولی برای مسجدها تعیین نشده است.</div>'}catch(e){$('#managerList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
 }
-async function loadOverview(){
- try{const [a,b]=await Promise.all([call('listMosqueProposals'),call('listMosquesAdmin')]);const pp=a.items||[],mm=b.items||[];$('#statProposals').textContent=pp.filter(x=>x.status==='در انتظار بررسی').length;$('#statMosques').textContent=mm.filter(x=>x.status==='فعال').length;
- const reqs=await Promise.all(mm.map(m=>call('listMosqueMembershipRequests',{mosqueId:m.id}).catch(()=>({items:[]}))));const total=reqs.reduce((n,x)=>n+(x.items||[]).length,0);$('#statMemberships').textContent=total;
- const pending=pp.filter(x=>x.status==='در انتظار بررسی').slice(0,5);$('#overviewPending').innerHTML=pending.length?pending.map(x=>'<div class="na-item"><div class="na-item-main"><b>'+esc(x.mosqueName)+'</b><small>'+esc(x.city)+' · '+esc(x.submitterName)+'</small></div><div class="na-actions"><button data-go-proposal="'+esc(x.id)+'">بررسی</button></div></div>').join(''):'<div class="na-empty">درخواست ثبت مسجدی در انتظار بررسی نیست.</div>';$('#overviewPending').querySelectorAll('[data-go-proposal]').forEach(b=>b.onclick=()=>{tab('proposals');});
- }catch(e){$('#overviewPending').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
+function loadOverview(){
+ // Reuse the lists already fetched by start(); do not fan out one membership request
+ // per mosque during initial render. Memberships are fetched only after a mosque is selected.
+ const pp=Array.isArray(proposals)?proposals:[],mm=Array.isArray(mosques)?mosques:[];
+ $('#statProposals').textContent=pp.filter(x=>x.status==='در انتظار بررسی').length;
+ $('#statMosques').textContent=mm.filter(x=>x.status==='فعال').length;
+ $('#statMemberships').textContent='—';
+ const pending=pp.filter(x=>x.status==='در انتظار بررسی').slice(0,5);
+ $('#overviewPending').innerHTML=pending.length?pending.map(x=>'<div class="na-item"><div class="na-item-main"><b>'+esc(x.mosqueName)+'</b><small>'+esc(x.city)+' · '+esc(x.submitterName)+'</small></div><div class="na-actions"><button data-go-proposal="'+esc(x.id)+'">بررسی</button></div></div>').join(''):'<div class="na-empty">درخواست ثبت مسجدی در انتظار بررسی نیست.</div>';
+ $('#overviewPending').querySelectorAll('[data-go-proposal]').forEach(b=>b.onclick=()=>{tab('proposals');});
 }
 function file64(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(file)})}
 function compressMosqueImage(file){return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('فشرده‌سازی تصویر انجام نشد')),'image/jpeg',.82)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('تصویر قابل خواندن نیست'))};img.src=url})}
