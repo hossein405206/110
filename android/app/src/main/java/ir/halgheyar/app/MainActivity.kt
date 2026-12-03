@@ -48,10 +48,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var assetLoader: WebViewAssetLoader
     private lateinit var connectivityManager: ConnectivityManager
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    companion object {
-        private const val APP_HOST = "appassets.androidplatform.net"
-        private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -298,7 +294,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object BridgeScripts {
+    private companion object {
+        private const val APP_HOST = "appassets.androidplatform.net"
+        private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
         const val SECURE_BRIDGE_SCRIPT = """
             (function () {
               'use strict';
