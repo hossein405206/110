@@ -171,3 +171,39 @@
  .profile-page .profile-actions button{transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease!important}
  .profile-page .profile-actions button:active{transform:translateY(1px) scale(.985)}
 }
+
+
+/* 6.44.0 — Profile typography and balanced black/white theme surfaces. */
+.profile-page{
+ font-family:'EstedadLocal','Vazirmatn',Tahoma,sans-serif!important;
+ --pf-surface:#fff;--pf-soft:#f4f5f6;--pf-ink:#151719;--pf-muted:#626a70;--pf-line:#e3e6e8;--pf-teal:#24292e;--pf-gold:#50565c;
+}
+.profile-page :is(h1,h2,h3,p,small,strong,span,button,input,textarea,label){font-family:'EstedadLocal','Vazirmatn',Tahoma,sans-serif!important}
+.profile-page .profile-hero{
+ background:radial-gradient(circle at 90% 8%,rgba(255,255,255,.09),transparent 34%),linear-gradient(135deg,#24282c 0%,#111315 70%,#050606 100%)!important;
+ border:1px solid #343a40!important;border-radius:22px!important;box-shadow:0 12px 30px rgba(0,0,0,.13)!important;
+}
+.profile-page .profile-name{font-size:1.13rem!important;font-weight:800!important;line-height:1.7!important;letter-spacing:0!important}
+.profile-page .profile-hero__topline{font-family:'EstedadLocal','Vazirmatn',Tahoma,sans-serif!important;letter-spacing:0!important}
+.profile-page .profile-avatar{background:linear-gradient(145deg,#fff,#dfe3e6)!important;color:#16191c!important;border-color:#fff!important}
+.profile-page .profile-photo-change{background:#fff!important;color:#151719!important;border:2px solid #30363b!important}
+.profile-page .profile-stats,.profile-page .profile-info-grid{background:var(--pf-surface)!important;border-color:var(--pf-line)!important;border-radius:18px!important;box-shadow:0 5px 18px rgba(0,0,0,.045)!important}
+.profile-page .pstat__num{color:var(--pf-ink)!important;font-size:1.28rem!important;font-weight:850!important}
+.profile-page .pstat__label,.profile-page .info-row__content small{color:var(--pf-muted)!important;font-weight:650!important}
+.profile-page .info-row__content strong,.profile-page .profile-info .section-title{color:var(--pf-ink)!important;font-weight:800!important}
+.profile-page .info-row__icon{background:var(--pf-soft)!important;color:#30363b!important;border-color:var(--pf-line)!important}
+.profile-page .profile-section-heading>div>span,.profile-page .profile-section-mark{color:var(--pf-muted)!important}
+.profile-page .pstat--record{background:var(--pf-soft)!important}
+.profile-page .pstat--record .pstat__num{color:#202428!important}
+.profile-page .profile-actions .btn-submit{background:linear-gradient(135deg,#292e33,#111416)!important;color:#fff!important;box-shadow:0 7px 17px rgba(0,0,0,.15)!important}
+.profile-page .profile-actions .btn-text{background:var(--pf-surface)!important;color:var(--pf-ink)!important;border:1px solid var(--pf-line)!important}
+:root[data-theme="dark"] .profile-page{
+ color-scheme:dark;--pf-surface:#171a1d;--pf-soft:#202428;--pf-ink:#f2f4f5;--pf-muted:#aab1b7;--pf-line:#343a40;--pf-teal:#d7dde1;--pf-gold:#c6cdd2;
+}
+:root[data-theme="dark"] .profile-page .profile-hero{background:radial-gradient(circle at 90% 8%,rgba(255,255,255,.07),transparent 34%),linear-gradient(135deg,#202428 0%,#111416 72%,#080a0b 100%)!important;border-color:#343a40!important}
+:root[data-theme="dark"] .profile-page .profile-avatar{background:linear-gradient(145deg,#343a40,#171a1d)!important;color:#fff!important;border-color:#dfe3e6!important}
+:root[data-theme="dark"] .profile-page .profile-photo-change{background:#f1f3f4!important;color:#111416!important;border-color:#343a40!important}
+:root[data-theme="dark"] .profile-page .pstat--record .pstat__num{color:#f2f4f5!important}
+:root[data-theme="dark"] .profile-page .profile-actions .btn-submit{background:linear-gradient(135deg,#e5e8ea,#bfc6cb)!important;color:#111416!important}
+:root[data-theme="dark"] .profile-page .profile-actions .btn-text{background:#171a1d!important;color:#e8ecef!important;border-color:#3a4248!important}
+@media(max-width:520px){.profile-page .profile-name{font-size:1.02rem!important}.profile-page .info-row__content strong{font-size:.79rem!important}}
