@@ -1,0 +1,25 @@
+name: Tenant isolation tests
+
+on:
+  push:
+    branches:
+      - multi-mosque-tenant-auth
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'apps-script/**'
+      - '.github/workflows/tenant-isolation.yml'
+
+jobs:
+  tenant-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run tenant isolation tests
+        run: node --test apps-script/tests/tenant-isolation.test.js
