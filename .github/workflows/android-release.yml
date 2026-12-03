@@ -8,14 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.1.4"
+        description: "نسخه، مانند 1.1.5"
         required: true
-        default: "1.1.4"
+        default: "1.1.5"
         type: string
       version_code:
         description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
-        default: 14
+        default: 15
         type: number
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.4' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 14 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.5' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 15 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -123,8 +123,8 @@ jobs:
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name || '1.1.4' }}
-          name: حلقه‌یار v${{ inputs.version_name || '1.1.4' }}
+          tag_name: v${{ inputs.version_name || '1.1.5' }}
+          name: حلقه‌یار v${{ inputs.version_name || '1.1.5' }}
           generate_release_notes: true
           files: |
             android/app/build/outputs/apk/release/app-release.apk
