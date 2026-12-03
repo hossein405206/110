@@ -1,6 +1,7 @@
 package ir.halgheyar.app
 
 import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.app.NotificationChannel
 import android.app.NotificationManager
