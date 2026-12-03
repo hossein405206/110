@@ -117,3 +117,16 @@
 :root[data-theme="light"] .settings-topbar .header-brand__title strong{color:#174f8d!important}
 :root[data-theme="light"] .settings-back{background:#e4eff9!important;border:1px solid #cadced!important;color:#245f96!important}
 :root[data-theme="dark"] .settings-topbar{background:linear-gradient(120deg,#12283d,#19374f)!important}
+
+
+/* 6.44.0 — Keep settings header inside the app frame on Android/WebView. */
+.hy-settings-page>.settings-topbar{
+ position:sticky!important;top:0!important;left:auto!important;right:auto!important;transform:none!important;
+ width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;
+ height:calc(var(--header-h,70px) + env(safe-area-inset-top))!important;
+ padding-top:max(12px,env(safe-area-inset-top))!important;
+ box-sizing:border-box!important;z-index:1100!important;
+}
+.hy-settings-page>.settings-topbar::before,.hy-settings-page>.settings-topbar::after{pointer-events:none}
+.hy-settings-page{width:100%!important;max-width:100%!important;margin-inline:0!important}
+@media(max-width:480px){.hy-settings-page>.settings-topbar{border-radius:0!important}}
