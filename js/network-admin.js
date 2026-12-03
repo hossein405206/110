@@ -12,7 +12,7 @@ function auth(){
 }
 function tab(name){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.na-section').forEach(s=>s.classList.toggle('active',s.id==='tab-'+name));if(name==='mosques'&&map)setTimeout(()=>map.invalidateSize(),100)}
 function initMap(){
- if(!window.L)return;map=L.map('adminMap').setView([32.2,53.7],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ if(!window.L)return;map=L.map('adminMap',{minZoom:5}).setView([31.936,49.303],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
  map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
 }
 function setPin(lat,lng){$('#mosqueLat').value=Number(lat).toFixed(6);$('#mosqueLng').value=Number(lng).toFixed(6);if(map){if(pin)map.removeLayer(pin);pin=L.marker([lat,lng]).addTo(map)}}
