@@ -400,7 +400,7 @@ function setup() {
 
 
 function migrateMultiMosqueSchema(){
- var ss=getSS(),names=TENANT_SCOPED_SHEETS_.concat(['عضویت‌های مسجد','مسئولان مسجد','دستگاه‌های اعلان']),seen={},result=[];
+ var ss=getSS(),names=['مساجد'].concat(TENANT_SCOPED_SHEETS_,['عضویت‌های مسجد','مسئولان مسجد','دستگاه‌های اعلان']),seen={},result=[];
  names.forEach(function(name){
   if(seen[name])return;seen[name]=true;
   if(!HEADERS[name])throw new Error('سرستون‌های شیت '+name+' تعریف نشده است');
