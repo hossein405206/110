@@ -6,7 +6,6 @@ import android.content.Context
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import android.webkit.JavascriptInterface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import android.graphics.Color
@@ -32,6 +31,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
@@ -91,7 +92,7 @@ class MainActivity : ComponentActivity() {
             .build()
 
         configureWebView()
-        webView.addJavascriptInterface(HalqehBridge(), "HalqehNative")
+        configureNativeBridge()
         setupNetworkMonitoring()
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
@@ -109,18 +110,15 @@ class MainActivity : ComponentActivity() {
 
 
     private inner class HalqehBridge {
-        @JavascriptInterface
         fun getFcmToken(): String = getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
             .getString("fcm_token", "") ?: ""
 
-        @JavascriptInterface
         fun getAppVersion(): String {
             return try {
                 packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
             } catch (_: Exception) { "1.0.0" }
         }
 
-        @JavascriptInterface
         fun postApi(apiUrl: String, payloadJson: String, callbackId: String) {
             if (!callbackId.matches(Regex("api_[A-Za-z0-9_]{1,80}"))) return
             if (payloadJson.length > 250_000) {
@@ -202,7 +200,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        @JavascriptInterface
         fun shareText(text: String) {
             runOnUiThread {
                 val send = Intent(Intent.ACTION_SEND).apply {
@@ -213,7 +210,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        @JavascriptInterface
         fun setSystemBarsDark(isDark: Boolean) {
             runOnUiThread {
                 WindowInsetsControllerCompat(window, container).apply {
@@ -223,7 +219,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        @JavascriptInterface
         fun showLocalNotification(title: String, body: String) {
             this@MainActivity.showLocalNotification(title.take(80), body.take(500))
         }
@@ -259,6 +254,144 @@ class MainActivity : ComponentActivity() {
     private companion object {
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
+    }
+
+
+    /**
+     * Expose native capabilities only to the trusted, app-owned HTTPS origin.
+     * Every incoming message is additionally restricted to the main frame.
+     */
+    private fun configureNativeBridge() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            android.util.Log.w("HalqehYar", "WebMessageListener is unavailable; native bridge disabled")
+            return
+        }
+
+        val allowedOrigins = setOf("https://$APP_HOST")
+        val bridge = HalqehBridge()
+
+        WebViewCompat.addWebMessageListener(webView, "__halqehNative", allowedOrigins) {
+                _, message, sourceOrigin, isMainFrame, replyProxy ->
+            if (!isMainFrame || sourceOrigin.scheme != "https" || sourceOrigin.host != APP_HOST) {
+                return@addWebMessageListener
+            }
+
+            val request = try {
+                JSONObject(message.data ?: "")
+            } catch (_: Exception) {
+                return@addWebMessageListener
+            }
+            val id = request.optString("id")
+            if (!id.matches(Regex("native_[A-Za-z0-9_]{1,80}"))) {
+                return@addWebMessageListener
+            }
+
+            when (request.optString("action")) {
+                "getFcmToken" -> replyProxy.postMessage(
+                    JSONObject().put("id", id).put("result", bridge.getFcmToken()).toString()
+                )
+                "getAppVersion" -> replyProxy.postMessage(
+                    JSONObject().put("id", id).put("result", bridge.getAppVersion()).toString()
+                )
+                "postApi" -> {
+                    val callbackId = request.optString("callbackId")
+                    if (!callbackId.matches(Regex("api_[A-Za-z0-9_]{1,80}"))) {
+                        replyProxy.postMessage(
+                            JSONObject().put("id", id).put("error", "شناسه درخواست معتبر نیست.").toString()
+                        )
+                    } else {
+                        // Acknowledge bridge delivery before starting network I/O.
+                        replyProxy.postMessage(
+                            JSONObject().put("id", id).put("result", "accepted").toString()
+                        )
+                        bridge.postApi(
+                            request.optString("apiUrl"),
+                            request.optString("payloadJson"),
+                            callbackId
+                        )
+                    }
+                }
+                "shareText" -> bridge.shareText(request.optString("text"))
+                "setSystemBarsDark" -> bridge.setSystemBarsDark(request.optBoolean("isDark"))
+                "showLocalNotification" -> bridge.showLocalNotification(
+                    request.optString("title"),
+                    request.optString("body")
+                )
+            }
+        }
+
+        WebViewCompat.addDocumentStartJavaScript(
+            webView,
+            """
+            (() => {
+              'use strict';
+              const transport = window.__halqehNative;
+              if (!transport || typeof transport.postMessage !== 'function') return;
+              let sequence = 0;
+              const pending = new Map();
+
+              transport.onmessage = (event) => {
+                let response;
+                try { response = JSON.parse(event.data); } catch (_) { return; }
+                const entry = pending.get(response.id);
+                if (!entry) return;
+                clearTimeout(entry.timer);
+                pending.delete(response.id);
+                if (response.error) entry.reject(new Error(response.error));
+                else entry.resolve(response.result);
+              };
+
+              const send = (action, data, expectsReply) => {
+                const id = 'native_' + (++sequence) + '_' + Date.now().toString(36);
+                const message = Object.assign({ id, action }, data || {});
+                if (!expectsReply) {
+                  transport.postMessage(JSON.stringify(message));
+                  return undefined;
+                }
+                return new Promise((resolve, reject) => {
+                  const timer = setTimeout(() => {
+                    pending.delete(id);
+                    reject(new Error('پل ارتباطی برنامه پاسخی نداد؛ WebView را به‌روزرسانی و دوباره تلاش کن.'));
+                  }, 8000);
+                  pending.set(id, { resolve, reject, timer });
+                  try {
+                    transport.postMessage(JSON.stringify(message));
+                  } catch (error) {
+                    clearTimeout(timer);
+                    pending.delete(id);
+                    reject(error);
+                  }
+                });
+              };
+
+              Object.defineProperty(window, 'HalqehNative', {
+                configurable: false,
+                enumerable: false,
+                writable: false,
+                value: Object.freeze({
+                  getFcmToken: () => send('getFcmToken', {}, true),
+                  getAppVersion: () => send('getAppVersion', {}, true),
+                  postApi: (apiUrl, payloadJson, callbackId) => {
+                    send('postApi', { apiUrl, payloadJson, callbackId }, true).catch((error) => {
+                      if (typeof window.__halqehNativeApiResult === 'function') {
+                        window.__halqehNativeApiResult(callbackId, '', error && error.message || 'پل ارتباطی برنامه پاسخ نداد.');
+                      }
+                    });
+                  },
+                  shareText: (text) => send('shareText', { text: String(text || '').slice(0, 4000) }, false),
+                  setSystemBarsDark: (isDark) =>
+                    send('setSystemBarsDark', { isDark: !!isDark }, false),
+                  showLocalNotification: (title, body) =>
+                    send('showLocalNotification', {
+                      title: String(title || '').slice(0, 80),
+                      body: String(body || '').slice(0, 500)
+                    }, false)
+                })
+              });
+            })();
+            """.trimIndent(),
+            allowedOrigins
+        )
     }
 
     private fun configureWebView() {
