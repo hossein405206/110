@@ -3,6 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
 }
+
+// Keep the resolved Android runtime dependency graph reproducible and auditable.
+dependencyLocking {
+    lockAllConfigurations()
+}
 val websiteRoot = rootProject.projectDir.parentFile
 val releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 17
