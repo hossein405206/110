@@ -8,14 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.1.6"
+        description: "نسخه، مانند 1.1.7"
         required: true
-        default: "1.1.6"
+        default: "1.1.7"
         type: string
       version_code:
         description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
-        default: 16
+        default: 17
         type: number
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.6' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 16 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.7' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 17 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -85,6 +85,10 @@ jobs:
           test -x "$BUILD_TOOLS/aapt"
 
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
+          grep -F "Verified using v3 scheme (APK Signature Scheme v3): true" "$RUNNER_TEMP/apk-signature.txt" || {
+            echo "::error::APK Signature Scheme v3 is not enabled."
+            exit 1
+          }
 
           KEY_CERT_SHA="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
           APK_CERT_SHA="$(awk '/certificate SHA-256 digest:/{sub(/^.*certificate SHA-256 digest:[[:space:]]*/, ""); gsub(":", ""); print toupper($0); exit}' "$RUNNER_TEMP/apk-signature.txt")"
@@ -123,7 +127,7 @@ jobs:
       - name: Upload verified signed APK to Actions
         uses: actions/upload-artifact@v4
         with:
-          name: halqeyar-release-signed-v${{ inputs.version_name || '1.1.6' }}
+          name: halqeyar-release-signed-v${{ inputs.version_name || '1.1.7' }}
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             SHA256SUMS.txt
@@ -134,8 +138,8 @@ jobs:
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name || '1.1.6' }}
-          name: حلقه‌یار v${{ inputs.version_name || '1.1.6' }}
+          tag_name: v${{ inputs.version_name || '1.1.7' }}
+          name: حلقه‌یار v${{ inputs.version_name || '1.1.7' }}
           generate_release_notes: true
           files: |
             android/app/build/outputs/apk/release/app-release.apk
