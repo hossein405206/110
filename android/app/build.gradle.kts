@@ -5,8 +5,8 @@ plugins {
 }
 val websiteRoot = rootProject.projectDir.parentFile
 val releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-val releaseVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 15
-val releaseVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.1.5"
+val releaseVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 17
+val releaseVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.1.7"
 val syncWebsiteAssets by tasks.registering(Copy::class) {
     from(websiteRoot) {
         include("*.html")
@@ -26,6 +26,9 @@ android {
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
             }
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
     namespace = "ir.halgheyar.app"
