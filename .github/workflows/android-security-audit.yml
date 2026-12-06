@@ -18,6 +18,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate Android launcher resources
+        run: |
+          python -m pip install --no-cache-dir cairosvg pillow
+          python scripts/generate-android-icons.py
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
