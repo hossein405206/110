@@ -1,4 +1,4 @@
-name: Build Android Debug APK
+name: Build Android Debug APK (TEST ONLY - NOT FOR DISTRIBUTION)
 
 on:
   workflow_dispatch:
@@ -42,10 +42,10 @@ jobs:
           gradle-version: "8.13"
       - name: Build debug APK
         run: gradle -p android assembleDebug
-      - name: Upload debug APK artifact
+      - name: Upload DEBUG-ONLY APK (do not distribute)
         uses: actions/upload-artifact@v4
         with:
-          name: halqeyar-debug-apk
+          name: DEBUG-ONLY-DO-NOT-DISTRIBUTE-halqeyar-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
