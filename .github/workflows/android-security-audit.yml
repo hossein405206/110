@@ -46,6 +46,8 @@ jobs:
           test -s android/app/gradle.lockfile
 
       - name: Run Android release lint
+        id: lint
+        continue-on-error: true
         run: gradle -p android :app:lintRelease
 
       - name: Set up Go for OSV-Scanner
@@ -70,11 +72,14 @@ jobs:
           path: |
             reports/
             android/app/gradle.lockfile
+            android/app/build/reports/lint-results-release.html
+            android/app/build/reports/lint-results-release.txt
+            android/app/build/reports/lint-results-release.xml
           if-no-files-found: warn
           retention-days: 30
 
       - name: Fail if OSV-Scanner reports vulnerabilities or scan errors
-        if: steps.osv.outcome == 'failure'
+        if: steps.osv.outcome == 'failure' || steps.lint.outcome == 'failure'
         run: |
-          echo "::error::OSV-Scanner reported one or more vulnerabilities, or the scan could not complete. Download the audit artifact for details."
+          echo "::error::Android lint reported issues, or OSV-Scanner found vulnerabilities/could not complete. Download the audit artifact for details."
           exit 1
