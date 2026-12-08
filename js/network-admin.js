@@ -18,13 +18,22 @@ function initMap(){
 function setPin(lat,lng){$('#mosqueLat').value=Number(lat).toFixed(6);$('#mosqueLng').value=Number(lng).toFixed(6);if(map){if(pin)map.removeLayer(pin);pin=L.marker([lat,lng]).addTo(map)}}
 function clearForm(){ $('#mosqueForm').reset();$('#mosqueId').value='';$('#mosqueImageId').value='';$('#mosqueImageFile').value='';$('#mosqueColor').value='#245f9e';$('#mosqueStatus').value='فعال';$('#mosqueShowProfilePoints').checked=false;$('#mosqueShowProfileBestScore').checked=false;if(pin&&map){map.removeLayer(pin);pin=null}msg('');}
 function fillForm(m){tab('mosques');$('#mosqueId').value=m.id||'';$('#mosqueName').value=m.name||m.mosqueName||'';$('#imamName').value=m.imamName||'';$('#imamPhone').value=m.imamPhone||'';$('#mosqueProvince').value=m.province||'';$('#mosqueCity').value=m.city||'';$('#mosqueAddress').value=m.address||'';$('#mosqueDescription').value=m.description||'';$('#mosqueImage').value=m.imageUrl||'';$('#mosqueImageId').value=m.imageId||'';$('#mosqueImageFile').value='';$('#mosqueColor').value=m.themeColor||'#245f9e';$('#mosqueStatus').value=m.status||'فعال';$('#mosqueShowProfilePoints').checked=m.showProfilePoints===true;$('#mosqueShowProfileBestScore').checked=m.showProfileBestScore===true;if(m.latitude!=null&&m.longitude!=null&&m.latitude!==0&&m.longitude!==0){setPin(m.latitude,m.longitude);if(map)map.setView([m.latitude,m.longitude],15)}}
+function renderNotificationTargets(){
+ const root=$('#pushMosqueTargets');if(!root)return;
+ const active=mosques.filter(m=>m.status==='فعال');
+ root.innerHTML=active.length?'<label class="na-target-option"><input type="checkbox" id="pushAllMosques" checked> <span><b>همه مساجد</b><small>ارسال به همه اعضای دارای دستگاه اعلان</small></span></label>'+active.map(m=>'<label class="na-target-option"><input type="checkbox" data-push-mosque value="'+esc(m.id)+'"> <span><b>'+esc(m.name)+'</b><small>'+esc([m.city,m.province].filter(Boolean).join('، '))+'</small></span></label>').join(''):'<p class="na-status">برای انتخاب مخاطب، ابتدا مسجد فعالی ثبت کن.</p>';
+ const all=$('#pushAllMosques');if(all)all.addEventListener('change',function(){root.querySelectorAll('[data-push-mosque]').forEach(x=>{x.checked=false;x.disabled=all.checked});});
+ root.querySelectorAll('[data-push-mosque]').forEach(x=>{x.disabled=true;x.addEventListener('change',function(){if(x.checked&&all)all.checked=false;});});
+}
 async function loadMosques(){
  const r=await call('listMosquesAdmin');mosques=r.items||[];
  $('#adminMosqueList').innerHTML=mosques.length?mosques.map(m=>'<div class="na-item"><div class="na-item-main"><b>'+esc(m.name)+'</b><small>'+esc([m.city,m.province].filter(Boolean).join('، '))+' · '+esc(m.status)+'</small></div><div class="na-actions"><button data-edit-m="'+esc(m.id)+'">ویرایش</button></div></div>').join(''):'<div class="na-empty">هنوز مسجدی ثبت نشده است.</div>';
  $('#membershipMosque').innerHTML='<option value="">انتخاب مسجد</option>'+mosques.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
  $('#managerMosque').innerHTML=mosques.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
+ $('#managerAccountMosque').innerHTML=mosques.filter(m=>m.status==='فعال').map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
  $('#adminMosqueList').querySelectorAll('[data-edit-m]').forEach(b=>b.onclick=()=>fillForm(mosques.find(m=>m.id===b.dataset.editM)));
  $('#statMosques').textContent=mosques.filter(m=>m.status==='فعال').length;
+ renderNotificationTargets();
 }
 async function loadProposals(){
  const r=await call('listMosqueProposals');proposals=r.items||[];
@@ -42,7 +51,13 @@ async function loadMemberships(){
 }
 async function membershipDecision(id,status){try{await call('setMosqueMembershipStatus',{mosqueId:activeMosque,id:id,status:status});await loadMemberships();await loadOverview()}catch(e){alert(e.message)}}
 async function loadManagers(){
- try{const r=await call('listMosqueManagers');const items=r.items||[];$('#managerList').innerHTML=items.length?items.map(x=>{const m=mosques.find(z=>z.id===x.mosqueId);return '<div class="na-item"><div class="na-item-main"><b>'+esc(x.coachName)+' · '+esc(x.role)+'</b><small>'+esc(m?m.name:x.mosqueId)+' · '+(x.active?'فعال':'غیرفعال')+'</small></div></div>'}).join(''):'<div class="na-empty">هنوز مسئولی برای مسجدها تعیین نشده است.</div>'}catch(e){$('#managerList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
+ try{
+  const r=await call('listMosqueManagers'),items=r.items||[];
+  $('#managerList').innerHTML=items.length?items.map(x=>{
+   const m=mosques.find(z=>z.id===x.mosqueId),account=x.accountType==='account';
+   return '<div class="na-item"><div class="na-item-main"><b>'+esc(x.coachName)+' · '+esc(x.role)+'</b><small>'+esc(m?m.name:x.mosqueId)+' · '+(account?'حساب مستقل · '+esc(x.loginPhone||''):'حساب مربی')+' · '+(x.active?'فعال':'غیرفعال')+'</small></div>'+(account?'<div class="na-actions"><button class="'+(x.active?'bad':'good')+'" data-manager-account-status="'+esc(x.id)+'" data-active="'+(x.active?'0':'1')+'">'+(x.active?'غیرفعال‌کردن حساب':'فعال‌کردن حساب')+'</button></div>':'')+'</div>';
+  }).join(''):'<div class="na-empty">هنوز مسئول یا مربی‌ای برای مسجدها تعیین نشده است.</div>';
+ }catch(e){$('#managerList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
 }
 function loadOverview(){
  // Reuse the lists already fetched by start(); do not fan out one membership request
@@ -62,14 +77,30 @@ async function saveMosque(e){e.preventDefault();const p={id:$('#mosqueId').value
  await call('saveMosque',p);$('#mosqueImageId').value=p.imageId||'';$('#mosqueImage').value=p.imageUrl||'';$('#mosqueImageFile').value='';msg('اطلاعات مسجد ذخیره شد.');await loadMosques();await loadManagers();await loadOverview()
  }catch(e){if(uploadedId){try{await call('cleanupEventImage',{imageId:uploadedId})}catch(ignore){}}msg(e.message,true)}}
 async function saveManager(e){e.preventDefault();try{await call('saveMosqueManager',{mosqueId:$('#managerMosque').value,coachCode:$('#managerCode').value.trim(),role:$('#managerRole').value.trim()});$('#managerCode').value='';await loadManagers();alert('مسئول مسجد ثبت شد.')}catch(e){alert(e.message)}}
+async function saveManagerAccount(e){
+ e.preventDefault();
+ const button=$('#managerAccountForm button[type="submit"]');
+ try{
+  button.disabled=true;button.textContent='در حال ساخت حساب…';
+  await call('saveMosqueManagerAccount',{mosqueId:$('#managerAccountMosque').value,name:$('#managerAccountName').value.trim(),phone:$('#managerAccountPhone').value.trim(),password:$('#managerAccountPassword').value,role:$('#managerAccountRole').value.trim()});
+  $('#managerAccountForm').reset();await loadManagers();
+  $('#managerAccountStatus').textContent='حساب مستقل مسئول مسجد ساخته شد. اطلاعات ورود را به‌صورت امن در اختیار مسئول قرار بده.';
+ }catch(error){$('#managerAccountStatus').textContent=error.message||'ساخت حساب ناموفق بود';}
+ finally{button.disabled=false;button.textContent='ساخت حساب مسئول'};
+}
 async function sendPushNotification(e){
  e.preventDefault();
  const title=$('#pushTitle').value.trim(),body=$('#pushBody').value.trim(),button=$('#sendPushNotification'),status=$('#pushNotificationStatus');
  if(!title||!body){if(status)status.textContent='عنوان و متن اعلان را کامل کن.';return}
- if(!window.confirm('اعلان برای همه دستگاه‌های ثبت‌شده ارسال شود؟'))return;
+ const allTarget=$('#pushAllMosques'),selectedTargets=Array.from(document.querySelectorAll('[data-push-mosque]:checked'));
+ const targetLabel=allTarget&&allTarget.checked?'همه مساجد':selectedTargets.length+' مسجد انتخاب‌شده';
+ if(!window.confirm('اعلان برای '+targetLabel+' ارسال شود؟'))return;
  button.disabled=true;button.textContent='در حال ارسال…';if(status)status.textContent='در حال ارتباط امن با سرویس اعلان…';
  try{
-  const result=await call('sendPushNotification',{title:title,body:body});
+  const all=$('#pushAllMosques'),selected=Array.from(document.querySelectorAll('[data-push-mosque]:checked')).map(x=>x.value);
+  const targetMode=all&&all.checked?'all':'selected';
+  if(targetMode==='selected'&&!selected.length)throw new Error('حداقل یک مسجد را انتخاب کن یا گزینه همه مساجد را فعال بگذار.');
+  const result=await call('sendPushNotification',{title:title,body:body,targetMode:targetMode,mosqueIds:selected});
   const attempted=Number(result.attempted||0),sent=Number(result.sent||0),failed=Number(result.failed||0),remaining=Number(result.remaining||0);
   if(status)status.textContent='نتیجه: '+sent+' ارسال موفق از '+attempted+' دستگاه؛ '+failed+' ناموفق.'+(remaining?' '+remaining+' دستگاه در این نوبت ارسال نشدند؛ سقف هر نوبت ۳۰۰ دستگاه است.':'');
   if(!remaining&&sent>0)$('#pushNotificationForm').reset();
@@ -77,6 +108,9 @@ async function sendPushNotification(e){
  finally{button.disabled=false;button.textContent='ارسال اعلان'}
 }
 async function start(){
+ const managerAccountForm=$('#managerAccountForm');if(managerAccountForm)managerAccountForm.addEventListener('submit',saveManagerAccount);
+ const managerList=$('#managerList');if(managerList)managerList.addEventListener('click',async function(event){const button=event.target.closest('[data-manager-account-status]');if(!button)return;button.disabled=true;try{await call('setMosqueManagerAccountStatus',{id:button.dataset.managerAccountStatus,active:button.dataset.active==='1'});await loadManagers();}catch(error){alert(error.message||'تغییر وضعیت حساب ناموفق بود');}finally{button.disabled=false;}});
+
  if(!auth())return;
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
  $('#mosqueForm').onsubmit=saveMosque;$('#managerForm').onsubmit=saveManager;$('#newMosque').onclick=clearForm;$('#membershipMosque').onchange=loadMemberships;

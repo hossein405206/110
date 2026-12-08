@@ -63,7 +63,7 @@ var HEADERS = {
   'مساجد': ['id','name','imamName','imamPhone','address','city','province','latitude','longitude','imageUrl','imageId','themeColor','description','showProfilePoints','showProfileBestScore','status','createdAt','updatedAt','createdBy'],
   'درخواست ثبت مسجد': ['id','mosqueName','imamName','imamPhone','address','city','province','latitude','longitude','submitterName','submitterPhone','notes','status','createdAt','updatedAt','reviewedAt','reviewedBy'],
   'عضویت‌های مسجد': ['id','mosqueId','memberId','memberPhone','status','message','createdAt','updatedAt','reviewedAt','reviewedBy'],
-  'مسئولان مسجد': ['id','mosqueId','coachCode','coachName','role','active','createdAt','updatedAt'],
+  'مسئولان مسجد': ['id','mosqueId','coachCode','coachName','role','active','createdAt','updatedAt','loginPhone','passwordSalt','passwordHash','accountType'],
   'دستگاه‌های اعلان': ['token','memberId','phone','active','createdAt','updatedAt']
 };
 
@@ -71,7 +71,7 @@ var HEADERS = {
 /* HTTP                                                                      */
 /* -------------------------------------------------------------------------- */
 
-var APP_VERSION = '4.51.0-game-score-guard';
+var APP_VERSION = '4.52.0-mosque-membership-management';
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -265,6 +265,7 @@ function deleteWeeklySession_(p){
 }
 function registerWeeklySession_(p){
   var auth=requireToken(p.token,['member']),phone=normalizeIranMobile_(auth.subject);
+  requireApprovedMosqueMembershipForFeature_(phone,'ثبت‌نام سانس هفتگی');
   var first=String(p.firstName||'').trim(),last=String(p.lastName||'').trim(),sessionId=String(p.sessionId||'').trim();
   if(!first||first.length>60||!last||last.length>80)throw new Error('نام و نام خانوادگی را کامل وارد کن');
   if(!/^09\d{9}$/.test(phone))throw new Error('شماره همراه حساب معتبر نیست');
@@ -520,11 +521,32 @@ function sendPushNotification_(p) {
   if (!title || title.length > 100) throw new Error('عنوان اعلان را وارد کن (حداکثر ۱۰۰ نویسه)');
   if (!body || body.length > 1000) throw new Error('متن اعلان را وارد کن (حداکثر ۱۰۰۰ نویسه)');
 
+  var targetMode = String(p.targetMode || 'all');
+  var requestedIds = Array.isArray(p.mosqueIds) ? p.mosqueIds.map(function(x){return String(x||'').trim();}).filter(Boolean) : [];
+  var selected = {};
+  if (targetMode === 'selected') {
+    if (!requestedIds.length) throw new Error('حداقل یک مسجد را برای ارسال اعلان انتخاب کن');
+    var activeMosques = getSheetObjects('مساجد').filter(function(m){return String(m.status)==='فعال';});
+    requestedIds.forEach(function(id){
+      if (!activeMosques.some(function(m){return String(m.id)===id;})) throw new Error('یکی از مسجدهای انتخاب‌شده فعال یا معتبر نیست');
+      selected[id] = true;
+    });
+  } else if (targetMode !== 'all') {
+    throw new Error('نوع مخاطب اعلان معتبر نیست');
+  }
+
+  var membershipByMember = {};
+  if (targetMode === 'selected') {
+    getSheetObjects('عضویت‌های مسجد').forEach(function(m){
+      if (String(m.status)==='تأیید شد' && selected[String(m.mosqueId)]) membershipByMember[String(m.memberId)] = true;
+    });
+  }
   var config = fcmConfig_();
   var accessToken = fcmAccessToken_();
   var sheet = getSheet('دستگاه‌های اعلان');
   var rows = getSheetObjects('دستگاه‌های اعلان').filter(function(row) {
-    return truthy(row.active) && String(row.token || '').length >= 50;
+    if (!truthy(row.active) || String(row.token || '').length < 50) return false;
+    return targetMode === 'all' || !!membershipByMember[String(row.memberId || '')];
   });
   var maxPerRequest = Math.min(rows.length, 300);
   var sent = 0, failed = 0, invalidated = 0;
@@ -547,10 +569,7 @@ function sendPushNotification_(p) {
       muteHttpExceptions: true
     });
     var status = response.getResponseCode();
-    if (status >= 200 && status < 300) {
-      sent++;
-      continue;
-    }
+    if (status >= 200 && status < 300) { sent++; continue; }
     failed++;
     var errorText = response.getContentText() || '';
     if (/UNREGISTERED|registration-token-not-registered/i.test(errorText)) {
@@ -567,15 +586,12 @@ function sendPushNotification_(p) {
     }
   }
   return {
-    ok: true,
-    attempted: maxPerRequest,
-    sent: sent,
-    failed: failed,
-    invalidated: invalidated,
+    ok: true, targetMode: targetMode, selectedMosques: requestedIds.length,
+    matchedDevices: rows.length, attempted: maxPerRequest, sent: sent,
+    failed: failed, invalidated: invalidated,
     remaining: Math.max(0, rows.length - maxPerRequest)
   };
 }
-
 /* -------------------------------------------------------------------------- */
 /* GET Actions                                                                */
 /* -------------------------------------------------------------------------- */
@@ -587,7 +603,7 @@ function isPostOnlyAuthenticatedReadAction_(action) {
     'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
     'getAttendanceMemberHistory', 'listMonthlyAttendance', 'listWarnings', 'listRegistrations', 'listCampPaymentReceipts',
     'getDashboard', 'listWeeklySessions', 'listWeeklySessionsManage', 'listWeeklySessionReceipts',
-    'listMyMosqueMemberships', 'listMosquesAdmin', 'listMosqueProposals', 'listMosqueMembershipRequests', 'listMosqueManagers', 'listMosqueMembers'
+    'listMyMosqueMemberships', 'listMyManagedMosques', 'listMosquesAdmin', 'listMosqueProposals', 'listMosqueMembershipRequests', 'listMosqueManagers', 'listMosqueMembers'
   ].indexOf(String(action || '')) >= 0;
 }
 
@@ -601,6 +617,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'listMosquesPublic') return listMosquesPublic_();
   if (action === 'listMosquesAdmin') return listMosquesAdmin_(p);
   if (action === 'listMyMosqueMemberships') return listMyMosqueMemberships_(p);
+  if (action === 'listMyManagedMosques') return listMyManagedMosques_(p);
   if (action === 'listMosqueProposals') return listMosqueProposals_(p);
   if (action === 'listMosqueMembershipRequests') return listMosqueMembershipRequests_(p);
   if (action === 'listMosqueManagers') return listMosqueManagers_(p);
@@ -875,6 +892,8 @@ function handlePost(p) {
   if (action === 'setMosqueProposalStatus') return setMosqueProposalStatus_(p);
   if (action === 'setMosqueMembershipStatus') return setMosqueMembershipStatus_(p);
   if (action === 'saveMosqueManager') return saveMosqueManager_(p);
+  if (action === 'saveMosqueManagerAccount') return saveMosqueManagerAccount_(p);
+  if (action === 'setMosqueManagerAccountStatus') return setMosqueManagerAccountStatus_(p);
   if (action === 'registerFcmToken') return registerFcmToken_(p);
   if (action === 'unregisterFcmToken') return unregisterFcmToken_(p);
   if (action === 'sendPushNotification') return sendPushNotification_(p);
@@ -1142,6 +1161,17 @@ function loginCoach(p){
       coach:{name:masterConfig.name,phone:masterConfig.phone,role:'master',isMaster:true,permissions:allCoachPermissions()},
       token:issueToken('coach',masterCode,true,allCoachPermissions())
     };
+  }
+
+  var managerAccounts=getSheetObjects('مسئولان مسجد').filter(function(x){
+    return String(x.accountType||'')==='account' && truthy(x.active) && normalizeIranMobile_(x.loginPhone||'')===phone;
+  });
+  if(managerAccounts.length){
+    var managerAccount=managerAccounts[0];
+    if(!managerAccount.passwordSalt||!managerAccount.passwordHash||!verifyMemberPassword_(String(p.code||''),String(managerAccount.passwordSalt),String(managerAccount.passwordHash))) throw new Error('شماره همراه یا گذرواژه مسئول مسجد نادرست است');
+    var assignedMosque=getSheetObjects('مساجد').filter(function(m){return String(m.id)===String(managerAccount.mosqueId)&&String(m.status)==='فعال';})[0];
+    if(!assignedMosque)throw new Error('مسجد محل مسئولیت این حساب غیرفعال شده است');
+    return {ok:true,coach:{name:String(managerAccount.coachName||''),phone:phone,role:'mosqueManager',isMaster:false,isMosqueManager:true,permissions:{}},token:issueToken('mosqueManager',String(managerAccount.id),false,{})};
   }
 
   var coachSheet=getSheet('مربیان');
@@ -1636,6 +1666,14 @@ function requireToken(token, roles) {
     if (!currentOfficial || currentOfficial.roleCode !== payload.r) {
       throw new Error('دسترسی مسئول غیرفعال شده یا تغییر کرده است؛ دوباره وارد شو');
     }
+  }
+  if (payload.r === 'mosqueManager') {
+    var managerRows=getSheetObjects('مسئولان مسجد');
+    var managerSession=managerRows.filter(function(x){return String(x.id)===String(payload.s)&&String(x.accountType||'')==='account'&&truthy(x.active);})[0];
+    if(!managerSession||!managerSession.loginPhone||!managerSession.passwordHash)throw new Error('حساب مسئول مسجد غیرفعال شده است؛ دوباره وارد شو');
+    var managerMosque=getSheetObjects('مساجد').filter(function(m){return String(m.id)===String(managerSession.mosqueId)&&String(m.status)==='فعال';})[0];
+    if(!managerMosque)throw new Error('مسجد محل مسئولیت این حساب غیرفعال شده است');
+    payload.p={};
   }
   if (payload.r === 'coach') {
     if (payload.m) {
@@ -2958,6 +2996,11 @@ function listCampPaymentReceipts_() {
 }
 
 function registerCamp(p) {
+  var auth = requireToken(p.token, ['member']);
+  var authenticatedPhone = normalizeIranMobile_(auth.subject);
+  var requestedPhone = normalizeIranMobile_(p.phone || '');
+  if (authenticatedPhone !== requestedPhone) throw new Error('برای ثبت‌نام اردو باید شماره همراه حساب خودت را وارد کنی');
+  requireApprovedMosqueMembershipForFeature_(authenticatedPhone,'ثبت‌نام اردو');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -3487,6 +3530,7 @@ function walletPublic_(item) {
 }
 function getGameWallet_(p) {
   var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   var wallet=gameWalletRow_(member.id,true);
   return {ok:true,wallet:walletPublic_(wallet.item)};
@@ -3501,6 +3545,7 @@ function saveCampConsentUrl_(p) {
 }
 function buyGameCosmetic_(p) {
   var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   var id=String(p.id||''),item=GAME_COSMETICS_[id];
   if(!item)throw new Error('این وسیله تزئینی وجود ندارد');
@@ -3518,6 +3563,7 @@ function buyGameCosmetic_(p) {
 }
 function equipGameCosmetic_(p) {
   var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   var id=String(p.id||''),slot=String(p.slot||''),item=GAME_COSMETICS_[id];
   if(!item||['hat','outfit'].indexOf(slot)<0||item.category!==slot)throw new Error('انتخاب تزئینی معتبر نیست');
@@ -3532,6 +3578,7 @@ function equipGameCosmetic_(p) {
 }
 function startGameRun_(p) {
   var auth = requireToken(p.token, ['member']);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
@@ -3545,6 +3592,7 @@ function startGameRun_(p) {
 
 function submitGameScore(p) {
   var auth = requireToken(p.token, ['member']);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
@@ -4009,8 +4057,50 @@ function listMyMosqueMemberships_(p){
  var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);if(!member)throw new Error('حساب عضو پیدا نشد');var mosques=getSheetObjects('مساجد');
  return {ok:true,items:getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.memberId)===String(member.id);}).map(function(x){var m=mosques.filter(function(z){return String(z.id)===String(x.mosqueId);})[0]||{};return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),status:String(x.status||''),createdAt:String(x.createdAt||''),mosque:mosquePublicShape_(m)};})};
 }
+function requireApprovedMosqueMembershipForFeature_(phone,featureLabel){
+ var member=findMemberByPhone(normalizeIranMobile_(phone),true);
+ if(!member)throw new Error('حساب کاربری معتبر پیدا نشد');
+ var memberships=getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.memberId)===String(member.id);});
+ if(!memberships.length)return member;
+ if(memberships.some(function(x){return String(x.status)==='تأیید شد';}))return member;
+ if(memberships.some(function(x){return String(x.status)==='در انتظار بررسی';}))throw new Error('درخواست عضویت مسجدت هنوز تأیید نشده است؛ پس از تأیید مسئول مسجد، امکان '+featureLabel+' فعال می‌شود.');
+ throw new Error('برای '+featureLabel+' ابتدا باید عضویتت در یکی از مساجد تأیید شود.');
+}
 function requireMosqueManager_(token,mosqueId){
- var auth=requireToken(token,['coach']);if(auth.isMaster)return auth;var ok=getSheetObjects('مسئولان مسجد').some(function(x){return String(x.mosqueId)===String(mosqueId)&&normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject)&&truthy(x.active);});if(!ok)throw new Error('شما مسئول تأیید درخواست‌های این مسجد نیستید');return auth;
+ var auth=requireToken(token,['coach','mosqueManager']);
+ if(auth.role==='mosqueManager'){
+  var account=getSheetObjects('مسئولان مسجد').filter(function(x){return String(x.id)===String(auth.subject)&&String(x.accountType||'')==='account'&&truthy(x.active);})[0];
+  if(!account||String(account.mosqueId)!==String(mosqueId))throw new Error('این حساب فقط به اطلاعات مسجد محل مسئولیت دسترسی دارد');
+  return auth;
+ }
+ if(auth.isMaster)return auth;
+ var ok=getSheetObjects('مسئولان مسجد').some(function(x){return String(x.mosqueId)===String(mosqueId)&&String(x.accountType||'')!=='account'&&normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject)&&truthy(x.active);});
+ if(!ok)throw new Error('شما مسئول تأیید درخواست‌های این مسجد نیستید');
+ return auth;
+}
+function listMyManagedMosques_(p){
+ var auth=requireToken(p.token,['coach','mosqueManager']);
+ var assignments=getSheetObjects('مسئولان مسجد').filter(function(x){return truthy(x.active)&&String(x.mosqueId||'');});
+ if(auth.role==='mosqueManager'){
+  var own=assignments.filter(function(x){return String(x.id)===String(auth.subject)&&String(x.accountType||'')==='account';})[0];
+  if(!own)throw new Error('حساب مسئول مسجد غیرفعال شده است');
+  assignments=[own];
+ }
+ var ids={};
+ if(auth.isMaster){
+  getSheetObjects('مساجد').filter(function(m){return String(m.status)==='فعال';}).forEach(function(m){ids[String(m.id)]={id:String(m.id),name:String(m.name||''),city:String(m.city||''),province:String(m.province||'')};});
+ }else{
+  assignments.filter(function(x){
+   return auth.role==='mosqueManager'
+    ? String(x.id)===String(auth.subject)&&String(x.accountType||'')==='account'
+    : String(x.accountType||'')!=='account'&&normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject);
+  }).forEach(function(x){
+   var m=getSheetObjects('مساجد').filter(function(z){return String(z.id)===String(x.mosqueId)&&String(z.status)==='فعال';})[0];
+   if(m)ids[String(m.id)]={id:String(m.id),name:String(m.name||''),city:String(m.city||''),province:String(m.province||'')};
+  });
+ }
+ var pending=getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.status)==='در انتظار بررسی';});
+ return {ok:true,items:Object.keys(ids).map(function(id){var m=ids[id];m.pendingCount=pending.filter(function(x){return String(x.mosqueId)===id;}).length;return m;}).sort(function(a,b){return a.name.localeCompare(b.name,'fa');})};
 }
 function listMosqueMembershipRequests_(p){
  var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد مشخص نیست');requireMosqueManager_(p.token,mosqueId);var members=getSheetObjects('اعضا');
@@ -4028,8 +4118,41 @@ function saveMosqueManager_(p){
  var row={id:existing?String(existing.id):uid('MGR'),mosqueId:mosqueId,coachCode:coachCode,coachName:String(coach.name||''),role:role,active:p.active!==false,createdAt:existing?String(existing.createdAt||nowIso()):nowIso(),updatedAt:nowIso()};
  if(existing){var pos=findRow(sh,'id',row.id);sh.getRange(pos,1,1,HEADERS['مسئولان مسجد'].length).setValues([rowToArray('مسئولان مسجد',row)]);}else sh.appendRow(rowToArray('مسئولان مسجد',row));return {ok:true,item:{id:row.id,mosqueId:row.mosqueId,coachCode:row.coachCode,coachName:row.coachName,role:row.role,active:row.active}};
 }
+function saveMosqueManagerAccount_(p){
+ masterNetworkAuth_(p.token);
+ var mosqueId=String(p.mosqueId||'').trim(),name=mosqueText_(p.name,100),phone=normalizeIranMobile_(p.phone||''),password=validateMemberPassword(p.password);
+ var role=mosqueText_(p.role||'مسئول مسجد',50);
+ if(!mosqueId||!name||!/^09\d{9}$/.test(phone))throw new Error('مسجد، نام مسئول و شماره همراه معتبر را وارد کن');
+ var mosque=getSheetObjects('مساجد').filter(function(x){return String(x.id)===mosqueId&&String(x.status)==='فعال';})[0];
+ if(!mosque)throw new Error('مسجد فعال پیدا نشد');
+ var sh=getSheet('مسئولان مسجد'),rows=getSheetObjects('مسئولان مسجد');
+ var duplicate=rows.filter(function(x){return String(x.accountType||'')==='account'&&normalizeIranMobile_(x.loginPhone||'')===phone&&String(x.id)!==String(p.id||'');})[0];
+ if(duplicate)throw new Error('این شماره همراه قبلاً برای حساب مستقل مسئول مسجد ثبت شده است');
+ var masterPhone=normalizeIranMobile_(getMasterCoachConfig().phone||'');
+ if(masterPhone&&masterPhone===phone)throw new Error('شماره مدیر مرکزی را نمی‌توان برای حساب مسئول مسجد استفاده کرد');
+ if(getSheetObjects('مربیان').some(function(x){return truthy(x.active)&&normalizeIranMobile_(x.phone||'')===phone;}))throw new Error('این شماره همراه قبلاً برای حساب مربی فعال استفاده شده است؛ شماره دیگری انتخاب کن');
+ var existing=rows.filter(function(x){return String(x.accountType||'')==='account'&&String(x.mosqueId)===mosqueId&&String(x.id)===String(p.id||'');})[0];
+ var id=existing?String(existing.id):uid('MGR'),salt=Utilities.getUuid()+'-'+Utilities.getUuid(),hash=memberPasswordHash(password,salt);
+ var row={id:id,mosqueId:mosqueId,coachCode:'',coachName:name,role:role,active:true,createdAt:existing?String(existing.createdAt||nowIso()):nowIso(),updatedAt:nowIso(),loginPhone:phone,passwordSalt:salt,passwordHash:hash,accountType:'account'};
+ if(existing){var pos=findRow(sh,'id',id);sh.getRange(pos,1,1,HEADERS['مسئولان مسجد'].length).setValues([rowToArray('مسئولان مسجد',row)]);}
+ else sh.appendRow(rowToArray('مسئولان مسجد',row));
+ return {ok:true,item:{id:id,mosqueId:mosqueId,name:name,phone:phone,role:role,active:true,accountType:'account'}};
+}
+function setMosqueManagerAccountStatus_(p){
+ masterNetworkAuth_(p.token);
+ var id=String(p.id||'').trim(),active=p.active===true;
+ if(!id)throw new Error('حساب مسئول مشخص نیست');
+ var sh=getSheet('مسئولان مسجد'),pos=findRow(sh,'id',id);
+ if(!pos)throw new Error('حساب مسئول پیدا نشد');
+ var headers=HEADERS['مسئولان مسجد'],values=sh.getRange(pos,1,1,headers.length).getValues()[0],ix={};
+ headers.forEach(function(h,i){ix[h]=i;});
+ if(String(values[ix.accountType]||'')!=='account')throw new Error('این ردیف حساب مستقل مسئول مسجد نیست');
+ values[ix.active]=active;values[ix.updatedAt]=nowIso();
+ sh.getRange(pos,1,1,headers.length).setValues([values]);
+ return {ok:true,active:active};
+}
 function listMosqueManagers_(p){
- masterNetworkAuth_(p.token);var id=String(p.mosqueId||'').trim();return {ok:true,items:getSheetObjects('مسئولان مسجد').filter(function(x){return !id||String(x.mosqueId)===id;}).map(function(x){return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),coachCode:String(x.coachCode||''),coachName:String(x.coachName||''),role:String(x.role||''),active:truthy(x.active)};})};
+ masterNetworkAuth_(p.token);var id=String(p.mosqueId||'').trim();return {ok:true,items:getSheetObjects('مسئولان مسجد').filter(function(x){return !id||String(x.mosqueId)===id;}).map(function(x){return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),coachCode:String(x.coachCode||''),coachName:String(x.coachName||''),loginPhone:String(x.loginPhone||''),role:String(x.role||''),accountType:String(x.accountType||'coach'),active:truthy(x.active)};})};
 }
 function listMosqueMembers_(p){
  var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد مشخص نیست');requireMosqueManager_(p.token,mosqueId);var members=getSheetObjects('اعضا');
