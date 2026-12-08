@@ -4128,6 +4128,9 @@ function saveMosqueManagerAccount_(p){
  var sh=getSheet('مسئولان مسجد'),rows=getSheetObjects('مسئولان مسجد');
  var duplicate=rows.filter(function(x){return String(x.accountType||'')==='account'&&normalizeIranMobile_(x.loginPhone||'')===phone&&String(x.id)!==String(p.id||'');})[0];
  if(duplicate)throw new Error('این شماره همراه قبلاً برای حساب مستقل مسئول مسجد ثبت شده است');
+ var masterPhone=normalizeIranMobile_(getMasterCoachConfig().phone||'');
+ if(masterPhone&&masterPhone===phone)throw new Error('شماره مدیر مرکزی را نمی‌توان برای حساب مسئول مسجد استفاده کرد');
+ if(getSheetObjects('مربیان').some(function(x){return truthy(x.active)&&normalizeIranMobile_(x.phone||'')===phone;}))throw new Error('این شماره همراه قبلاً برای حساب مربی فعال استفاده شده است؛ شماره دیگری انتخاب کن');
  var existing=rows.filter(function(x){return String(x.accountType||'')==='account'&&String(x.mosqueId)===mosqueId&&String(x.id)===String(p.id||'');})[0];
  var id=existing?String(existing.id):uid('MGR'),salt=Utilities.getUuid()+'-'+Utilities.getUuid(),hash=memberPasswordHash(password,salt);
  var row={id:id,mosqueId:mosqueId,coachCode:'',coachName:name,role:role,active:true,createdAt:existing?String(existing.createdAt||nowIso()):nowIso(),updatedAt:nowIso(),loginPhone:phone,passwordSalt:salt,passwordHash:hash,accountType:'account'};
