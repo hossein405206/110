@@ -670,7 +670,7 @@ async function loadManagedMosqueRequests(){
   var response=await api().post({action:'listMosqueMembershipRequests',token:state.token,mosqueId:activeManagedMosqueId});
   var items=Array.isArray(response.items)?response.items:[];
   list.innerHTML=items.length?items.map(function(item){
-   return '<article class="admin-item"><div class="admin-item-main"><strong>'+esc(item.name||'بدون نام')+'</strong><small>'+esc(item.phone||'')+' · '+esc(item.createdAt||'')+'<br>'+esc(item.message||'بدون توضیح')+'</small></div><div class="admin-item-actions"><button type="button" class="mini-action" data-mosque-membership-action="approve" data-id="'+esc(item.id)+'">تأیید عضویت</button><button type="button" class="mini-action danger" data-mosque-membership-action="reject" data-id="'+esc(item.id)+'">رد درخواست</button></div></article>';
+   return '<article class="admin-item"><div class="admin-item-main"><strong>'+esc(item.name||'بدون نام')+'</strong><small>'+esc(item.phone||'')+' · '+esc(item.createdAt||'')+'<br>'+esc(item.message||'بدون توضیح')+'</small></div><div class="admin-actions"><button type="button" class="mini-action" data-mosque-membership-action="approve" data-id="'+esc(item.id)+'">تأیید عضویت</button><button type="button" class="mini-action danger" data-mosque-membership-action="reject" data-id="'+esc(item.id)+'">رد درخواست</button></div></article>';
   }).join(''):'<div class="empty"><p>درخواست عضویت در انتظار بررسی برای این مسجد وجود ندارد.</p></div>';
  }catch(error){list.innerHTML='<div class="empty"><p>'+esc(error&&error.message||'دریافت درخواست‌ها ناموفق بود')+'</p></div>';}
 }
