@@ -18,13 +18,20 @@ function initMap(){
 function setPin(lat,lng){$('#mosqueLat').value=Number(lat).toFixed(6);$('#mosqueLng').value=Number(lng).toFixed(6);if(map){if(pin)map.removeLayer(pin);pin=L.marker([lat,lng]).addTo(map)}}
 function clearForm(){ $('#mosqueForm').reset();$('#mosqueId').value='';$('#mosqueImageId').value='';$('#mosqueImageFile').value='';$('#mosqueColor').value='#245f9e';$('#mosqueStatus').value='فعال';$('#mosqueShowProfilePoints').checked=false;$('#mosqueShowProfileBestScore').checked=false;if(pin&&map){map.removeLayer(pin);pin=null}msg('');}
 function fillForm(m){tab('mosques');$('#mosqueId').value=m.id||'';$('#mosqueName').value=m.name||m.mosqueName||'';$('#imamName').value=m.imamName||'';$('#imamPhone').value=m.imamPhone||'';$('#mosqueProvince').value=m.province||'';$('#mosqueCity').value=m.city||'';$('#mosqueAddress').value=m.address||'';$('#mosqueDescription').value=m.description||'';$('#mosqueImage').value=m.imageUrl||'';$('#mosqueImageId').value=m.imageId||'';$('#mosqueImageFile').value='';$('#mosqueColor').value=m.themeColor||'#245f9e';$('#mosqueStatus').value=m.status||'فعال';$('#mosqueShowProfilePoints').checked=m.showProfilePoints===true;$('#mosqueShowProfileBestScore').checked=m.showProfileBestScore===true;if(m.latitude!=null&&m.longitude!=null&&m.latitude!==0&&m.longitude!==0){setPin(m.latitude,m.longitude);if(map)map.setView([m.latitude,m.longitude],15)}}
-async function loadMosques(){
+async function renderNotificationTargets(){
+ const root=$('#pushMosqueTargets');if(!root)return;
+ const active=mosques.filter(m=>m.status==='فعال');
+ root.innerHTML=active.length?'<label class="na-target-option"><input type="checkbox" id="pushAllMosques" checked> <span><b>همه مساجد</b><small>ارسال به همه اعضای دارای دستگاه اعلان</small></span></label>'+active.map(m=>'<label class="na-target-option"><input type="checkbox" data-push-mosque value="'+esc(m.id)+'"> <span><b>'+esc(m.name)+'</b><small>'+esc([m.city,m.province].filter(Boolean).join('، '))+'</small></span></label>').join(''):'<p class="na-status">برای انتخاب مخاطب، ابتدا مسجد فعالی ثبت کن.</p>';
+ const all=$('#pushAllMosques');if(all)all.addEventListener('change',function(){root.querySelectorAll('[data-push-mosque]').forEach(x=>{x.checked=false;x.disabled=all.checked});});
+ root.querySelectorAll('[data-push-mosque]').forEach(x=>{x.disabled=true;x.addEventListener('change',function(){if(x.checked&&all)all.checked=false;});});
+}
+function loadMosques(){
  const r=await call('listMosquesAdmin');mosques=r.items||[];
  $('#adminMosqueList').innerHTML=mosques.length?mosques.map(m=>'<div class="na-item"><div class="na-item-main"><b>'+esc(m.name)+'</b><small>'+esc([m.city,m.province].filter(Boolean).join('، '))+' · '+esc(m.status)+'</small></div><div class="na-actions"><button data-edit-m="'+esc(m.id)+'">ویرایش</button></div></div>').join(''):'<div class="na-empty">هنوز مسجدی ثبت نشده است.</div>';
  $('#membershipMosque').innerHTML='<option value="">انتخاب مسجد</option>'+mosques.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
  $('#managerMosque').innerHTML=mosques.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
  $('#adminMosqueList').querySelectorAll('[data-edit-m]').forEach(b=>b.onclick=()=>fillForm(mosques.find(m=>m.id===b.dataset.editM)));
- $('#statMosques').textContent=mosques.filter(m=>m.status==='فعال').length;
+ $('#statMosques').textContent=mosques.filter(m=>m.status==='فعال').length;\n renderNotificationTargets();
 }
 async function loadProposals(){
  const r=await call('listMosqueProposals');proposals=r.items||[];
@@ -66,10 +73,13 @@ async function sendPushNotification(e){
  e.preventDefault();
  const title=$('#pushTitle').value.trim(),body=$('#pushBody').value.trim(),button=$('#sendPushNotification'),status=$('#pushNotificationStatus');
  if(!title||!body){if(status)status.textContent='عنوان و متن اعلان را کامل کن.';return}
- if(!window.confirm('اعلان برای همه دستگاه‌های ثبت‌شده ارسال شود؟'))return;
+ const allTarget=$('#pushAllMosques'),selectedTargets=Array.from(document.querySelectorAll('[data-push-mosque]:checked'));\n const targetLabel=allTarget&&allTarget.checked?'همه مساجد':selectedTargets.length+' مسجد انتخاب‌شده';\n if(!window.confirm('اعلان برای '+targetLabel+' ارسال شود؟'))return;
  button.disabled=true;button.textContent='در حال ارسال…';if(status)status.textContent='در حال ارتباط امن با سرویس اعلان…';
  try{
-  const result=await call('sendPushNotification',{title:title,body:body});
+  const all=$('#pushAllMosques'),selected=Array.from(document.querySelectorAll('[data-push-mosque]:checked')).map(x=>x.value);
+  const targetMode=all&&all.checked?'all':'selected';
+  if(targetMode==='selected'&&!selected.length)throw new Error('حداقل یک مسجد را انتخاب کن یا گزینه همه مساجد را فعال بگذار.');
+  const result=await call('sendPushNotification',{title:title,body:body,targetMode:targetMode,mosqueIds:selected});
   const attempted=Number(result.attempted||0),sent=Number(result.sent||0),failed=Number(result.failed||0),remaining=Number(result.remaining||0);
   if(status)status.textContent='نتیجه: '+sent+' ارسال موفق از '+attempted+' دستگاه؛ '+failed+' ناموفق.'+(remaining?' '+remaining+' دستگاه در این نوبت ارسال نشدند؛ سقف هر نوبت ۳۰۰ دستگاه است.':'');
   if(!remaining&&sent>0)$('#pushNotificationForm').reset();
