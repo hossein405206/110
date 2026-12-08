@@ -265,6 +265,7 @@ function deleteWeeklySession_(p){
 }
 function registerWeeklySession_(p){
   var auth=requireToken(p.token,['member']),phone=normalizeIranMobile_(auth.subject);
+  requireApprovedMosqueMembershipForFeature_(phone,'ثبت‌نام سانس هفتگی');
   var first=String(p.firstName||'').trim(),last=String(p.lastName||'').trim(),sessionId=String(p.sessionId||'').trim();
   if(!first||first.length>60||!last||last.length>80)throw new Error('نام و نام خانوادگی را کامل وارد کن');
   if(!/^09\d{9}$/.test(phone))throw new Error('شماره همراه حساب معتبر نیست');
@@ -2973,6 +2974,11 @@ function listCampPaymentReceipts_() {
 }
 
 function registerCamp(p) {
+  var auth = requireToken(p.token, ['member']);
+  var authenticatedPhone = normalizeIranMobile_(auth.subject);
+  var requestedPhone = normalizeIranMobile_(p.phone || '');
+  if (authenticatedPhone !== requestedPhone) throw new Error('برای ثبت‌نام اردو باید شماره همراه حساب خودت را وارد کنی');
+  requireApprovedMosqueMembershipForFeature_(authenticatedPhone,'ثبت‌نام اردو');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -3502,6 +3508,7 @@ function walletPublic_(item) {
 }
 function getGameWallet_(p) {
   var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   var wallet=gameWalletRow_(member.id,true);
   return {ok:true,wallet:walletPublic_(wallet.item)};
@@ -3516,6 +3523,7 @@ function saveCampConsentUrl_(p) {
 }
 function buyGameCosmetic_(p) {
   var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   var id=String(p.id||''),item=GAME_COSMETICS_[id];
   if(!item)throw new Error('این وسیله تزئینی وجود ندارد');
@@ -3533,6 +3541,7 @@ function buyGameCosmetic_(p) {
 }
 function equipGameCosmetic_(p) {
   var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   var id=String(p.id||''),slot=String(p.slot||''),item=GAME_COSMETICS_[id];
   if(!item||['hat','outfit'].indexOf(slot)<0||item.category!==slot)throw new Error('انتخاب تزئینی معتبر نیست');
@@ -3547,6 +3556,7 @@ function equipGameCosmetic_(p) {
 }
 function startGameRun_(p) {
   var auth = requireToken(p.token, ['member']);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
@@ -3560,6 +3570,7 @@ function startGameRun_(p) {
 
 function submitGameScore(p) {
   var auth = requireToken(p.token, ['member']);
+  requireApprovedMosqueMembershipForFeature_(auth.subject,'استفاده از بازی');
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
@@ -4023,6 +4034,15 @@ function requestMosqueMembership_(p){
 function listMyMosqueMemberships_(p){
  var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);if(!member)throw new Error('حساب عضو پیدا نشد');var mosques=getSheetObjects('مساجد');
  return {ok:true,items:getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.memberId)===String(member.id);}).map(function(x){var m=mosques.filter(function(z){return String(z.id)===String(x.mosqueId);})[0]||{};return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),status:String(x.status||''),createdAt:String(x.createdAt||''),mosque:mosquePublicShape_(m)};})};
+}
+function requireApprovedMosqueMembershipForFeature_(phone,featureLabel){
+ var member=findMemberByPhone(normalizeIranMobile_(phone),true);
+ if(!member)throw new Error('حساب کاربری معتبر پیدا نشد');
+ var memberships=getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.memberId)===String(member.id);});
+ if(!memberships.length)return member;
+ if(memberships.some(function(x){return String(x.status)==='تأیید شد';}))return member;
+ if(memberships.some(function(x){return String(x.status)==='در انتظار بررسی';}))throw new Error('درخواست عضویت مسجدت هنوز تأیید نشده است؛ پس از تأیید مسئول مسجد، امکان '+featureLabel+' فعال می‌شود.');
+ throw new Error('برای '+featureLabel+' ابتدا باید عضویتت در یکی از مساجد تأیید شود.');
 }
 function requireMosqueManager_(token,mosqueId){
  var auth=requireToken(token,['coach']);if(auth.isMaster)return auth;var ok=getSheetObjects('مسئولان مسجد').some(function(x){return String(x.mosqueId)===String(mosqueId)&&normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject)&&truthy(x.active);});if(!ok)throw new Error('شما مسئول تأیید درخواست‌های این مسجد نیستید');return auth;
