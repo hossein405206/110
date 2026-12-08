@@ -32,7 +32,8 @@ function loadMosques(){
  $('#managerMosque').innerHTML=mosques.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
  $('#managerAccountMosque').innerHTML=mosques.filter(m=>m.status==='فعال').map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
  $('#adminMosqueList').querySelectorAll('[data-edit-m]').forEach(b=>b.onclick=()=>fillForm(mosques.find(m=>m.id===b.dataset.editM)));
- $('#statMosques').textContent=mosques.filter(m=>m.status==='فعال').length;\n renderNotificationTargets();
+ $('#statMosques').textContent=mosques.filter(m=>m.status==='فعال').length;
+ renderNotificationTargets();
 }
 async function loadProposals(){
  const r=await call('listMosqueProposals');proposals=r.items||[];
@@ -92,7 +93,8 @@ async function sendPushNotification(e){
  const title=$('#pushTitle').value.trim(),body=$('#pushBody').value.trim(),button=$('#sendPushNotification'),status=$('#pushNotificationStatus');
  if(!title||!body){if(status)status.textContent='عنوان و متن اعلان را کامل کن.';return}
  const allTarget=$('#pushAllMosques'),selectedTargets=Array.from(document.querySelectorAll('[data-push-mosque]:checked'));
- const targetLabel=allTarget&&allTarget.checked?'همه مساجد':selectedTargets.length+' مسجد انتخاب‌شده';\n if(!window.confirm('اعلان برای '+targetLabel+' ارسال شود؟'))return;
+ const targetLabel=allTarget&&allTarget.checked?'همه مساجد':selectedTargets.length+' مسجد انتخاب‌شده';
+ if(!window.confirm('اعلان برای '+targetLabel+' ارسال شود؟'))return;
  button.disabled=true;button.textContent='در حال ارسال…';if(status)status.textContent='در حال ارتباط امن با سرویس اعلان…';
  try{
   const all=$('#pushAllMosques'),selected=Array.from(document.querySelectorAll('[data-push-mosque]:checked')).map(x=>x.value);
