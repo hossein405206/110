@@ -616,7 +616,8 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'ping') return { ok: true, service: '313', version: APP_VERSION, serverTime: nowIso() };
   if (action === 'listMosquesPublic') return listMosquesPublic_();
   if (action === 'listMosquesAdmin') return listMosquesAdmin_(p);
-  if (action === 'listMyMosqueMemberships') return listMyMosqueMemberships_(p);\n  if (action === 'listMyManagedMosques') return listMyManagedMosques_(p);
+  if (action === 'listMyMosqueMemberships') return listMyMosqueMemberships_(p);
+  if (action === 'listMyManagedMosques') return listMyManagedMosques_(p);
   if (action === 'listMosqueProposals') return listMosqueProposals_(p);
   if (action === 'listMosqueMembershipRequests') return listMosqueMembershipRequests_(p);
   if (action === 'listMosqueManagers') return listMosqueManagers_(p);
@@ -4121,7 +4122,7 @@ function saveMosqueManagerAccount_(p){
  masterNetworkAuth_(p.token);
  var mosqueId=String(p.mosqueId||'').trim(),name=mosqueText_(p.name,100),phone=normalizeIranMobile_(p.phone||''),password=validateMemberPassword(p.password);
  var role=mosqueText_(p.role||'مسئول مسجد',50);
- if(!mosqueId||!name||!/^09\\d{9}$/.test(phone))throw new Error('مسجد، نام مسئول و شماره همراه معتبر را وارد کن');
+ if(!mosqueId||!name||!/^09\d{9}$/.test(phone))throw new Error('مسجد، نام مسئول و شماره همراه معتبر را وارد کن');
  var mosque=getSheetObjects('مساجد').filter(function(x){return String(x.id)===mosqueId&&String(x.status)==='فعال';})[0];
  if(!mosque)throw new Error('مسجد فعال پیدا نشد');
  var sh=getSheet('مسئولان مسجد'),rows=getSheetObjects('مسئولان مسجد');
