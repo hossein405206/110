@@ -520,11 +520,32 @@ function sendPushNotification_(p) {
   if (!title || title.length > 100) throw new Error('عنوان اعلان را وارد کن (حداکثر ۱۰۰ نویسه)');
   if (!body || body.length > 1000) throw new Error('متن اعلان را وارد کن (حداکثر ۱۰۰۰ نویسه)');
 
+  var targetMode = String(p.targetMode || 'all');
+  var requestedIds = Array.isArray(p.mosqueIds) ? p.mosqueIds.map(function(x){return String(x||'').trim();}).filter(Boolean) : [];
+  var selected = {};
+  if (targetMode === 'selected') {
+    if (!requestedIds.length) throw new Error('حداقل یک مسجد را برای ارسال اعلان انتخاب کن');
+    var activeMosques = getSheetObjects('مساجد').filter(function(m){return String(m.status)==='فعال';});
+    requestedIds.forEach(function(id){
+      if (!activeMosques.some(function(m){return String(m.id)===id;})) throw new Error('یکی از مسجدهای انتخاب‌شده فعال یا معتبر نیست');
+      selected[id] = true;
+    });
+  } else if (targetMode !== 'all') {
+    throw new Error('نوع مخاطب اعلان معتبر نیست');
+  }
+
+  var membershipByMember = {};
+  if (targetMode === 'selected') {
+    getSheetObjects('عضویت‌های مسجد').forEach(function(m){
+      if (String(m.status)==='تأیید شد' && selected[String(m.mosqueId)]) membershipByMember[String(m.memberId)] = true;
+    });
+  }
   var config = fcmConfig_();
   var accessToken = fcmAccessToken_();
   var sheet = getSheet('دستگاه‌های اعلان');
   var rows = getSheetObjects('دستگاه‌های اعلان').filter(function(row) {
-    return truthy(row.active) && String(row.token || '').length >= 50;
+    if (!truthy(row.active) || String(row.token || '').length < 50) return false;
+    return targetMode === 'all' || !!membershipByMember[String(row.memberId || '')];
   });
   var maxPerRequest = Math.min(rows.length, 300);
   var sent = 0, failed = 0, invalidated = 0;
@@ -547,10 +568,7 @@ function sendPushNotification_(p) {
       muteHttpExceptions: true
     });
     var status = response.getResponseCode();
-    if (status >= 200 && status < 300) {
-      sent++;
-      continue;
-    }
+    if (status >= 200 && status < 300) { sent++; continue; }
     failed++;
     var errorText = response.getContentText() || '';
     if (/UNREGISTERED|registration-token-not-registered/i.test(errorText)) {
@@ -567,15 +585,12 @@ function sendPushNotification_(p) {
     }
   }
   return {
-    ok: true,
-    attempted: maxPerRequest,
-    sent: sent,
-    failed: failed,
-    invalidated: invalidated,
+    ok: true, targetMode: targetMode, selectedMosques: requestedIds.length,
+    matchedDevices: rows.length, attempted: maxPerRequest, sent: sent,
+    failed: failed, invalidated: invalidated,
     remaining: Math.max(0, rows.length - maxPerRequest)
   };
 }
-
 /* -------------------------------------------------------------------------- */
 /* GET Actions                                                                */
 /* -------------------------------------------------------------------------- */
