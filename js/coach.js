@@ -631,9 +631,65 @@ function setupStaff(){
 function safeInit(name,fn){
  try{fn()}catch(err){if(window.console&&console.error)console.error('[CoachSetup:'+name+']',err);toast('بخشی از پنل کامل بارگذاری نشد؛ صفحه را تازه‌سازی کن',1)}
 }
+var activeManagedMosqueId='';
+async function loadMyManagedMosques(){
+ var section=$('#coachMosqueMembershipSection'),select=$('#coachMembershipMosque'),list=$('#coachMosqueMembershipList'),quick=$('#coachMosqueMembershipQuickLink');
+ if(!section||!select||!list||!state.token||state.isCampOfficial)return;
+ try{
+  var response=await api().post({action:'listMyManagedMosques',token:state.token});
+  var items=Array.isArray(response.items)?response.items:[];
+  section.classList.toggle('hidden',!items.length);
+  if(quick)quick.classList.toggle('hidden',!items.length);
+  if(!items.length){select.innerHTML='<option value="">مسجد تحت مدیریت شما ثبت نشده است</option>';list.innerHTML='<div class="empty"><p>برای مشاهده درخواست‌ها، ابتدا باید از مدیر مرکزی به‌عنوان مسئول یک مسجد تعیین شوی.</p></div>';return;}
+  var previous=activeManagedMosqueId;
+  select.innerHTML=items.map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+' · '+Number(m.pendingCount||0)+' درخواست</option>';}).join('');
+  activeManagedMosqueId=items.some(function(m){return m.id===previous;})?previous:items[0].id;
+  select.value=activeManagedMosqueId;
+  await loadManagedMosqueRequests();
+ }catch(error){
+  section.classList.remove('hidden');
+  if(quick)quick.classList.remove('hidden');
+  list.innerHTML='<div class="empty"><p>'+esc(error&&error.message||'دریافت درخواست‌های عضویت ناموفق بود')+'</p><button type="button" class="btn-secondary" id="retryMosqueMemberships">تلاش دوباره</button></div>';
+  var retry=$('#retryMosqueMemberships');if(retry)retry.onclick=loadMyManagedMosques;
+ }
+}
+async function loadManagedMosqueRequests(){
+ var select=$('#coachMembershipMosque'),list=$('#coachMosqueMembershipList');
+ if(!select||!list)return;
+ activeManagedMosqueId=String(select.value||'');
+ if(!activeManagedMosqueId){list.innerHTML='<div class="empty"><p>مسجدی برای بررسی انتخاب نشده است.</p></div>';return;}
+ list.innerHTML='<div class="empty"><p>در حال دریافت درخواست‌ها…</p></div>';
+ try{
+  var response=await api().post({action:'listMosqueMembershipRequests',token:state.token,mosqueId:activeManagedMosqueId});
+  var items=Array.isArray(response.items)?response.items:[];
+  list.innerHTML=items.length?items.map(function(item){
+   return '<article class="admin-item"><div class="admin-item-main"><strong>'+esc(item.name||'بدون نام')+'</strong><small>'+esc(item.phone||'')+' · '+esc(item.createdAt||'')+'<br>'+esc(item.message||'بدون توضیح')+'</small></div><div class="admin-item-actions"><button type="button" class="mini-action" data-mosque-membership-action="approve" data-id="'+esc(item.id)+'">تأیید عضویت</button><button type="button" class="mini-action danger" data-mosque-membership-action="reject" data-id="'+esc(item.id)+'">رد درخواست</button></div></article>';
+  }).join(''):'<div class="empty"><p>درخواست عضویت در انتظار بررسی برای این مسجد وجود ندارد.</p></div>';
+ }catch(error){list.innerHTML='<div class="empty"><p>'+esc(error&&error.message||'دریافت درخواست‌ها ناموفق بود')+'</p></div>';}
+}
+async function decideManagedMosqueMembership(id,status,button){
+ if(!id||!activeManagedMosqueId)return;
+ if(!window.confirm(status==='تأیید شد'?'عضویت این نمازگزار تأیید شود؟':'درخواست عضویت این نمازگزار رد شود؟'))return;
+ setBusy(button,'در حال ثبت…');
+ try{
+  await api().post({action:'setMosqueMembershipStatus',token:state.token,mosqueId:activeManagedMosqueId,id:id,status:status});
+  toast(status==='تأیید شد'?'عضویت تأیید شد ✓':'درخواست رد شد ✓');
+  await loadMyManagedMosques();
+ }catch(error){toast(error&&error.message||'ثبت وضعیت عضویت ناموفق بود',1);}
+ finally{clearBusy(button);}
+}
+function setupMosqueMembershipPanel(){
+ var select=$('#coachMembershipMosque'),list=$('#coachMosqueMembershipList'),refresh=$('#refreshCoachMosqueMemberships');
+ if(select)select.addEventListener('change',loadManagedMosqueRequests);
+ if(refresh)refresh.addEventListener('click',loadMyManagedMosques);
+ if(list)list.addEventListener('click',function(event){
+  var button=event.target.closest('[data-mosque-membership-action]');if(!button)return;
+  decideManagedMosqueMembership(button.dataset.id,button.dataset.mosqueMembershipAction==='approve'?'تأیید شد':'رد شد',button);
+ });
+}
 function setup(){
  // Bind login first so errors in optional widgets cannot leave the form unresponsive.
- safeInit('login',login);
+ safeInit('login',login);\n safeInit('mosque-membership-panel',setupMosqueMembershipPanel);
  safeInit('schedule',setupSchedule);
  safeInit('staff',setupStaff);
  safeInit('own-credentials',setupOwnCredentials);
@@ -687,7 +743,7 @@ function setup(){
   if(dashboard)dashboard.classList.remove('hidden');
   if(nameEl)nameEl.textContent=state.name;
   renderCoachRoleBadge();applyPermissions();
-  Promise.resolve().then(function(){var client=api();return client&&client.checkBackendVersion?client.checkBackendVersion():null;}).then(function(){return load()}).then(function(){
+  Promise.resolve().then(function(){var client=api();return client&&client.checkBackendVersion?client.checkBackendVersion():null;}).then(function(){return load()}).then(function(){\n   return loadMyManagedMosques();\n  }).then(function(){
    if(state.isMaster)loadCoaches();
    if((state.isMaster||state.permissions.events)&&!state.isCampOfficial)loadCamps();
    if(state.isMaster||state.permissions.officials)loadOfficials();
