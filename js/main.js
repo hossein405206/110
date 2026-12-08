@@ -1022,6 +1022,7 @@
 
         var registrationResult = await Api.post({
           action: 'registerCamp',
+          token: (window.KanoonApp && window.KanoonApp.session && window.KanoonApp.session.getMember() || {}).token || '',
           campId: data.campId,
           firstName: data.firstName,
           lastName: data.lastName,
