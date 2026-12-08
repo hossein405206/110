@@ -71,7 +71,7 @@ var HEADERS = {
 /* HTTP                                                                      */
 /* -------------------------------------------------------------------------- */
 
-var APP_VERSION = '4.51.0-game-score-guard';
+var APP_VERSION = '4.52.0-mosque-membership-management';
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
