@@ -892,6 +892,7 @@ function handlePost(p) {
   if (action === 'setMosqueMembershipStatus') return setMosqueMembershipStatus_(p);
   if (action === 'saveMosqueManager') return saveMosqueManager_(p);
   if (action === 'saveMosqueManagerAccount') return saveMosqueManagerAccount_(p);
+  if (action === 'setMosqueManagerAccountStatus') return setMosqueManagerAccountStatus_(p);
   if (action === 'registerFcmToken') return registerFcmToken_(p);
   if (action === 'unregisterFcmToken') return unregisterFcmToken_(p);
   if (action === 'sendPushNotification') return sendPushNotification_(p);
@@ -4088,7 +4089,11 @@ function listMyManagedMosques_(p){
  if(auth.isMaster){
   getSheetObjects('مساجد').filter(function(m){return String(m.status)==='فعال';}).forEach(function(m){ids[String(m.id)]={id:String(m.id),name:String(m.name||''),city:String(m.city||''),province:String(m.province||'')};});
  }else{
-  assignments.filter(function(x){return normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject);}).forEach(function(x){
+  assignments.filter(function(x){
+   return auth.role==='mosqueManager'
+    ? String(x.id)===String(auth.subject)&&String(x.accountType||'')==='account'
+    : String(x.accountType||'')!=='account'&&normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject);
+  }).forEach(function(x){
    var m=getSheetObjects('مساجد').filter(function(z){return String(z.id)===String(x.mosqueId)&&String(z.status)==='فعال';})[0];
    if(m)ids[String(m.id)]={id:String(m.id),name:String(m.name||''),city:String(m.city||''),province:String(m.province||'')};
   });
@@ -4128,6 +4133,19 @@ function saveMosqueManagerAccount_(p){
  if(existing){var pos=findRow(sh,'id',id);sh.getRange(pos,1,1,HEADERS['مسئولان مسجد'].length).setValues([rowToArray('مسئولان مسجد',row)]);}
  else sh.appendRow(rowToArray('مسئولان مسجد',row));
  return {ok:true,item:{id:id,mosqueId:mosqueId,name:name,phone:phone,role:role,active:true,accountType:'account'}};
+}
+function setMosqueManagerAccountStatus_(p){
+ masterNetworkAuth_(p.token);
+ var id=String(p.id||'').trim(),active=p.active===true;
+ if(!id)throw new Error('حساب مسئول مشخص نیست');
+ var sh=getSheet('مسئولان مسجد'),pos=findRow(sh,'id',id);
+ if(!pos)throw new Error('حساب مسئول پیدا نشد');
+ var headers=HEADERS['مسئولان مسجد'],values=sh.getRange(pos,1,1,headers.length).getValues()[0],ix={};
+ headers.forEach(function(h,i){ix[h]=i;});
+ if(String(values[ix.accountType]||'')!=='account')throw new Error('این ردیف حساب مستقل مسئول مسجد نیست');
+ values[ix.active]=active;values[ix.updatedAt]=nowIso();
+ sh.getRange(pos,1,1,headers.length).setValues([values]);
+ return {ok:true,active:active};
 }
 function listMosqueManagers_(p){
  masterNetworkAuth_(p.token);var id=String(p.mosqueId||'').trim();return {ok:true,items:getSheetObjects('مسئولان مسجد').filter(function(x){return !id||String(x.mosqueId)===id;}).map(function(x){return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),coachCode:String(x.coachCode||''),coachName:String(x.coachName||''),loginPhone:String(x.loginPhone||''),role:String(x.role||''),accountType:String(x.accountType||'coach'),active:truthy(x.active)};})};
