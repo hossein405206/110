@@ -689,7 +689,8 @@ function setupMosqueMembershipPanel(){
 }
 function setup(){
  // Bind login first so errors in optional widgets cannot leave the form unresponsive.
- safeInit('login',login);\n safeInit('mosque-membership-panel',setupMosqueMembershipPanel);
+ safeInit('login',login);
+ safeInit('mosque-membership-panel',setupMosqueMembershipPanel);
  safeInit('schedule',setupSchedule);
  safeInit('staff',setupStaff);
  safeInit('own-credentials',setupOwnCredentials);
@@ -743,7 +744,9 @@ function setup(){
   if(dashboard)dashboard.classList.remove('hidden');
   if(nameEl)nameEl.textContent=state.name;
   renderCoachRoleBadge();applyPermissions();
-  Promise.resolve().then(function(){var client=api();return client&&client.checkBackendVersion?client.checkBackendVersion():null;}).then(function(){return load()}).then(function(){\n   return loadMyManagedMosques();\n  }).then(function(){
+  Promise.resolve().then(function(){var client=api();return client&&client.checkBackendVersion?client.checkBackendVersion():null;}).then(function(){return load()}).then(function(){
+   return loadMyManagedMosques();
+  }).then(function(){
    if(state.isMaster)loadCoaches();
    if((state.isMaster||state.permissions.events)&&!state.isCampOfficial)loadCamps();
    if(state.isMaster||state.permissions.officials)loadOfficials();
