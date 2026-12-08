@@ -33,8 +33,8 @@
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '6.40.0',
-    BACKEND_VERSION: '4.51.0-game-score-guard',
+    VERSION: '6.45.0',
+    BACKEND_VERSION: '4.52.0-mosque-membership-management',
     BACKEND_COMPATIBLE_VERSIONS: ['4.50.0-mosque-profile-features', '4.49.0-fcm-foundation']
   };
 
