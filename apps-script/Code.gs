@@ -589,7 +589,7 @@ function isPostOnlyAuthenticatedReadAction_(action) {
     'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
     'getAttendanceMemberHistory', 'listMonthlyAttendance', 'listWarnings', 'listRegistrations', 'listCampPaymentReceipts',
     'getDashboard', 'listWeeklySessions', 'listWeeklySessionsManage', 'listWeeklySessionReceipts',
-    'listMyMosqueMemberships', 'listMosquesAdmin', 'listMosqueProposals', 'listMosqueMembershipRequests', 'listMosqueManagers', 'listMosqueMembers', 'getMosquePortal', 'listMosqueRings', 'getMyFeedbackTickets'
+    'listMyMosqueMemberships', 'listMosquesAdmin', 'listMosqueProposals', 'listMosqueMembershipRequests', 'listMosqueManagers', 'listMosqueMembers', 'getMosquePortal', 'listMosqueRings', 'getMyFeedbackTickets', 'listMyManagedMosques'
   ].indexOf(String(action || '')) >= 0;
 }
 
