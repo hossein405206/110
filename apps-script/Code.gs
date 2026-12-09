@@ -74,6 +74,7 @@ var HEADERS = {
 /* -------------------------------------------------------------------------- */
 
 var APP_VERSION = '4.52.0-mosque-portal-tickets';
+var CURRENT_API_ACTION_ = '';
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -595,6 +596,7 @@ function isPostOnlyAuthenticatedReadAction_(action) {
 
 function handleGet(p, allowPostOnlyAuthenticatedRead) {
   var action = String(p.action || 'ping');
+  CURRENT_API_ACTION_ = action;
   if (!allowPostOnlyAuthenticatedRead && isPostOnlyAuthenticatedReadAction_(action)) {
     throw new Error('برای امنیت نشست، این عملیات فقط از طریق POST مجاز است');
   }
@@ -873,6 +875,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
 
 function handlePost(p) {
   var action = String(p.action || '');
+  CURRENT_API_ACTION_ = action;
   if (isPostOnlyAuthenticatedReadAction_(action)) return handleGet(p, true);
   if (action === 'submitMosqueProposal') return submitMosqueProposal_(p);
   if (action === 'requestMosqueMembership') return requestMosqueMembership_(p);
@@ -1607,6 +1610,17 @@ function issueToken(role, subject, isMaster, permissions) {
   return body + '.' + sig;
 }
 
+
+function requireApprovedMosqueRingForAction_(payload){
+ var protectedActions=['getGameWallet','getMyGameRole','buyGameCosmetic','equipGameCosmetic','startGameRun','submitGameScore','listWeeklySessions','registerWeeklySession','uploadWeeklySessionReceipt','getWeeklySessionReceipt','registerCamp','uploadCampReceipt'];
+ if(protectedActions.indexOf(String(CURRENT_API_ACTION_||''))<0)return;
+ var member=findMemberByPhone(String(payload.s||''),true);if(!member)throw new Error('حساب عضو پیدا نشد');
+ var selected=getSheetObjects('انتخاب مسجد').filter(function(r){return String(r.memberId)===String(member.id);})[0];
+ if(!selected)throw new Error('برای استفاده از امکانات، ابتدا مسجد خود را از روی نقشه انتخاب کن.');
+ var approved=getSheetObjects('ثبت‌نام حلقه').some(function(r){return String(r.memberId)===String(member.id)&&String(r.mosqueId)===String(selected.mosqueId)&&String(r.status)==='تایید شد';});
+ if(!approved)throw new Error('امکانات پنل پس از تأیید عضویت شما در یکی از حلقه‌های مسجد فعال می‌شوند.');
+}
+
 function requireToken(token, roles) {
   if (!token) throw new Error('نشست معتبر نیست');
   var parts = String(token).split('.');
@@ -1637,6 +1651,7 @@ function requireToken(token, roles) {
     if (!currentMember || !truthy(currentMember.active)) {
       throw new Error('حساب این شماره همراه غیرفعال است؛ با مربی حلقه تماس بگیر');
     }
+    requireApprovedMosqueRingForAction_(payload);
   }
 
   // لغو فوری دسترسی مسئولان و مربیان غیرفعال‌شده یا تغییرکرده.
