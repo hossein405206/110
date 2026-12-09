@@ -399,7 +399,7 @@
       if(!item)return;
       var page=document.querySelector('main.page'),card=$('ringRegistrationState');
       var required=['nationalCode','birthDate','fatherName','fatherPhone','address','school','grade','emergencyPhone'];
-      var missing=required.some(function(key){return !String(item[key]||'').trim();});
+      var missing=!item.statusOnly&&required.some(function(key){return !String(item[key]||'').trim();});
       var state=String(item.status||'در انتظار تایید');
       var approved=state==='تایید شد';
       var incomplete=!approved&&(state==='رد شد'||state==='اطلاعات ناقص'||missing);
@@ -432,7 +432,7 @@
           if(!portal.selected){location.replace('mosques.html');return;}
           if(portal.applicationStatus==='در انتظار تایید'||portal.approved){
             alreadyRegistered=true;$('ringRegisterForm').hidden=true;
-            renderRegistrationState({status:portal.approved?'تایید شد':'در انتظار تایید'});
+            renderRegistrationState({status:portal.approved?'تایید شد':'در انتظار تایید',statusOnly:true});
           }
         }).catch(function(err){show(err.message||'دریافت وضعیت مسجد ناموفق بود.','error');});
       }else{
@@ -464,6 +464,7 @@
       try{
         var res=await window.KanoonApp.api.post(data);
         alreadyRegistered=true;
+        if(selectedRingId)form.hidden=true;
         renderRegistrationState(res.item||Object.assign({},data,{status:'در انتظار تایید'}));
         window.scrollTo({top:0,behavior:'smooth'});
       }catch(err){
