@@ -154,3 +154,24 @@
  .coach-page .coach-stat:hover{transform:translateY(-2px)!important}
 }
 @media(prefers-reduced-motion:reduce){.coach-page *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* v6.41.0 — attendance chart contrast in dark mode */
+:root[data-theme="dark"] .coach-page .attendance-trend-chart svg text{
+  fill:#d2dde3!important;
+}
+:root[data-theme="dark"] .coach-page .attendance-trend-chart svg line{
+  stroke:#40545f!important;
+}
+:root[data-theme="dark"] .coach-page .attendance-trend-legend{
+  color:#c2d0d7!important;
+}
+:root[data-theme="dark"] .coach-page .attendance-trend-note{
+  color:#a8bac4!important;
+}
+:root[data-theme="dark"] .coach-page .attendance-trend-summary span{
+  color:#b8cbd3!important;
+}
+:root[data-theme="dark"] .coach-page .attendance-trend-summary strong{
+  color:#e4edf1!important;
+}
