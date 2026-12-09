@@ -175,3 +175,24 @@
 :root[data-theme="dark"] .coach-page .attendance-trend-summary strong{
   color:#e4edf1!important;
 }
+
+
+/* Dark-mode readability: inline SVG presentation attributes need explicit overrides. */
+:root[data-theme="dark"] #attendanceTrendChart svg text{fill:#d7e3ef!important}
+:root[data-theme="dark"] #attendanceTrendChart svg line{stroke:#496176!important}
+:root[data-theme="dark"] #attendanceTrendChart svg .chart-grid{stroke:#496176!important}
+.feedback-thread{display:grid;gap:8px;margin:12px 0;padding:10px;border:1px solid var(--coach-line,#dce6e3);border-radius:12px}
+.feedback-reply{padding:9px 11px;border-radius:10px;background:rgba(80,130,170,.08)}
+.feedback-reply small{display:block;color:var(--coach-muted,#71817b);font-size:.72rem}
+.feedback-reply p{margin:5px 0 0;white-space:pre-wrap;line-height:1.9}
+.feedback-item__actions textarea{width:100%;margin-top:9px}
+:root[data-theme="dark"] .feedback-thread{border-color:#3a526a}
+:root[data-theme="dark"] .feedback-reply{background:#1b3045}
+:root[data-theme="dark"] .feedback-reply small{color:#afc2d5}
+
+
+/* Coach dashboard page mode: keep summary/navigation visible and show one work area. */
+#coachDashboard.coach-panel-paged .coach-panel{display:none!important}
+#coachDashboard.coach-panel-paged .coach-panel.coach-page-active:not(.hidden){display:block!important}
+#coachDashboard .coach-quick-nav{position:relative}
+#coachDashboard .coach-quick-link{min-width:0}

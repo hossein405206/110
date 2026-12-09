@@ -399,7 +399,7 @@
       if(!item)return;
       var page=document.querySelector('main.page'),card=$('ringRegistrationState');
       var required=['nationalCode','birthDate','fatherName','fatherPhone','address','school','grade','emergencyPhone'];
-      var missing=required.some(function(key){return !String(item[key]||'').trim();});
+      var missing=!item.statusOnly&&required.some(function(key){return !String(item[key]||'').trim();});
       var state=String(item.status||'در انتظار تایید');
       var approved=state==='تایید شد';
       var incomplete=!approved&&(state==='رد شد'||state==='اطلاعات ناقص'||missing);
@@ -426,18 +426,28 @@
       $('ringRegisterName').textContent=[member.firstName,member.lastName].filter(Boolean).join(' ')||'عضو حلقه';
       $('ringRegisterPhone').textContent=member.phone||'';
       set('firstName',member.firstName||'');set('lastName',member.lastName||'');
-      window.KanoonApp.api.post({action:'getRingRegistration',token:member.token}).then(function(res){
-        if(res.registered&&res.item){
-          alreadyRegistered=true;
-          renderRegistrationState(res.item);
-        } else if(new URLSearchParams(location.search).get('required')) show('برای ورود به بازی، ابتدا فرم ثبت‌نام در حلقه را کامل کن.','info');
-      }).catch(function(err){show(err.message||'دریافت وضعیت عضویت ناموفق بود.','error');});
+      var ringId=new URLSearchParams(location.search).get('ringId')||'';
+      if(ringId){
+        window.KanoonApp.api.post({action:'getMosquePortal',token:member.token}).then(function(portal){
+          if(!portal.selected){location.replace('mosques.html');return;}
+          if(portal.applicationStatus==='در انتظار تایید'||portal.approved){
+            alreadyRegistered=true;$('ringRegisterForm').hidden=true;
+            renderRegistrationState({status:portal.approved?'تایید شد':'در انتظار تایید',statusOnly:true});
+          }
+        }).catch(function(err){show(err.message||'دریافت وضعیت مسجد ناموفق بود.','error');});
+      }else{
+        window.KanoonApp.api.post({action:'getRingRegistration',token:member.token}).then(function(res){
+          if(res.registered&&res.item){alreadyRegistered=true;renderRegistrationState(res.item);}
+          else if(new URLSearchParams(location.search).get('required'))show('برای ورود به بازی، ابتدا فرم ثبت‌نام در حلقه را کامل کن.','info');
+        }).catch(function(err){show(err.message||'دریافت وضعیت عضویت ناموفق بود.','error');});
+      }
     }
     form.addEventListener('submit',async function(e){
       e.preventDefault();
       clearAllFieldErrors();
       if(!member||!member.token){show('نشست ورود پیدا نشد؛ دوباره وارد شو.','error');return;}
-      var data={action:'saveRingRegistration',token:member.token,
+      var selectedRingId=new URLSearchParams(location.search).get('ringId')||'';
+      var data={action:selectedRingId?'submitRingApplication':'saveRingRegistration',token:member.token,ringId:selectedRingId,
         nationalCode:digits($('nationalCode').value),birthDate:validJalaliDate($('birthDate').value),
         fatherName:$('fatherName').value.trim(),fatherPhone:digits($('fatherPhone').value),
         address:$('address').value.trim(),school:$('school').value.trim(),grade:$('grade').value,
@@ -454,6 +464,7 @@
       try{
         var res=await window.KanoonApp.api.post(data);
         alreadyRegistered=true;
+        if(selectedRingId)form.hidden=true;
         renderRegistrationState(res.item||Object.assign({},data,{status:'در انتظار تایید'}));
         window.scrollTo({top:0,behavior:'smooth'});
       }catch(err){

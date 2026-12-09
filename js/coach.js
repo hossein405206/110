@@ -570,19 +570,16 @@ function loadFeedback(){
  var box=$('#feedbackAdmin');if(!box)return;
  api().post({action:'listFeedback',token:state.token}).then(function(r){
   var items=r.items||[];
-  if(!items.length){box.innerHTML='<div class="empty"><p>هنوز انتقاد یا پیشنهادی ثبت نشده است.</p></div>';return}
+  if(!items.length){box.innerHTML='<div class="empty"><p>هنوز تیکتی ثبت نشده است.</p></div>';return}
   box.innerHTML=items.map(function(x){
-   var status=String(x.status||'جدید');
-   var statusOptions=['جدید','در حال بررسی','بررسی شد'].map(function(v){return '<option value="'+esc(v)+'" '+(status===v?'selected':'')+'>'+esc(v)+'</option>'}).join('');
-   return '<article class="feedback-item"><div class="feedback-item__top"><div><strong>'+esc(x.category||'سایر')+'</strong><small>'+esc(x.name||'بدون نام')+(x.phone?' · '+esc(x.phone):'')+'</small></div><time>'+esc(x.createdAt?(window.KanoonApp&&window.KanoonApp.date?window.KanoonApp.date.format(x.createdAt):x.createdAt):'')+(String(x.createdAt||'').length>15?' '+esc(String(x.createdAt).slice(11,16)):'')+'</time></div><p>'+esc(x.message||'')+'</p><div class="feedback-item__actions"><label>وضعیت <select class="form-control" data-feedback-status data-id="'+esc(x.id)+'">'+statusOptions+'</select></label></div></article>';
+   var status=String(x.status||'جدید'),statusOptions=['جدید','در حال بررسی','بررسی شد'].map(function(v){return '<option value="'+esc(v)+'" '+(status===v?'selected':'')+'>'+esc(v)+'</option>'}).join('');
+   var replies=Array.isArray(x.replies)?x.replies:[];
+   var thread=replies.map(function(q){return '<div class="feedback-reply"><small>'+((q.by==='support')?'پشتیبانی':'عضو')+' · '+esc(q.at||'')+'</small><p>'+esc(q.message||'')+'</p></div>'}).join('');
+   return '<article class="feedback-item"><div class="feedback-item__top"><div><strong>'+esc(x.ticketId||x.id)+' · '+esc(x.category||'سایر')+'</strong><small>'+esc(x.name||'بدون نام')+(x.phone?' · '+esc(x.phone):'')+'</small></div><time>'+esc(x.createdAt||'')+'</time></div><p>'+esc(x.message||'')+'</p><div class="feedback-thread">'+(thread||'<p class="muted">هنوز پاسخی ثبت نشده است.</p>')+'</div><div class="feedback-item__actions"><label>وضعیت <select class="form-control" data-feedback-status data-id="'+esc(x.id)+'">'+statusOptions+'</select></label><textarea class="form-control" rows="2" data-ticket-message="'+esc(x.id)+'" placeholder="پاسخ به این تیکت…"></textarea><button type="button" class="btn-submit" data-ticket-reply="'+esc(x.id)+'">ارسال پاسخ</button></div></article>';
   }).join('');
-  box.querySelectorAll('[data-feedback-status]').forEach(function(sel){
-   sel.addEventListener('change',function(){
-    var current=sel.value;sel.disabled=true;
-    api().post({action:'setFeedbackStatus',token:state.token,id:sel.getAttribute('data-id'),status:current}).then(function(){toast('وضعیت پیام به‌روز شد ✓');loadFeedback()}).catch(function(e){toast(e.message,1);sel.disabled=false});
-   });
-  });
- }).catch(function(e){box.innerHTML='<div class="empty"><p>'+esc(e.message||'دریافت پیام‌ها ناموفق بود')+'</p></div>';});
+  box.querySelectorAll('[data-feedback-status]').forEach(function(sel){sel.addEventListener('change',function(){var current=sel.value;sel.disabled=true;api().post({action:'setFeedbackStatus',token:state.token,id:sel.getAttribute('data-id'),status:current}).then(function(){toast('وضعیت تیکت به‌روز شد ✓');loadFeedback()}).catch(function(e){toast(e.message,1);sel.disabled=false})})});
+  box.querySelectorAll('[data-ticket-reply]').forEach(function(btn){btn.onclick=function(){var id=btn.getAttribute('data-ticket-reply'),field=box.querySelector('[data-ticket-message="'+id+'"]'),message=field&&field.value.trim();if(!message){toast('متن پاسخ را وارد کن',1);return}btn.disabled=true;api().post({action:'replyFeedbackTicket',token:state.token,id:id,message:message}).then(function(){toast('پاسخ تیکت ثبت شد ✓');loadFeedback()}).catch(function(e){toast(e.message||'ارسال پاسخ ناموفق بود',1);btn.disabled=false})}});
+ }).catch(function(e){box.innerHTML='<div class="empty"><p>'+esc(e.message||'دریافت تیکت‌ها ناموفق بود')+'</p></div>'});
 }
 function setupOwnCredentials(){
  var phoneInput=$('#ownCoachNewPhone'), codeInput=$('#ownCoachNewCode'), btn=$('#saveOwnCoachCredentials');
@@ -705,5 +702,11 @@ function setup(){
   });
  }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+function initCoachPanelPages(){
+ var root=$('#coachDashboard');if(!root)return;var panels=Array.prototype.slice.call(root.querySelectorAll('.coach-panel'));
+ root.classList.add('coach-panel-paged');
+ function activate(){var id=decodeURIComponent(String(location.hash||'').replace(/^#/,''));var target=panels.filter(function(p){return p.id===id&&!p.classList.contains('hidden');})[0];if(!target)target=panels.filter(function(p){return p.id==='coachAccountPanel';})[0];panels.forEach(function(p){p.classList.toggle('coach-page-active',p===target)});}
+ window.addEventListener('hashchange',activate);if(!location.hash)location.hash='coachAccountPanel';activate();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCoachPanelPages);else initCoachPanelPages();
 })();

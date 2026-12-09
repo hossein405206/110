@@ -10,8 +10,8 @@ dependencyLocking {
 }
 val websiteRoot = rootProject.projectDir.parentFile
 val releaseStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-val releaseVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 18
-val releaseVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.1.8"
+val releaseVersionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 19
+val releaseVersionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.1.9"
 val syncWebsiteAssets by tasks.registering(Copy::class) {
     from(websiteRoot) {
         include("*.html")
