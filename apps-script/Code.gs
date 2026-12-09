@@ -897,29 +897,26 @@ function handlePost(p) {
     return {ok:true, items:listPendingMembers_()};
   }
   if (action === 'listRingRegistrations') {
-    var ringListAuth = requireToken(p.token, ['coach']);
-    requireCoachPermission(p.token, 'registrations');
-    var ringRows = ensureRingRegistrationMemberIdentity_().sort(byNewest);
-    return {ok:true, items:ringRows.map(function(r){return {
-      id:String(r.id||''), memberId:String(r.memberId||''), firstName:String(r.firstName||''), lastName:String(r.lastName||''), phone:String(r.phone||''),
-      nationalCode:String(r.nationalCode||''), birthDate:ringRegistrationDate(r.birthDate),
-      fatherName:String(r.fatherName||''), fatherPhone:String(r.fatherPhone||''),
-      address:String(r.address||''), school:String(r.school||''), grade:String(r.grade||''),
-      guardianName:String(r.guardianName||''), emergencyPhone:String(r.emergencyPhone||''),
-      status:String(r.status||'در انتظار تایید'), createdAt:String(r.createdAt||'')
+    var ringMosqueId=String(p.mosqueId||'').trim();
+    if(!ringMosqueId)throw new Error('مسجد مشخص نیست');
+    requireMosqueManager_(p.token,ringMosqueId);
+    var ringRows=ensureRingRegistrationMemberIdentity_().filter(function(r){return String(r.mosqueId||'')===ringMosqueId;}).sort(byNewest);
+    return {ok:true,items:ringRows.map(function(r){return {
+      id:String(r.id||''),memberId:String(r.memberId||''),firstName:String(r.firstName||''),lastName:String(r.lastName||''),phone:String(r.phone||''),
+      nationalCode:String(r.nationalCode||''),birthDate:ringRegistrationDate(r.birthDate),fatherName:String(r.fatherName||''),fatherPhone:String(r.fatherPhone||''),
+      address:String(r.address||''),school:String(r.school||''),grade:String(r.grade||''),guardianName:String(r.guardianName||''),emergencyPhone:String(r.emergencyPhone||''),
+      status:String(r.status||'در انتظار تایید'),createdAt:String(r.createdAt||''),mosqueId:String(r.mosqueId||''),ringId:String(r.ringId||''),ringName:String(r.ringName||'')
     };})};
   }
   if (action === 'setRingRegistrationStatus') {
-    var ringAuth = requireToken(p.token, ['coach']);
-    requireCoachPermission(p.token, 'registrations');
-    var ringId = String(p.id||'').trim(), ringStatus = String(p.status||'').trim();
-    if (!ringId || ['تایید شد','رد شد'].indexOf(ringStatus)<0) throw new Error('وضعیت درخواست نامعتبر است');
-    var ringSheet = getSheet('ثبت‌نام حلقه'), ringPos = findRow(ringSheet,'id',ringId);
-    if (!ringPos) throw new Error('درخواست عضویت پیدا نشد');
-    var ringWidth = HEADERS['ثبت‌نام حلقه'].length;
-    var ringValues = ringSheet.getRange(ringPos,1,1,ringWidth).getValues()[0];
-    ringValues[HEADERS['ثبت‌نام حلقه'].indexOf('status')] = ringStatus;
-    ringValues[HEADERS['ثبت‌نام حلقه'].indexOf('updatedAt')] = nowIso();
+    var ringId=String(p.id||'').trim(),ringStatus=String(p.status||'').trim(),ringSheet=getSheet('ثبت‌نام حلقه');
+    if(!ringId||['تایید شد','رد شد'].indexOf(ringStatus)<0)throw new Error('وضعیت درخواست معتبر نیست');
+    var ringPos=findRow(ringSheet,'id',ringId);if(!ringPos)throw new Error('درخواست عضویت پیدا نشد');
+    var ringWidth=HEADERS['ثبت‌نام حلقه'].length,ringValues=ringSheet.getRange(ringPos,1,1,ringWidth).getValues()[0],ringHeaders=HEADERS['ثبت‌نام حلقه'];
+    var mosqueId=String(ringValues[ringHeaders.indexOf('mosqueId')]||'');
+    if(!mosqueId)throw new Error('این درخواست قدیمی است و مسجد مشخصی ندارد؛ برای بررسی دستی به مدیر سامانه ارجاع بده.');
+    requireMosqueManager_(p.token,mosqueId);
+    ringValues[ringHeaders.indexOf('status')]=ringStatus;ringValues[ringHeaders.indexOf('updatedAt')]=nowIso();
     ringSheet.getRange(ringPos,1,1,ringWidth).setValues([ringValues]);
     return {ok:true,status:ringStatus};
   }
@@ -2757,8 +2754,9 @@ function submitFeedback(p) {
   if (['پیشنهاد','انتقاد','شکایت','سایر'].indexOf(category) < 0) category = 'سایر';
   if (message.length > 2000) throw new Error('متن پیام بیش از حد طولانی است');
 
-  var id = uid('FDB');
-  getSheet('بازخوردها').appendRow([id, name, phone, category, message, 'جدید', nowIso()]);
+  var id = uid('FDB'), created=nowIso(), member=null;
+  if(p.token){try{var auth=requireToken(p.token,['member']);member=findMemberByPhone(auth.subject,true);}catch(ignore){member=null;}}
+  getSheet('بازخوردها').appendRow([id,name,phone,category,message,'جدید',created,member?String(member.id):'',id,'[]',created]);
   return { ok: true, id: id, message: 'پیام با موفقیت ثبت شد' };
 }
 
@@ -2771,7 +2769,10 @@ function listFeedbackRecords() {
       category: String(r.category || 'سایر'),
       message: String(r.message || ''),
       status: String(r.status || 'جدید'),
-      createdAt: String(r.createdAt || '')
+      createdAt: String(r.createdAt || ''),
+      ticketId:String(r.ticketId||r.id||''),
+      replies:parseTicketReplies_(r.replies),
+      updatedAt:String(r.updatedAt||r.createdAt||'')
     };
   });
 }
