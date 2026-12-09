@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.1.8"
+        description: "نسخه، مانند 1.1.9"
         required: true
         default: "1.1.9"
         type: string
@@ -127,7 +127,7 @@ jobs:
       - name: Upload verified signed APK to Actions
         uses: actions/upload-artifact@v4
         with:
-          name: halqeyar-release-signed-v${{ inputs.version_name || '1.1.8' }}
+          name: halqeyar-release-signed-v${{ inputs.version_name || '1.1.9' }}
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             SHA256SUMS.txt
@@ -138,8 +138,8 @@ jobs:
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name || '1.1.8' }}
-          name: حلقه‌یار v${{ inputs.version_name || '1.1.8' }}
+          tag_name: v${{ inputs.version_name || '1.1.9' }}
+          name: حلقه‌یار v${{ inputs.version_name || '1.1.9' }}
           generate_release_notes: true
           files: |
             android/app/build/outputs/apk/release/app-release.apk
