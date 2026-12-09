@@ -3399,7 +3399,7 @@ function dashboardData(auth) {
     },
     events:(!auth || auth.isMaster || auth.permissions.events) ? listEventsPublic() : [],
     recentMembers:(!auth || auth.isMaster || auth.permissions.registrations) ? getRecentSiteMembers_() : [],
-    ringRegistrations:(!auth || auth.isMaster || auth.permissions.registrations) ? getPendingRingRegistrations_() : [],
+    ringRegistrations:[], // درخواست‌های مسجد فقط در فضای اختصاصی مسئول همان مسجد نمایش داده می‌شوند.
     registrations:(!auth || auth.isMaster || auth.permissions.registrations) ? adminRegistrations : [],
     attendance:(!auth || auth.isMaster || auth.permissions.reports) ? attendance : [],
     warnings:(!auth || auth.isMaster || auth.permissions.reports) ? warnings : [],
@@ -4068,6 +4068,10 @@ function selectMosquePortal_(p){
   var old=rows.filter(function(r){return String(r.memberId)===mid;})[0],now=Date.now();
   if(old&&String(old.mosqueId)!==id&&old.lockedUntil&&new Date(String(old.lockedUntil)).getTime()>now)
    throw new Error('برای تغییر مسجد باید تا پایان مهلت ۲۴ ساعته صبر کنی.');
+  var legacyApproved=getSheetObjects('ثبت‌نام حلقه').some(function(r){return String(r.memberId)===mid&&String(r.status)==='تایید شد'&&!String(r.mosqueId||'');});
+  if(legacyApproved)throw new Error('یک عضویت تأییدشدهٔ قدیمی در حساب شما وجود دارد که هنوز به مسجدی متصل نشده است؛ مدیر سامانه باید آن را بررسی کند.');
+  var oldConfirmed=getSheetObjects('عضویت‌های مسجد').filter(function(r){return String(r.memberId)===mid&&String(r.status)==='تأیید شد'&&String(r.mosqueId)!==id;})[0];
+  if(oldConfirmed)throw new Error('عضویت تأییدشدهٔ شما به مسجد دیگری متصل است؛ برای انتقال با مدیر سامانه تماس بگیر.');
   var confirmed=getSheetObjects('ثبت‌نام حلقه').filter(function(r){return String(r.memberId)===mid&&String(r.status)==='تایید شد'&&String(r.mosqueId||'')&&String(r.mosqueId)!==id;})[0];
   if(confirmed)throw new Error('عضویت تأییدشدهٔ شما به مسجد دیگری متصل است؛ برای انتقال با مدیر سامانه تماس بگیر.');
   var stamp=nowIso(),row={memberId:mid,mosqueId:id,selectedAt:old&&String(old.mosqueId)===id?String(old.selectedAt||stamp):stamp,lockedUntil:old&&String(old.mosqueId)===id?String(old.lockedUntil||''):new Date(now+24*60*60*1000).toISOString(),updatedAt:stamp};
