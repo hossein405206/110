@@ -702,5 +702,11 @@ function setup(){
   });
  }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+function initCoachPanelPages(){
+ var root=$('#coachDashboard');if(!root)return;var panels=Array.prototype.slice.call(root.querySelectorAll('.coach-panel'));
+ root.classList.add('coach-panel-paged');
+ function activate(){var id=decodeURIComponent(String(location.hash||'').replace(/^#/,''));var target=panels.filter(function(p){return p.id===id&&!p.classList.contains('hidden');})[0];if(!target)target=panels.filter(function(p){return p.id==='coachAccountPanel';})[0];panels.forEach(function(p){p.classList.toggle('coach-page-active',p===target)});}
+ window.addEventListener('hashchange',activate);if(!location.hash)location.hash='coachAccountPanel';activate();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCoachPanelPages);else initCoachPanelPages();
 })();
