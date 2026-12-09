@@ -4072,6 +4072,7 @@ function selectMosquePortal_(p){
   if(legacyApproved)throw new Error('یک عضویت تأییدشدهٔ قدیمی در حساب شما وجود دارد که هنوز به مسجدی متصل نشده است؛ مدیر سامانه باید آن را بررسی کند.');
   var oldConfirmed=getSheetObjects('عضویت‌های مسجد').filter(function(r){return String(r.memberId)===mid&&String(r.status)==='تأیید شد'&&String(r.mosqueId)!==id;})[0];
   if(oldConfirmed)throw new Error('عضویت تأییدشدهٔ شما به مسجد دیگری متصل است؛ برای انتقال با مدیر سامانه تماس بگیر.');
+  if(old&&String(old.mosqueId)!==id){var pendingOld=getSheetObjects('ثبت‌نام حلقه').some(function(r){return String(r.memberId)===mid&&String(r.mosqueId)===String(old.mosqueId)&&String(r.status)==='در انتظار تایید';});if(pendingOld)throw new Error('درخواست عضویت شما در مسجد فعلی هنوز بررسی نشده است؛ ابتدا نتیجهٔ همان درخواست مشخص شود.');}
   var confirmed=getSheetObjects('ثبت‌نام حلقه').filter(function(r){return String(r.memberId)===mid&&String(r.status)==='تایید شد'&&String(r.mosqueId||'')&&String(r.mosqueId)!==id;})[0];
   if(confirmed)throw new Error('عضویت تأییدشدهٔ شما به مسجد دیگری متصل است؛ برای انتقال با مدیر سامانه تماس بگیر.');
   var stamp=nowIso(),row={memberId:mid,mosqueId:id,selectedAt:old&&String(old.mosqueId)===id?String(old.selectedAt||stamp):stamp,lockedUntil:old&&String(old.mosqueId)===id?String(old.lockedUntil||''):new Date(now+24*60*60*1000).toISOString(),updatedAt:stamp};
