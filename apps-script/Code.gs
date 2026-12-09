@@ -608,6 +608,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'listMosqueManagers') return listMosqueManagers_(p);
   if (action === 'getMosquePortal') return getMosquePortal_(p);
   if (action === 'listMosqueRings') return listMosqueRings_(p);
+  if (action === 'listMyManagedMosques') return listMyManagedMosques_(p);
   if (action === 'listMosqueMembers') return listMosqueMembers_(p);
   if (action === 'getMosquePublic') return getMosquePublic_(p.id);
 
@@ -881,6 +882,7 @@ function handlePost(p) {
   if (action === 'saveMosqueManager') return saveMosqueManager_(p);
   if (action === 'selectMosquePortal') return selectMosquePortal_(p);
   if (action === 'saveMosqueRing') return saveMosqueRing_(p);
+  if (action === 'setMosqueRingStatus') return setMosqueRingStatus_(p);
   if (action === 'setMosqueRingStatus') return setMosqueRingStatus_(p);
   if (action === 'submitRingApplication') return submitRingApplication_(p);
   if (action === 'replyFeedbackTicket') return replyFeedbackTicket_(p);
@@ -4123,6 +4125,14 @@ function replyFeedbackTicket_(p){
   if(ix('status')>=0)v[ix('status')]='در حال بررسی';
  }
  v[ix('replies')]=JSON.stringify(replies);v[ix('updatedAt')]=nowIso();sh.getRange(pos,1,1,h.length).setValues([v]);return {ok:true,replies:replies};
+}
+
+
+function listMyManagedMosques_(p){
+ var auth=requireToken(p.token,['coach']),rows=getSheetObjects('مساجد');
+ if(auth.isMaster)return {ok:true,items:rows.filter(function(m){return String(m.status)==='فعال';}).map(mosquePublicShape_)};
+ var ids={};getSheetObjects('مسئولان مسجد').forEach(function(r){if(normalizeCoachCode_(r.coachCode)===normalizeCoachCode_(auth.subject)&&truthy(r.active))ids[String(r.mosqueId)]=true;});
+ return {ok:true,items:rows.filter(function(m){return ids[String(m.id)]&&String(m.status)==='فعال';}).map(mosquePublicShape_)};
 }
 
 function saveMosqueManager_(p){
