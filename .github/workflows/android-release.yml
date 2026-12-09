@@ -10,12 +10,12 @@ on:
       version_name:
         description: "نسخه، مانند 1.1.8"
         required: true
-        default: "1.1.8"
+        default: "1.1.9"
         type: string
       version_code:
         description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
-        default: 18
+        default: 19
         type: number
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.8' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 18 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.9' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 19 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
