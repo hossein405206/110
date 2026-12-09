@@ -189,3 +189,10 @@
 :root[data-theme="dark"] .feedback-thread{border-color:#3a526a}
 :root[data-theme="dark"] .feedback-reply{background:#1b3045}
 :root[data-theme="dark"] .feedback-reply small{color:#afc2d5}
+
+
+/* Coach dashboard page mode: keep summary/navigation visible and show one work area. */
+#coachDashboard.coach-panel-paged .coach-panel{display:none!important}
+#coachDashboard.coach-panel-paged .coach-panel.coach-page-active:not(.hidden){display:block!important}
+#coachDashboard .coach-quick-nav{position:relative}
+#coachDashboard .coach-quick-link{min-width:0}
