@@ -922,7 +922,7 @@ function handlePost(p) {
     ringSheet.getRange(ringPos,1,1,ringWidth).setValues([ringValues]);
     return {ok:true,status:ringStatus};
   }
-  if (action === 'saveRingRegistration') return saveRingRegistration(p);
+  if (action === 'saveRingRegistration') return submitRingApplication_(p);
   if (action === 'registerMember') { throw new Error('برای ثبت‌نام و ورود از فرم شماره همراه و گذرواژه استفاده کن'); }
   if (action === 'loginCoach') { return withLoginThrottle_('coach', p.phone, function(){ return loginCoach(p); }); }
   if (action === 'addCoach') { return addCoach(p); }
@@ -4010,6 +4010,7 @@ function setMosqueProposalStatus_(p){
  var sh=getSheet('درخواست ثبت مسجد'),pos=findRow(sh,'id',id);if(!pos)throw new Error('درخواست ثبت مسجد پیدا نشد');var row=sh.getRange(pos,1,1,HEADERS['درخواست ثبت مسجد'].length).getValues()[0],h=HEADERS['درخواست ثبت مسجد'];row[h.indexOf('status')]=status;row[h.indexOf('updatedAt')]=nowIso();row[h.indexOf('reviewedAt')]=nowIso();row[h.indexOf('reviewedBy')]=auth.subject||'master';sh.getRange(pos,1,1,h.length).setValues([row]);return {ok:true,status:status};
 }
 function requestMosqueMembership_(p){
+ throw new Error('عضویت مسجد دیگر با درخواست جداگانه انجام نمی‌شود؛ مسجد را انتخاب کن و از پنل آن در یک حلقه ثبت‌نام کن.');
  var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);if(!member||!truthy(member.active))throw new Error('حساب عضو فعال نیست');var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد را انتخاب کن');
  var mosque=getSheetObjects('مساجد').filter(function(x){return String(x.id)===mosqueId&&String(x.status)==='فعال';})[0];if(!mosque)throw new Error('این مسجد در حال حاضر برای عضویت فعال نیست');
  var lock=LockService.getScriptLock();lock.waitLock(20000);try{var sh=getSheet('عضویت‌های مسجد'),rows=getSheetObjects('عضویت‌های مسجد'),existing=rows.filter(function(x){return String(x.mosqueId)===mosqueId&&String(x.memberId)===String(member.id);})[0];
