@@ -1161,42 +1161,34 @@
 
   function FeedbackForm(form) {
     if (!form) return;
-
+    var member=Session.getMember();
+    var ticketBox=DOM.qs('#feedbackTickets');
+    function escTicket(v){return String(v||'').replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]})}
+    async function loadTickets(){
+      if(!ticketBox||!member||!member.token)return;
+      try{
+        var result=await Api.post({action:'getMyFeedbackTickets',token:member.token}),items=result.items||[];
+        ticketBox.innerHTML='<h3>پیگیری پیام‌های من</h3>'+(items.length?items.map(function(t){
+          var replies=(t.replies||[]).map(function(q){return '<div class="feedback-reply"><small>'+((q.by==='support')?'پاسخ پشتیبانی':'پیام شما')+' · '+escTicket(q.at)+'</small><p>'+escTicket(q.message)+'</p></div>'}).join('');
+          return '<article class="feedback-ticket"><strong>'+escTicket(t.ticketId||t.id)+' · '+escTicket(t.category)+'</strong><span>'+escTicket(t.status)+'</span><p>'+escTicket(t.message)+'</p><div class="feedback-thread">'+(replies||'<small>هنوز پاسخی دریافت نشده است.</small>')+'</div><textarea class="form-control" rows="2" data-ticket-reply-text="'+escTicket(t.id)+'" placeholder="پیام تکمیلی…"></textarea><button type="button" class="btn-submit" data-ticket-reply-send="'+escTicket(t.id)+'">ارسال پیام</button></article>';
+        }).join(''):'<p>هنوز پیامی ثبت نکرده‌ای.</p>');
+        ticketBox.querySelectorAll('[data-ticket-reply-send]').forEach(function(btn){btn.onclick=async function(){var id=btn.getAttribute('data-ticket-reply-send'),field=ticketBox.querySelector('[data-ticket-reply-text="'+id+'"]'),message=field&&field.value.trim();if(!message){Toast.error('متن پیام را وارد کن');return}btn.disabled=true;try{await Api.post({action:'replyFeedbackTicket',token:member.token,id:id,message:message});Toast.success('پیام به تیکت اضافه شد');loadTickets()}catch(err){Toast.error(err.message||'ارسال پیام ناموفق بود');btn.disabled=false}}});
+      }catch(err){ticketBox.innerHTML='<h3>پیگیری پیام‌های من</h3><p>'+escTicket(err.message||'دریافت تیکت‌ها ناموفق بود')+'</p>'}
+    }
     DOM.on(form, 'submit', async function (e) {
       e.preventDefault();
-
-      var data = {
-        name:     (DOM.qs('#fbName')     || {}).value || '',
-        phone:    (DOM.qs('#fbPhone')    || {}).value || '',
-        category: (DOM.qs('#fbCategory') || {}).value || 'پیشنهاد',
-        message:  (DOM.qs('#fbMessage')  || {}).value || ''
-      };
-
-      var keys = Object.keys(data);
-      for (var i = 0; i < keys.length; i++) data[keys[i]] = String(data[keys[i]]).trim();
-
-      if (!data.message) { Toast.error('متن پیام خالی است'); return; }
-      if (data.phone && !Validate.iranMobile(data.phone)) {
-        Toast.error('شماره تماس نامعتبر');
-        return;
-      }
-
-      var btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true;
-      btn.textContent = 'در حال ارسال...';
-
-      try {
-        await Api.post({ action: 'feedback', name: data.name, phone: data.phone, category: data.category, message: data.message });
-        form.reset();
-        Toast.success('پیام ثبت شد. ممنون 🌿');
-      } catch (err) {
-        Logger.error('Feedback:', err);
-        Toast.error(err.message || 'خطا در ارسال');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'ارسال پیام';
-      }
+      var data={name:(DOM.qs('#fbName')||{}).value||'',phone:(DOM.qs('#fbPhone')||{}).value||'',category:(DOM.qs('#fbCategory')||{}).value||'پیشنهاد',message:(DOM.qs('#fbMessage')||{}).value||''};
+      Object.keys(data).forEach(function(k){data[k]=String(data[k]).trim()});
+      if(!data.message){Toast.error('متن پیام خالی است');return}
+      if(data.phone&&!Validate.iranMobile(data.phone)){Toast.error('شماره تماس نامعتبر');return}
+      var btn=form.querySelector('button[type="submit"]');btn.disabled=true;btn.textContent='در حال ارسال…';
+      try{
+        await Api.post({action:'feedback',name:data.name,phone:data.phone,category:data.category,message:data.message,token:member&&member.token||''});
+        form.reset();Toast.success('تیکت ثبت شد؛ پاسخ‌ها را از همین صفحه پیگیری کن 🌿');loadTickets();
+      }catch(err){Logger.error('Feedback:',err);Toast.error(err.message||'خطا در ارسال')}
+      finally{btn.disabled=false;btn.textContent='ارسال پیام'}
     });
+    loadTickets();
   }
 
   /* ══════════════════════════════════════════════════════════════════════
