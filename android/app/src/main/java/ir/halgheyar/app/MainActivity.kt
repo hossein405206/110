@@ -103,6 +103,7 @@ class MainActivity : FragmentActivity() {
         ))
 
         setContentView(container)
+        ensureFcmNotificationChannel()
         WindowInsetsControllerCompat(window, container).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -330,6 +331,13 @@ class MainActivity : FragmentActivity() {
             val granted = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
             pendingGeoCallback?.invoke(pendingGeoOrigin, granted, false)
             pendingGeoCallback = null; pendingGeoOrigin = null
+        }
+    }
+
+    private fun ensureFcmNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(NotificationChannel("halqeh_notifications", "اعلان‌های حلقه‌یار", NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
 
