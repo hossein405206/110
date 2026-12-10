@@ -547,6 +547,15 @@ function sendPushNotification_(p) {
     });
   }
 
+  // Do not send pushes to accounts that have been disabled or are still pending approval.
+  var activeMemberIds = {};
+  getSheetObjects('اعضا').forEach(function(member) {
+    var approval = String(member.approvalStatus || '').toLowerCase();
+    if (String(member.id || '') && truthy(member.active) && approval !== 'pending' && approval !== 'rejected') {
+      activeMemberIds[String(member.id)] = true;
+    }
+  });
+
   // Paginate over physical sheet rows so deactivating invalid tokens never shifts
   // the next page and causes a device to be skipped.
   var allRows = getSheetObjects('دستگاه‌های اعلان');
@@ -554,8 +563,9 @@ function sendPushNotification_(p) {
   offset = Math.min(offset, allRows.length);
   var nextOffset = Math.min(allRows.length, offset + 100);
   var batch = allRows.slice(offset, nextOffset).filter(function(row) {
-    if (!truthy(row.active) || String(row.token || '').length < 50) return false;
-    return !approvedMembers || !!approvedMembers[String(row.memberId || '')];
+    var memberId = String(row.memberId || '');
+    if (!truthy(row.active) || String(row.token || '').length < 50 || !activeMemberIds[memberId]) return false;
+    return !approvedMembers || !!approvedMembers[memberId];
   });
 
   var sent = 0, failed = 0, invalidated = 0;
