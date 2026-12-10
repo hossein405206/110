@@ -68,6 +68,27 @@ try {
   fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
+// Keep the frontend/backend contract from drifting silently.
+const backendPath = path.join(root, 'apps-script', 'Code.gs');
+const mainPath = path.join(root, 'js', 'main.js');
+if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
+  const backend = fs.readFileSync(backendPath, 'utf8');
+  const main = fs.readFileSync(mainPath, 'utf8');
+  const backendVersion = backend.match(/APP_VERSION\\s*=\\s*'([^']+)'/);
+  const clientBackendVersion = main.match(/BACKEND_VERSION:\\s*'([^']+)'/);
+  if (!backendVersion || !clientBackendVersion || backendVersion[1] !== clientBackendVersion[1]) {
+    errors.push('Frontend/backend version mismatch: js/main.js and apps-script/Code.gs');
+  }
+  const requiredActions = [
+    'registerFcmToken', 'unregisterFcmToken', 'sendPushNotification',
+    'listMosqueMembers', 'listRingRegistrations', 'setRingRegistrationStatus',
+    'getMosquePortal', 'listMosqueRings'
+  ];
+  for (const action of requiredActions) {
+    if (!backend.includes("'" + action + "'")) errors.push('Missing backend action: ' + action);
+  }
+}
+
 const attrPattern = /\b(?:src|href)\s*=\s*(["'])(.*?)\1/gi;
 for (const page of htmlFiles) {
   const html = fs.readFileSync(page, 'utf8');
