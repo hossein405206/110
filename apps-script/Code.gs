@@ -4125,12 +4125,14 @@ function getMosquePortal_(p){
  var x=activeMemberForToken_(p.token),mid=String(x.member.id),sel=getSheetObjects('انتخاب مسجد').filter(function(r){return String(r.memberId)===mid;})[0];
  if(!sel)return {ok:true,selected:false,approved:false};
  var mosque=getSheetObjects('مساجد').filter(function(m){return String(m.id)===String(sel.mosqueId);})[0]||{};
+ if(String(mosque.status||'')!=='فعال')throw new Error('مسجد انتخاب‌شده در حال حاضر غیرفعال است؛ برای پیگیری با مدیر سامانه تماس بگیر.');
  var apps=getSheetObjects('ثبت‌نام حلقه').filter(function(r){return String(r.memberId)===mid&&String(r.mosqueId)===String(sel.mosqueId);}).sort(byNewest);
  var app=apps[0]||null;
  return {ok:true,selected:true,mosque:mosquePublicShape_(mosque),lockedUntil:String(sel.lockedUntil||''),approved:!!(app&&String(app.status)==='تایید شد'),applicationStatus:app?String(app.status||''):'',ringId:app?String(app.ringId||''):'',ringName:app?String(app.ringName||''):''};
 }
 function listMosqueRings_(p){
  var id=String(p.mosqueId||'').trim();if(!id)throw new Error('مسجد مشخص نیست');
+ if(!getSheetObjects('مساجد').some(function(m){return String(m.id)===id&&String(m.status)==='فعال';}))throw new Error('مسجد انتخاب‌شده فعال نیست');
  var items=getSheetObjects('حلقه‌های مسجد').filter(function(r){return String(r.mosqueId)===id&&truthy(r.active);}).map(function(r){return {id:String(r.id),mosqueId:id,name:String(r.name),description:String(r.description||'')};});
  return {ok:true,items:items};
 }
