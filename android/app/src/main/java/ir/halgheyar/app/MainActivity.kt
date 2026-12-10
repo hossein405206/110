@@ -52,8 +52,11 @@ import com.google.firebase.messaging.FirebaseMessaging
 class MainActivity : FragmentActivity() {
     companion object {
         @Volatile private var active: MainActivity? = null
-        fun recordPushForOpenApp(context: Context, title: String, body: String) {
-            active?.let { activity -> activity.runOnUiThread { activity.webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:"+JSONObject.quote(title.take(100))+",body:"+JSONObject.quote(body.take(1000))+",date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) } }
+        fun recordPushForOpenApp(context: Context, title: String, body: String): Boolean {
+            val activity = active ?: return false
+            if (!activity.webReady) return false
+            activity.runOnUiThread { activity.appendPushToInbox(title, body) }
+            return true
         }
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
@@ -66,6 +69,7 @@ class MainActivity : FragmentActivity() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var pendingGeoCallback: android.webkit.GeolocationPermissions.Callback? = null
     private var pendingGeoOrigin: String? = null
+    @Volatile private var webReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -413,6 +417,8 @@ class MainActivity : FragmentActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                webReady = true
+                drainPendingPushHistory()
                 consumePushIntent(intent)
             }
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): android.webkit.WebResourceResponse? {
@@ -532,6 +538,20 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (webView.url != null) consumePushIntent(intent)
+    }
+
+    private fun appendPushToInbox(title: String, body: String) {
+        val t = JSONObject.quote(title.take(100)); val b = JSONObject.quote(body.take(1000))
+        webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
+    }
+
+    private fun drainPendingPushHistory() {
+        val prefs = getSharedPreferences("halqeh_push_history", MODE_PRIVATE)
+        val raw = prefs.getString("pending", "[]") ?: "[]"
+        if (raw == "[]" || raw.isBlank()) return
+        prefs.edit().remove("pending").apply()
+        val encoded = JSONObject.quote(raw)
+        webView.evaluateJavascript("(function(){try{var p=JSON.parse($encoded),a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');p.reverse().forEach(function(x){a.unshift(x)});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
     }
 
     private fun consumePushIntent(source: Intent?) {
