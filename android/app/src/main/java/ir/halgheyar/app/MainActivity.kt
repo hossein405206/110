@@ -404,7 +404,7 @@ class MainActivity : ComponentActivity() {
         val body = source.getStringExtra("hy_push_body") ?: return
         source.removeExtra("hy_push_title"); source.removeExtra("hy_push_body")
         val t = JSONObject.quote(title); val b = JSONObject.quote(body)
-        webView.post { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50));}catch(e){}})();", null) }
+        webView.post { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
