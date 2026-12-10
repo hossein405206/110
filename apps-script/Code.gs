@@ -520,14 +520,32 @@ function sendPushNotification_(p) {
   masterNetworkAuth_(p.token);
   var title = String(p.title || '').trim();
   var body = String(p.body || '').trim();
+  var mosqueId = String(p.mosqueId || '').trim();
   if (!title || title.length > 100) throw new Error('عنوان اعلان را وارد کن (حداکثر ۱۰۰ نویسه)');
   if (!body || body.length > 1000) throw new Error('متن اعلان را وارد کن (حداکثر ۱۰۰۰ نویسه)');
+
+  var approvedMembers = null;
+  if (mosqueId) {
+    var targetMosque = getSheetObjects('مساجد').filter(function(m) {
+      return String(m.id) === mosqueId && String(m.status) === 'فعال';
+    })[0];
+    if (!targetMosque) throw new Error('مسجد انتخاب‌شده فعال نیست یا پیدا نشد');
+    approvedMembers = {};
+    getSheetObjects('عضویت‌های مسجد').forEach(function(membership) {
+      if (String(membership.mosqueId) === mosqueId &&
+          String(membership.status) === 'تأیید شد' &&
+          String(membership.memberId || '')) {
+        approvedMembers[String(membership.memberId)] = true;
+      }
+    });
+  }
 
   var config = fcmConfig_();
   var accessToken = fcmAccessToken_();
   var sheet = getSheet('دستگاه‌های اعلان');
   var rows = getSheetObjects('دستگاه‌های اعلان').filter(function(row) {
-    return truthy(row.active) && String(row.token || '').length >= 50;
+    if (!truthy(row.active) || String(row.token || '').length < 50) return false;
+    return !approvedMembers || !!approvedMembers[String(row.memberId || '')];
   });
   var maxPerRequest = Math.min(rows.length, 300);
   var sent = 0, failed = 0, invalidated = 0;
@@ -571,6 +589,8 @@ function sendPushNotification_(p) {
   }
   return {
     ok: true,
+    target: mosqueId ? 'mosque' : 'all',
+    mosqueId: mosqueId,
     attempted: maxPerRequest,
     sent: sent,
     failed: failed,
