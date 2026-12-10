@@ -26,7 +26,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.biometric.BiometricPrompt
@@ -49,7 +49,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import com.google.firebase.messaging.FirebaseMessaging
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     companion object {
         @Volatile private var active: MainActivity? = null
         fun recordPushForOpenApp(context: Context, title: String, body: String) {
@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
             prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("ورود امن مربی")
                 .setSubtitle("برای ورود به پنل مربیان، هویت خود را تأیید کن")
                 .setNegativeButtonText("انصراف")
-                .setAllowedAuthenticators(BiometricPrompt.Authenticators.BIOMETRIC_STRONG).build())
+                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build())
         }
 
         @JavascriptInterface
