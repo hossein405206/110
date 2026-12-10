@@ -29,6 +29,17 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.biometric.BiometricPrompt
+import androidx.biometric.BiometricManager
+import androidx.core.content.ContextCompat
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
@@ -110,6 +121,7 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) webView.loadUrl(HOME_URL)
         else webView.restoreState(savedInstanceState)
+        requestRequiredNotificationPermission()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -123,6 +135,55 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun getFcmToken(): String = getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
             .getString("fcm_token", "") ?: ""
+
+        @JavascriptInterface
+        fun hasCoachBiometricSession(): Boolean = getSharedPreferences("coach_biometric", MODE_PRIVATE).contains("payload")
+
+        @JavascriptInterface
+        fun saveCoachBiometricSession(payload: String): Boolean {
+            if (payload.length > 12000) return false
+            return try {
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.ENCRYPT_MODE, coachBiometricKey())
+                val encrypted = cipher.doFinal(payload.toByteArray(Charsets.UTF_8))
+                getSharedPreferences("coach_biometric", MODE_PRIVATE).edit()
+                    .putString("payload", Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)).apply()
+                true
+            } catch (_: Exception) { false }
+        }
+
+        @JavascriptInterface
+        fun authenticateCoachSession(callbackId: String) {
+            if (!callbackId.matches(Regex("bio_[A-Za-z0-9_]{1,60}"))) return
+            if (!hasCoachBiometricSession() || !canUseStrongBiometrics()) { deliverBiometricResult(callbackId, "", "ورود بیومتریک روی این دستگاه آماده نیست."); return }
+            val prompt = BiometricPrompt(this@MainActivity, ContextCompat.getMainExecutor(this@MainActivity), object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    val value = try {
+                        val packed = Base64.decode(getSharedPreferences("coach_biometric", MODE_PRIVATE).getString("payload", "") ?: "", Base64.NO_WRAP)
+                        if (packed.size <= 12) throw IllegalStateException("invalid")
+                        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                        cipher.init(Cipher.DECRYPT_MODE, coachBiometricKey(), GCMParameterSpec(128, packed.copyOfRange(0, 12)))
+                        String(cipher.doFinal(packed.copyOfRange(12, packed.size)), Charsets.UTF_8)
+                    } catch (_: Exception) { "" }
+                    deliverBiometricResult(callbackId, value, if (value.isBlank()) "نشست ذخیره‌شده معتبر نیست؛ با کد مربی وارد شو." else "")
+                }
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString); deliverBiometricResult(callbackId, "", errString.toString())
+                }
+            })
+            prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("ورود امن مربی")
+                .setSubtitle("برای ورود به پنل مربیان، هویت خود را تأیید کن")
+                .setNegativeButtonText("انصراف")
+                .setAllowedAuthenticators(BiometricPrompt.Authenticators.BIOMETRIC_STRONG).build())
+        }
+
+        @JavascriptInterface
+        fun canUseStrongBiometrics(): Boolean = BiometricManager.from(this@MainActivity)
+            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+
+        @JavascriptInterface
+        fun clearCoachBiometricSession() { getSharedPreferences("coach_biometric", MODE_PRIVATE).edit().clear().apply() }
 
         @JavascriptInterface
         fun getAppVersion(): String {
@@ -243,6 +304,42 @@ class MainActivity : ComponentActivity() {
         fun addPushToNotificationCenter(title: String, body: String) {
             val t = JSONObject.quote(title.take(100)); val b = JSONObject.quote(body.take(1000))
             runOnUiThread { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
+        }
+    }
+
+    private fun coachBiometricKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val alias = "halqehyar_coach_biometric_v1"
+        (store.getKey(alias, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true).build())
+        return generator.generateKey()
+    }
+
+    private fun deliverBiometricResult(callbackId: String, payload: String, error: String) {
+        val id = JSONObject.quote(callbackId); val data = JSONObject.quote(payload); val message = JSONObject.quote(error)
+        runOnUiThread { webView.evaluateJavascript("window.__halqehCoachBiometricResult && window.__halqehCoachBiometricResult($id,$data,$message);", null) }
+    }
+
+    private fun requestRequiredNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 411)
+        } else if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) showNotificationBlockedScreen()
+    }
+
+    private fun showNotificationBlockedScreen() {
+        runOnUiThread {
+            if (container.findViewWithTag<View>("notification-blocked") != null) return@runOnUiThread
+            val gate = LinearLayout(this).apply {
+                tag = "notification-blocked"; orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                setPadding(30, 36, 30, 36); setBackgroundColor(Color.rgb(150, 24, 42))
+                addView(TextView(this@MainActivity).apply { text = "متأسفانه ورود شما مجاز نیست"; textSize = 22f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; typeface = android.graphics.Typeface.DEFAULT_BOLD })
+                addView(TextView(this@MainActivity).apply { text = "برای استفاده از حلقه‌یار، فعال‌بودن اعلان‌ها الزامی است. از تنظیمات گوشی اجازهٔ اعلان را فعال کن."; textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, 18, 0, 24) })
+                addView(TextView(this@MainActivity).apply { text = "رفتن به تنظیمات اعلان‌ها"; textSize = 15f; setTextColor(Color.rgb(120, 20, 35)); gravity = Gravity.CENTER; setPadding(22, 14, 22, 14); setBackgroundColor(Color.WHITE); setOnClickListener { startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)) } })
+            }
+            container.addView(gate, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)); gate.bringToFront()
         }
     }
 
