@@ -1250,6 +1250,26 @@
     refreshHeaderAuth: function () { App._safe('HeaderAuthRefresh', HeaderAuth); }
   };
 
+  // Keep the current Android device token attached to the active member, including
+  // when Firebase rotates the token while the app is already open.
+  window.__halqehRegisterFcmToken = function (deviceToken, sessionToken) {
+    var value = String(deviceToken || '');
+    var member = Session.getMember();
+    var authToken = String(sessionToken || (member && member.token) || '');
+    if (!authToken || value.length < 50 || value.length > 4096 || /\\s/.test(value)) {
+      return Promise.resolve(false);
+    }
+    if (!sessionToken) {
+      try {
+        if (localStorage.getItem('hy.fcm.registered.token') === value) return Promise.resolve(false);
+      } catch (ignore) {}
+    }
+    return Api.post({ action: 'registerFcmToken', token: authToken, fcmToken: value }).then(function () {
+      try { localStorage.setItem('hy.fcm.registered.token', value); } catch (ignore) {}
+      return true;
+    });
+  };
+
 })(window, document);
 
 
