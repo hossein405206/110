@@ -13,6 +13,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import org.json.JSONArray
+import org.json.JSONObject
 
 class HalqehFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
@@ -31,8 +33,17 @@ class HalqehFirebaseMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body
             ?: message.data["body"]
             ?: return
-        MainActivity.recordPushForOpenApp(this, title, body)
+        val deliveredToOpenInbox = MainActivity.recordPushForOpenApp(this, title, body)
+        if (!deliveredToOpenInbox) savePendingInboxItem(title, body)
         showNotification(title, body)
+    }
+
+    private fun savePendingInboxItem(title: String, body: String) {
+        val prefs = getSharedPreferences("halqeh_push_history", Context.MODE_PRIVATE)
+        val items = try { JSONArray(prefs.getString("pending", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        items.put(JSONObject().put("title", title.take(100)).put("body", body.take(1000)))
+        while (items.length() > 50) items.remove(0)
+        prefs.edit().putString("pending", items.toString()).apply()
     }
 
     private fun showNotification(title: String, body: String) {
