@@ -33,18 +33,28 @@ function checkJavaScript(file, label) {
 
 for (const file of jsFiles) checkJavaScript(file, path.relative(root, file));
 
-// Catch unbalanced CSS blocks before they silently invalidate later page styles.
+// Catch unbalanced CSS blocks while ignoring braces inside comments and strings.
 for (const file of cssFiles) {
-  const css = fs.readFileSync(file, 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
-  let depth = 0;
-  for (const character of css) {
-    if (character === '{') depth++;
-    if (character === '}') depth--;
+  const css = fs.readFileSync(file, 'utf8');
+  let depth = 0, state = 'code', quote = '';
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i], next = css[i + 1];
+    if (state === 'comment') {
+      if (ch === '*' && next === '/') { state = 'code'; i++; }
+      continue;
+    }
+    if (state === 'string') {
+      if (ch === '\\\\') { i++; continue; }
+      if (ch === quote) state = 'code';
+      continue;
+    }
+    if (ch === '/' && next === '*') { state = 'comment'; i++; continue; }
+    if (ch === '"' || ch === "'") { state = 'string'; quote = ch; continue; }
+    if (ch === '{') depth++;
+    if (ch === '}') depth--;
     if (depth < 0) break;
   }
-  if (depth !== 0) errors.push('Unbalanced CSS braces: ' + path.relative(root, file));
+  if (depth !== 0 || state === 'comment') errors.push('Unbalanced CSS blocks: ' + path.relative(root, file));
 }
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'halqeyar-quality-'));
