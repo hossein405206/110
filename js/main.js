@@ -34,7 +34,7 @@
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
     VERSION: '6.46.0',
-    BACKEND_VERSION: '4.52.0-mosque-portal-tickets',
+    BACKEND_VERSION: '4.53.0-owner-push-and-membership-sync',
     BACKEND_COMPATIBLE_VERSIONS: []
   };
 
