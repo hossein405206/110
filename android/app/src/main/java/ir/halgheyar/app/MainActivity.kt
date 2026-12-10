@@ -39,6 +39,12 @@ import java.net.URL
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        @Volatile private var active: MainActivity? = null
+        fun recordPushForOpenApp(context: Context, title: String, body: String) {
+            active?.let { it.runOnUiThread { it.webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:"+JSONObject.quote(title.take(100))+",body:"+JSONObject.quote(body.take(1000))+",date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) } }
+        }
+    }
     private lateinit var webView: WebView
     private lateinit var container: FrameLayout
     private lateinit var offlineBanner: TextView
@@ -49,6 +55,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        active = this
 
         // Keep the WebView inside the safe content area; Android reserves system-bar insets.
         WindowCompat.setDecorFitsSystemWindows(window, true)
@@ -227,6 +234,12 @@ class MainActivity : ComponentActivity() {
         fun showLocalNotification(title: String, body: String) {
             this@MainActivity.showLocalNotification(title.take(80), body.take(500))
         }
+
+        @JavascriptInterface
+        fun addPushToNotificationCenter(title: String, body: String) {
+            val t = JSONObject.quote(title.take(100)); val b = JSONObject.quote(body.take(1000))
+            runOnUiThread { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
+        }
     }
 
     private fun showLocalNotification(title: String, body: String) {
@@ -395,6 +408,7 @@ class MainActivity : ComponentActivity() {
             removeAllViews()
             destroy()
         }
+        if (active === this) active = null
         super.onDestroy()
     }
 }
