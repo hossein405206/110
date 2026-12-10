@@ -131,7 +131,15 @@ async function start(){
  $('#mosqueForm').onsubmit=saveMosque;$('#managerForm').onsubmit=saveManager;$('#newMosque').onclick=clearForm;$('#membershipMosque').onchange=loadMemberships;
  const pushForm=$('#pushNotificationForm');if(pushForm)pushForm.addEventListener('submit',sendPushNotification);
  initMap();
- try{await Promise.all([loadMosques(),loadProposals()]);await Promise.all([loadOverview(),loadManagers()])}catch(e){alert(e.message)}
+ try{await Promise.all([loadMosques(),loadProposals()]);await Promise.all([loadOverview(),loadManagers()])}catch(e){
+  const message=String(e&&e.message||'');
+  if(/نشست|توکن|منقضی|دسترسی مدیر|مربی غیرفعال/i.test(message)){
+   try{['coach_token','coach_name','coach_master','coach_permissions'].forEach(key=>sessionStorage.removeItem(key));}catch(ignore){}
+   location.replace('coach.html?return=network-admin.html');
+   return;
+  }
+  alert(message||'بارگذاری پنل مالک ناموفق بود');
+ }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
