@@ -90,7 +90,7 @@ class MainActivity : FragmentActivity() {
 
         // Keep the WebView inside the safe content area; Android reserves system-bar insets.
         WindowCompat.setDecorFitsSystemWindows(window, true)
-        window.statusBarColor = Color.rgb(15, 107, 98)
+        window.statusBarColor = Color.rgb(23, 107, 103)
         window.navigationBarColor = Color.rgb(16, 26, 44)
 
         container = FrameLayout(this)
