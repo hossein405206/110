@@ -10,7 +10,20 @@ function auth(){
  if(!token()||sessionStorage.getItem('coach_master')!=='1'){location.replace('coach.html?return=network-admin.html');return false}
  return true;
 }
-function tab(name){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.na-section').forEach(s=>s.classList.toggle('active',s.id==='tab-'+name));if(name==='mosques'&&map)setTimeout(()=>map.invalidateSize(),100)}
+function tab(name){
+ document.querySelectorAll('.na-tabs [role="tab"]').forEach(button=>{
+  const active=button.dataset.tab===name;
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-selected',active?'true':'false');
+  button.tabIndex=active?0:-1;
+ });
+ document.querySelectorAll('.na-section[role="tabpanel"]').forEach(panel=>{
+  const active=panel.id==='tab-'+name;
+  panel.classList.toggle('active',active);
+  panel.setAttribute('aria-hidden',active?'false':'true');
+ });
+ if(name==='mosques'&&map)setTimeout(()=>map.invalidateSize(),100);
+}
 function initMap(){
  if(!window.L)return;map=L.map('adminMap',{minZoom:5}).setView([31.936,49.303],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
  map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
@@ -100,7 +113,21 @@ async function sendPushNotification(e){
 }
 async function start(){
  if(!auth())return;
- document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+ const tabButtons=Array.from(document.querySelectorAll('.na-tabs [role="tab"]'));
+ tabButtons.forEach((button,index)=>{
+  button.onclick=()=>tab(button.dataset.tab);
+  button.onkeydown=event=>{
+   let next=index;
+   if(event.key==='ArrowLeft')next=(index+1)%tabButtons.length;
+   else if(event.key==='ArrowRight')next=(index-1+tabButtons.length)%tabButtons.length;
+   else if(event.key==='Home')next=0;
+   else if(event.key==='End')next=tabButtons.length-1;
+   else return;
+   event.preventDefault();
+   tabButtons[next].focus();
+   tab(tabButtons[next].dataset.tab);
+  };
+ });
  $('#mosqueForm').onsubmit=saveMosque;$('#managerForm').onsubmit=saveManager;$('#newMosque').onclick=clearForm;$('#membershipMosque').onchange=loadMemberships;
  const pushForm=$('#pushNotificationForm');if(pushForm)pushForm.addEventListener('submit',sendPushNotification);
  initMap();
