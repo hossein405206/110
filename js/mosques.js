@@ -63,9 +63,10 @@ async function loadMyMemberships(){
  box.style.display='block';box.innerHTML='<div style="margin:12px 1px 8px;font-size:12px;font-weight:900;color:var(--md-ink)">وضعیت عضویت‌های من</div>'+items.map(x=>{const status=x.status==='تأیید شد'?'عضویت فعال':(x.status==='رد شد'?'درخواست رد شده':'در انتظار بررسی');const color=x.status==='تأیید شد'?'#21834d':(x.status==='رد شد'?'#ad4a40':'#9a7427');return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:7px;padding:11px;border:1px solid var(--md-line);border-radius:13px;background:var(--md-surface,#fff);font-size:10px"><b>'+esc(x.mosque&&x.mosque.name||'مسجد')+'</b><span style="color:'+color+';font-weight:800">'+status+'</span></div>'}).join('');
  }catch(e){box.style.display='none'}
 }
+function finishMapLoading(message){const wrap=$('#mosqueMapWrap'),veil=$('#mosqueMapLoading');if(message&&veil){veil.querySelector('b').textContent='بارگذاری نقشه ناموفق بود';veil.querySelector('small').textContent=message}if(map){requestAnimationFrame(()=>{map.invalidateSize(true);requestAnimationFrame(()=>{if(veil)veil.hidden=true;if(wrap)wrap.classList.remove('is-loading')})})}else if(veil)veil.hidden=true}
 async function load(){
- try{const r=await KanoonApp.api.get({action:'listMosquesPublic'});all=r.items||[];filtered=all.slice();renderList();}
- catch(e){$('#mosqueList').innerHTML='<div class="md-empty">دریافت اطلاعات مساجد ناموفق بود.<br>'+esc(e.message)+'</div>';$('#mosqueCount').textContent='خطا در دریافت اطلاعات'}
+ try{const r=await KanoonApp.api.get({action:'listMosquesPublic'});all=Array.isArray(r.items)?r.items:[];filtered=all.slice();renderList();finishMapLoading();}
+ catch(e){$('#mosqueList').innerHTML='<div class="md-empty">دریافت اطلاعات مساجد ناموفق بود.<br>'+esc(e.message)+'</div>';$('#mosqueCount').textContent='خطا در دریافت اطلاعات';finishMapLoading('فهرست مساجد دریافت نشد؛ دوباره تلاش کن')}
 }
 function start(){
  initMap();$('#mosqueSearch').addEventListener('input',filter);
