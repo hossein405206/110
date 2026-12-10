@@ -28,6 +28,10 @@ class HalqehFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        val sessionActive = getSharedPreferences("halqeh_firebase", Context.MODE_PRIVATE)
+            .getBoolean("member_session_active", false)
+        if (!sessionActive) return
+
         val title = message.notification?.title
             ?: message.data["title"]
             ?: "حلقه‌یار"
