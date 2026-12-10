@@ -436,10 +436,16 @@
           }
         }).catch(function(err){show(err.message||'دریافت وضعیت مسجد ناموفق بود.','error');});
       }else{
-        window.KanoonApp.api.post({action:'getRingRegistration',token:member.token}).then(function(res){
-          if(res.registered&&res.item){alreadyRegistered=true;renderRegistrationState(res.item);}
-          else if(new URLSearchParams(location.search).get('required'))show('برای ورود به بازی، ابتدا فرم ثبت‌نام در حلقه را کامل کن.','info');
-        }).catch(function(err){show(err.message||'دریافت وضعیت عضویت ناموفق بود.','error');});
+        window.KanoonApp.api.post({action:'getMosquePortal',token:member.token}).then(function(portal){
+          if(!portal.selected){location.replace('mosques.html'+(new URLSearchParams(location.search).get('required')?'?required=1':''));return;}
+          if(portal.approved||portal.applicationStatus==='در انتظار تایید'){
+            alreadyRegistered=true;
+            form.hidden=true;
+            renderRegistrationState({status:portal.approved?'تایید شد':'در انتظار تایید',statusOnly:true});
+            return;
+          }
+          location.replace('mosque-portal.html'+(new URLSearchParams(location.search).get('required')?'?required=1':''));
+        }).catch(function(err){show(err.message||'دریافت وضعیت مسجد ناموفق بود.','error');});
       }
     }
     form.addEventListener('submit',async function(e){
@@ -447,6 +453,7 @@
       clearAllFieldErrors();
       if(!member||!member.token){show('نشست ورود پیدا نشد؛ دوباره وارد شو.','error');return;}
       var selectedRingId=new URLSearchParams(location.search).get('ringId')||'';
+      if(!selectedRingId){show('برای ثبت‌نام، ابتدا مسجد و حلقه را انتخاب کن.','info');location.replace('mosques.html');return;}
       var data={action:selectedRingId?'submitRingApplication':'saveRingRegistration',token:member.token,ringId:selectedRingId,
         nationalCode:digits($('nationalCode').value),birthDate:validJalaliDate($('birthDate').value),
         fatherName:$('fatherName').value.trim(),fatherPhone:digits($('fatherPhone').value),
