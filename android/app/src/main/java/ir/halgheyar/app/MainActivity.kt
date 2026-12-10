@@ -155,6 +155,18 @@ class MainActivity : FragmentActivity() {
             .getString("fcm_token", "") ?: ""
 
         @JavascriptInterface
+        fun setMemberSessionActive(active: Boolean) {
+            getSharedPreferences("halqeh_firebase", MODE_PRIVATE).edit()
+                .putBoolean("member_session_active", active).apply()
+        }
+
+        @JavascriptInterface
+        fun clearPendingPushHistory() {
+            getSharedPreferences("halqeh_firebase", MODE_PRIVATE).edit()
+                .remove("pending_push_history").apply()
+        }
+
+        @JavascriptInterface
         fun hasCoachBiometricSession(): Boolean = getSharedPreferences("coach_biometric", MODE_PRIVATE).contains("payload")
 
         @JavascriptInterface
@@ -431,6 +443,10 @@ class MainActivity : FragmentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 webReady = true
+                webView.evaluateJavascript(
+                    "(function(){try{var m=JSON.parse(localStorage.getItem('kanoon_member')||'null');var coach=!!sessionStorage.getItem('coach_token');if(window.HalqehNative&&window.HalqehNative.setMemberSessionActive)window.HalqehNative.setMemberSessionActive(!!(m&&m.token&&!coach));}catch(e){}})();",
+                    null
+                )
                 drainPendingPushHistory()
                 val savedFcmToken = getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
                     .getString("fcm_token", "") ?: ""
