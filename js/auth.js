@@ -143,7 +143,10 @@ function init(){
    var previousMember=session.getMember();
    if(session.clearOfficial)session.clearOfficial();
    if(!previousMember||String(previousMember.id)!==String(res.member.id)){
-    try{localStorage.removeItem('hy.notice.list');}catch(ignore){}
+    try{
+     localStorage.removeItem('hy.notice.list');
+     if(window.HalqehNative&&typeof window.HalqehNative.clearPendingPushHistory==='function')window.HalqehNative.clearPendingPushHistory();
+    }catch(ignore){}
    }
    session.setMember(res.member,res.token);
    try {
