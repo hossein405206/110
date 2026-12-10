@@ -1256,7 +1256,7 @@
     var value = String(deviceToken || '');
     var member = Session.getMember();
     var authToken = String(sessionToken || (member && member.token) || '');
-    if (!authToken || value.length < 50 || value.length > 4096 || /\\s/.test(value)) {
+    if (!authToken || value.length < 50 || value.length > 4096 || /\s/.test(value)) {
       return Promise.resolve(false);
     }
     if (!sessionToken) {
