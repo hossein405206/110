@@ -4270,6 +4270,11 @@ function submitRingApplication_(p){
  applicationLock.waitLock(20000);
  try {
   var rows=getSheetObjects('ثبت‌نام حلقه');
+  var duplicateNationalCode=rows.filter(function(r){
+   return normalizeIranDigits(String(r.nationalCode||'')).replace(/\\s+/g,'')===nationalCode&&
+    String(r.memberId)!==String(x.member.id)&&['در انتظار تایید','تایید شد'].indexOf(String(r.status))>=0;
+  })[0];
+  if(duplicateNationalCode)throw new Error('این کد ملی قبلاً برای یک حساب دیگر ثبت‌نام فعال دارد؛ اگر این خطا اشتباه است، با مدیر سامانه پیگیری کن.');
   var existing=rows.filter(function(r){return String(r.memberId)===String(x.member.id)&&String(r.mosqueId)===mosqueId&&String(r.ringId)===ringId;}).sort(byNewest)[0];
   var otherActive=rows.filter(function(r){
    return String(r.memberId)===String(x.member.id)&&String(r.mosqueId)===mosqueId&&
