@@ -71,8 +71,16 @@ function login(){
    }
    state.token=r.token;state.name=String(coach.name||'مربی');state.isMaster=!!coach.isMaster;state.isCampOfficial=false;state.permissions=coach.permissions||{};
    if(window.HalqehNative&&typeof window.HalqehNative.saveCoachBiometricSession==='function'&&window.HalqehNative.canUseStrongBiometrics&&window.HalqehNative.canUseStrongBiometrics()&&confirm('ورود سریع و امن مربیان با اثر انگشت یا تشخیص چهره فعال شود؟')){var saved=window.HalqehNative.saveCoachBiometricSession(JSON.stringify({token:state.token,name:state.name,isMaster:state.isMaster,permissions:state.permissions}));if(saved)toast('ورود بیومتریک برای این دستگاه فعال شد ✓');}
-   // Clear a separately saved camp-official session when logging in as a coach.
-   if(window.KanoonApp&&window.KanoonApp.session&&window.KanoonApp.session.clearOfficial)window.KanoonApp.session.clearOfficial();
+   // Coach and member identities must not share a device's private notification inbox.
+   if(window.KanoonApp&&window.KanoonApp.session){
+    if(window.KanoonApp.session.clearOfficial)window.KanoonApp.session.clearOfficial();
+    if(window.KanoonApp.session.clearMember)window.KanoonApp.session.clearMember();
+   }
+   try{
+    if(window.HalqehNative&&window.HalqehNative.setMemberSessionActive)window.HalqehNative.setMemberSessionActive(false);
+    if(window.HalqehNative&&window.HalqehNative.clearPendingPushHistory)window.HalqehNative.clearPendingPushHistory();
+    localStorage.removeItem('hy.notice.list');
+   }catch(ignore){}
    sessionRemove('coach_camp_official');
    sessionSet('coach_token',state.token);sessionSet('coach_name',state.name);sessionSet('coach_master',state.isMaster?'1':'0');sessionSet('coach_permissions',JSON.stringify(state.permissions));
    var loginPanel=$('#coachLogin'),dashboard=$('#coachDashboard'),nameEl=$('#coachName');
@@ -686,6 +694,12 @@ function setup(){
  state.token=sessionGet('coach_token');state.name=sessionGet('coach_name');state.isMaster=sessionGet('coach_master')==='1';state.isCampOfficial=sessionGet('coach_camp_official')==='1';
  try{state.permissions=JSON.parse(sessionGet('coach_permissions')||'{}')}catch(err){state.permissions={}}
  if(state.token){
+  if(window.KanoonApp&&window.KanoonApp.session&&window.KanoonApp.session.clearMember)window.KanoonApp.session.clearMember();
+  try{
+   if(window.HalqehNative&&window.HalqehNative.setMemberSessionActive)window.HalqehNative.setMemberSessionActive(false);
+   if(window.HalqehNative&&window.HalqehNative.clearPendingPushHistory)window.HalqehNative.clearPendingPushHistory();
+   localStorage.removeItem('hy.notice.list');
+  }catch(ignore){}
   var archiveDateInput=$('#attendanceArchiveDate');if(archiveDateInput&&!state.isCampOfficial){api().post({action:'getAttendanceArchiveDates',token:state.token}).then(function(r){archiveDateInput.setAttribute('data-available-dates',JSON.stringify(r.dates||[]));}).catch(function(){archiveDateInput.setAttribute('data-available-dates','[]');});}
   var loginPanel=$('#coachLogin'),dashboard=$('#coachDashboard'),nameEl=$('#coachName');
   if(loginPanel)loginPanel.classList.add('hidden');
