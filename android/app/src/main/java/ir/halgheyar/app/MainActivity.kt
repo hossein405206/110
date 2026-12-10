@@ -503,6 +503,13 @@ class MainActivity : ComponentActivity() {
         message.bringToFront()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::container.isInitialized && NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            container.findViewWithTag<View>("notification-blocked")?.let { container.removeView(it) }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
