@@ -538,6 +538,15 @@ function sendPushNotification_(p) {
         approvedMembers[String(membership.memberId)] = true;
       }
     });
+    // In the current mosque flow, members are approved through ring applications.
+    // Include those approved registrations as well as legacy mosque memberships.
+    getSheetObjects('ثبت‌نام حلقه').forEach(function(registration) {
+      if (String(registration.mosqueId) === mosqueId &&
+          String(registration.status) === 'تایید شد' &&
+          String(registration.memberId || '')) {
+        approvedMembers[String(registration.memberId)] = true;
+      }
+    });
   }
 
   var config = fcmConfig_();
