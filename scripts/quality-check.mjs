@@ -125,6 +125,21 @@ for (const page of htmlFiles) {
   }
 }
 
+// Frontend cache version must be identical in main.js, the service worker and every ?v= parameter,
+// and halqeh-ds.css must stay the last stylesheet of every page.
+{
+  const feVersion = (fs.readFileSync(mainPath, 'utf8').match(/\sVERSION: '(\d+\.\d+\.\d+)'/) || [])[1];
+  const swVersion = (fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8').match(/const VERSION='([\d.]+)'/) || [])[1];
+  if (!feVersion || feVersion !== swVersion) errors.push('Frontend version mismatch: js/main.js (' + feVersion + ') vs service-worker.js (' + swVersion + ')');
+  for (const page of htmlFiles) {
+    const html = fs.readFileSync(page, 'utf8');
+    const stale = [...html.matchAll(/(?:css|js)\/[\w.-]+\.(?:css|js)\?v=([\d.]+)/g)].find((m) => m[1] !== feVersion);
+    if (stale) errors.push('Stale ?v= parameter (' + stale[1] + ' != ' + feVersion + '): ' + path.relative(root, page) + ' — run: node scripts/bump-version.mjs ' + feVersion);
+    const sheets = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+    if (!sheets.length || !/halqeh-ds\.css/.test(sheets[sheets.length - 1])) errors.push('halqeh-ds.css must be the last stylesheet: ' + path.relative(root, page));
+  }
+}
+
 console.log('Quality check: ' + jsFiles.length + ' JavaScript files, ' + cssFiles.length + ' CSS files, ' + gsFiles.length + ' Apps Script files, ' + htmlFiles.length + ' HTML pages checked.');
 if (errors.length) {
   console.error(errors.join('\n\n'));

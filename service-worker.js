@@ -1,5 +1,5 @@
 /* Halqeyar service worker — cache policy tuned for reliable app updates. */
-const VERSION='6.46.0';
+const VERSION='7.0.1';
 const STATIC_CACHE='halqeyar-static-'+VERSION;
 const PAGE_CACHE='halqeyar-pages-'+VERSION;
 const SHELL=['./','./index.html','./login.html','./manifest.webmanifest','./images/pwa-icon.svg'];

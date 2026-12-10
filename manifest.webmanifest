@@ -5,7 +5,7 @@
   "description":"برنامه همراه شبکه مساجد شهرستان",
   "lang":"fa","dir":"rtl","start_url":"./index.html","scope":"./",
   "display":"standalone","orientation":"portrait",
-  "background_color":"#0d1720","theme_color":"#0f6b62",
+  "background_color":"#f1f4ee","theme_color":"#14604f",
   "icons":[
     {"src":"images/pwa-icon.svg","sizes":"512x512","type":"image/svg+xml","purpose":"any"},
     {"src":"images/pwa-icon.svg","sizes":"512x512","type":"image/svg+xml","purpose":"maskable"}

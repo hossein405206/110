@@ -58,7 +58,7 @@ async function sendRequest(){
 }
 
 async function loadMyMemberships(){
- const box=$('#myMosqueMemberships');if(!token()){box.style.display='none';return}
+ const box=$('#myMosqueMemberships');if(!box)return;if(!token()){box.style.display='none';return}
  try{const r=await KanoonApp.api.post({action:'listMyMosqueMemberships',token:token()});const items=r.items||[];if(!items.length){box.style.display='none';return}
  box.style.display='block';box.innerHTML='<div style="margin:12px 1px 8px;font-size:12px;font-weight:900;color:var(--md-ink)">وضعیت عضویت‌های من</div>'+items.map(x=>{const status=x.mosqueActive===false?'مسجد غیرفعال':(x.status==='تأیید شد'?'عضویت فعال':(x.status==='رد شد'?'درخواست رد شده':'در انتظار بررسی'));const color=x.mosqueActive===false?'#ad4a40':(x.status==='تأیید شد'?'#21834d':(x.status==='رد شد'?'#ad4a40':'#9a7427'));return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:7px;padding:11px;border:1px solid var(--md-line);border-radius:13px;background:var(--md-surface,#fff);font-size:10px"><b>'+esc(x.mosque&&x.mosque.name||'مسجد')+'</b><span style="color:'+color+';font-weight:800">'+status+'</span></div>'}).join('');
  }catch(e){box.style.display='none'}

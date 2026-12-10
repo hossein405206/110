@@ -1,16 +1,21 @@
-name: Import 313 snapshot into 110
+name: Import 313 snapshot into 110 (manual, destructive)
 
+# WARNING: mirrors repository 313 over this repo with `rsync --delete`.
+# It never runs on push; start it by hand and type IMPORT-313 to confirm.
 on:
-  push:
-    paths:
-      - '.github/workflows/import-313.yml'
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type IMPORT-313 to overwrite this repository with the 313 snapshot'
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 jobs:
   mirror:
+    if: ${{ inputs.confirm == 'IMPORT-313' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out 110
