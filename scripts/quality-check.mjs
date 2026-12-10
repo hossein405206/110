@@ -7,6 +7,7 @@ const root = process.cwd();
 const errors = [];
 const htmlFiles = [];
 const jsFiles = [];
+const cssFiles = [];
 const gsFiles = [];
 
 function walk(dir) {
@@ -17,6 +18,7 @@ function walk(dir) {
     else if (entry.isFile()) {
       if (entry.name.endsWith('.html')) htmlFiles.push(full);
       if (entry.name.endsWith('.js')) jsFiles.push(full);
+      if (entry.name.endsWith('.css')) cssFiles.push(full);
       if (entry.name.endsWith('.gs')) gsFiles.push(full);
     }
   }
@@ -30,6 +32,20 @@ function checkJavaScript(file, label) {
 }
 
 for (const file of jsFiles) checkJavaScript(file, path.relative(root, file));
+
+// Catch unbalanced CSS blocks before they silently invalidate later page styles.
+for (const file of cssFiles) {
+  const css = fs.readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  let depth = 0;
+  for (const character of css) {
+    if (character === '{') depth++;
+    if (character === '}') depth--;
+    if (depth < 0) break;
+  }
+  if (depth !== 0) errors.push('Unbalanced CSS braces: ' + path.relative(root, file));
+}
 
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'halqeyar-quality-'));
 try {
@@ -69,12 +85,15 @@ for (const page of htmlFiles) {
     if (seenIds.has(id)) errors.push('Duplicate HTML id: ' + path.relative(root, page) + ' → ' + id);
     seenIds.add(id);
   }
+  for (const match of markup.matchAll(/\bhref\s*=\s*(["'])#([^"']+)\1/gi)) {
+    if (!seenIds.has(match[2])) errors.push('Missing in-page anchor: ' + path.relative(root, page) + ' → #' + match[2]);
+  }
 }
 
-console.log('Quality check: ' + jsFiles.length + ' JavaScript files, ' + gsFiles.length + ' Apps Script files, ' + htmlFiles.length + ' HTML pages checked.');
+console.log('Quality check: ' + jsFiles.length + ' JavaScript files, ' + cssFiles.length + ' CSS files, ' + gsFiles.length + ' Apps Script files, ' + htmlFiles.length + ' HTML pages checked.');
 if (errors.length) {
   console.error(errors.join('\n\n'));
   process.exitCode = 1;
 } else {
-  console.log('JavaScript/Apps Script syntax, duplicate IDs and local HTML references passed.');
+  console.log('JavaScript/Apps Script syntax, CSS braces, duplicate IDs, in-page anchors and local HTML references passed.');
 }
