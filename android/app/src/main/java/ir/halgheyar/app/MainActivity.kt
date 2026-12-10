@@ -523,13 +523,13 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        consumePushIntent(intent)
+        if (webView.url != null) consumePushIntent(intent)
     }
 
     private fun consumePushIntent(source: Intent?) {
         val title = source?.getStringExtra("hy_push_title") ?: source?.getStringExtra("title") ?: source?.getStringExtra("gcm.notification.title") ?: return
-        val body = source.getStringExtra("hy_push_body") ?: source.getStringExtra("body") ?: source.getStringExtra("gcm.notification.body") ?: return
-        source.removeExtra("hy_push_title"); source.removeExtra("hy_push_body"); source.removeExtra("title"); source.removeExtra("body")
+        val body = source?.getStringExtra("hy_push_body") ?: source?.getStringExtra("body") ?: source?.getStringExtra("gcm.notification.body") ?: return
+        source?.removeExtra("hy_push_title"); source?.removeExtra("hy_push_body"); source?.removeExtra("title"); source?.removeExtra("body")
         val t = JSONObject.quote(title); val b = JSONObject.quote(body)
         webView.post { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
     }
