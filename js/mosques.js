@@ -53,7 +53,7 @@ async function sendRequest(){
  const b=$('#requestMosqueJoin'),status=$('#mosqueJoinStatus');if(!selected)return;
  if(!token()){location.href='login.html?return='+encodeURIComponent('mosques.html');return;}
  b.disabled=true;b.textContent='در حال ورود…';
- try{await KanoonApp.api.post({action:'selectMosquePortal',token:token(),mosqueId:selected.id});location.href='mosque-portal.html';}
+ try{await KanoonApp.api.post({action:'selectMosquePortal',token:token(),mosqueId:selected.id});var required=new URLSearchParams(location.search).get('required')==='1';location.href='mosque-portal.html'+(required?'?required=1':'');}
  catch(e){status.hidden=false;status.textContent=e.message||'ورود به پنل انجام نشد';b.disabled=false;b.textContent='تلاش دوباره'}
 }
 
