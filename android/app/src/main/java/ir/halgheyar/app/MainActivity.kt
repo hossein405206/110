@@ -308,7 +308,7 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface
         fun addPushToNotificationCenter(title: String, body: String) {
             val t = JSONObject.quote(title.take(100)); val b = JSONObject.quote(body.take(1000))
-            runOnUiThread { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
+            runOnUiThread { webView.evaluateJavascript("(function(){try{var pref=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}');if(pref.inAppNotifications===false)return;var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
         }
     }
 
@@ -546,7 +546,7 @@ class MainActivity : FragmentActivity() {
 
     private fun appendPushToInbox(title: String, body: String) {
         val t = JSONObject.quote(title.take(100)); val b = JSONObject.quote(body.take(1000))
-        webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
+        webView.evaluateJavascript("(function(){try{var pref=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}');if(pref.inAppNotifications===false)return;var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
     }
 
     private fun drainPendingPushHistory() {
@@ -555,7 +555,7 @@ class MainActivity : FragmentActivity() {
         if (raw == "[]" || raw.isBlank()) return
         prefs.edit().remove("pending").apply()
         val encoded = JSONObject.quote(raw)
-        webView.evaluateJavascript("(function(){try{var p=JSON.parse($encoded),a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');p.forEach(function(x){x.date=x.date||new Date().toLocaleDateString('fa-IR');x.read=false;a.unshift(x)});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
+        webView.evaluateJavascript("(function(){try{var pref=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}');if(pref.inAppNotifications===false)return;var p=JSON.parse($encoded),a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');p.forEach(function(x){x.date=x.date||new Date().toLocaleDateString('fa-IR');x.read=false;a.unshift(x)});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
     }
 
     private fun consumePushIntent(source: Intent?) {
@@ -563,7 +563,7 @@ class MainActivity : FragmentActivity() {
         val body = source?.getStringExtra("hy_push_body") ?: source?.getStringExtra("body") ?: source?.getStringExtra("gcm.notification.body") ?: return
         source?.removeExtra("hy_push_title"); source?.removeExtra("hy_push_body"); source?.removeExtra("title"); source?.removeExtra("body")
         val t = JSONObject.quote(title); val b = JSONObject.quote(body)
-        webView.post { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
+        webView.post { webView.evaluateJavascript("(function(){try{var pref=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}');if(pref.inAppNotifications===false)return;var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
