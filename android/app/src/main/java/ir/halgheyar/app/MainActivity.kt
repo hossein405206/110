@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
         fun recordPushForOpenApp(context: Context, title: String, body: String) {
             active?.let { it.runOnUiThread { it.webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:"+JSONObject.quote(title.take(100))+",body:"+JSONObject.quote(body.take(1000))+",date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) } }
         }
+        private const val APP_HOST = "appassets.androidplatform.net"
+        private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
     }
     private lateinit var webView: WebView
     private lateinit var container: FrameLayout
@@ -269,11 +271,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        private const val APP_HOST = "appassets.androidplatform.net"
-        private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
-    }
-
     private fun configureWebView() {
         webView.settings.apply {
             javaScriptEnabled = true
@@ -286,6 +283,10 @@ class MainActivity : ComponentActivity() {
         }
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                consumePushIntent(intent)
+            }
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): android.webkit.WebResourceResponse? {
                 val uri = request.url
                 val localResponse = assetLoader.shouldInterceptRequest(uri)
@@ -390,6 +391,20 @@ class MainActivity : ComponentActivity() {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         message.bringToFront()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumePushIntent(intent)
+    }
+
+    private fun consumePushIntent(source: Intent?) {
+        val title = source?.getStringExtra("hy_push_title") ?: return
+        val body = source.getStringExtra("hy_push_body") ?: return
+        source.removeExtra("hy_push_title"); source.removeExtra("hy_push_body")
+        val t = JSONObject.quote(title); val b = JSONObject.quote(body)
+        webView.post { webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:$t,body:$b,date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50));}catch(e){}})();", null) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
