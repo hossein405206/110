@@ -555,7 +555,7 @@ class MainActivity : FragmentActivity() {
         if (raw == "[]" || raw.isBlank()) return
         prefs.edit().remove("pending").apply()
         val encoded = JSONObject.quote(raw)
-        webView.evaluateJavascript("(function(){try{var p=JSON.parse($encoded),a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');p.forEach(function(x){a.unshift(x)});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
+        webView.evaluateJavascript("(function(){try{var p=JSON.parse($encoded),a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');p.forEach(function(x){x.date=x.date||new Date().toLocaleDateString('fa-IR');x.read=false;a.unshift(x)});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null)
     }
 
     private fun consumePushIntent(source: Intent?) {
