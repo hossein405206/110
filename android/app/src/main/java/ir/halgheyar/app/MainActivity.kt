@@ -323,7 +323,7 @@ class MainActivity : FragmentActivity() {
         runOnUiThread { webView.evaluateJavascript("window.__halqehCoachBiometricResult && window.__halqehCoachBiometricResult($id,$data,$message);", null) }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 411 && (grantResults.isEmpty() || grantResults[0] != android.content.pm.PackageManager.PERMISSION_GRANTED)) showNotificationBlockedScreen()
         if (requestCode == 412) {
