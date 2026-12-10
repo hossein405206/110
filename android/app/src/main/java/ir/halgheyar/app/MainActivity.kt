@@ -444,7 +444,7 @@ class MainActivity : FragmentActivity() {
                 super.onPageFinished(view, url)
                 webReady = true
                 webView.evaluateJavascript(
-                    "(function(){try{var m=JSON.parse(localStorage.getItem('kanoon_member')||'null');var coach=!!sessionStorage.getItem('coach_token');if(window.HalqehNative&&window.HalqehNative.setMemberSessionActive)window.HalqehNative.setMemberSessionActive(!!(m&&m.token&&!coach));}catch(e){}})();",
+                    "(function(){try{var m=JSON.parse(localStorage.getItem('kanoon_member')||'null'),o=JSON.parse(localStorage.getItem('kanoon_official')||'null');var coach=!!sessionStorage.getItem('coach_token');var active=!!(m&&m.token&&!coach&&!(o&&o.token));if(!active)localStorage.removeItem('hy.notice.list');if(window.HalqehNative&&window.HalqehNative.setMemberSessionActive)window.HalqehNative.setMemberSessionActive(active);}catch(e){}})();",
                     null
                 )
                 drainPendingPushHistory()
