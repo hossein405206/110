@@ -4264,13 +4264,28 @@ function submitRingApplication_(p){
  var birthDate=normalizeJalaliRingDate_(p.birthDate),fatherName=mosqueText_(p.fatherName,100),fatherPhone=normalizeMemberPhone(p.fatherPhone);
  var address=mosqueText_(p.address,500),school=mosqueText_(p.school,120),grade=mosqueText_(p.grade,40),guardianName=mosqueText_(p.guardianName||p.fatherName,100),emergencyPhone=normalizeMemberPhone(p.emergencyPhone||p.fatherPhone);
  if(!/^\d{10}$/.test(nationalCode)||!birthDate||!fatherName||!/^09\d{9}$/.test(fatherPhone)||address.length<8||!school||!grade||!guardianName||!/^09\d{9}$/.test(emergencyPhone))throw new Error('اطلاعات ثبت‌نام کامل یا معتبر نیست');
- var sh=getSheet('ثبت‌نام حلقه'),rows=getSheetObjects('ثبت‌نام حلقه'),existing=rows.filter(function(r){return String(r.memberId)===String(x.member.id)&&String(r.mosqueId)===mosqueId&&String(r.ringId)===ringId;})[0];
- if(existing&&String(existing.status)==='در انتظار تایید')return {ok:true,pendingApproval:true,message:'مشخصات شما برای تأیید ارسال شده است.'};
- if(existing&&String(existing.status)==='تایید شد')return {ok:true,approved:true,message:'عضویت شما در این حلقه تأیید شده است.'};
- var row={id:existing?String(existing.id):uid('RING'),memberId:String(x.member.id),firstName:String(x.member.firstName||''),lastName:String(x.member.lastName||''),phone:normalizeMemberPhone(x.auth.subject),nationalCode:nationalCode,birthDate:birthDate,fatherName:fatherName,fatherPhone:fatherPhone,address:address,school:school,grade:grade,guardianName:guardianName,emergencyPhone:emergencyPhone,status:'در انتظار تایید',createdAt:existing?String(existing.createdAt||nowIso()):nowIso(),updatedAt:nowIso(),mosqueId:mosqueId,ringId:ringId,ringName:String(ring.name)};
- var vals=HEADERS['ثبت‌نام حلقه'].map(function(h){return row[h]===undefined?'':row[h];});
- if(existing){var pos=findRow(sh,'id',row.id);sh.getRange(pos,1,1,vals.length).setValues([vals]);}else sh.appendRow(vals);
- return {ok:true,pendingApproval:true,message:'مشخصات شما برای تأیید ارسال شده است.'};
+ var sh=getSheet('ثبت‌نام حلقه'),applicationLock=LockService.getScriptLock();
+ applicationLock.waitLock(20000);
+ try {
+  var rows=getSheetObjects('ثبت‌نام حلقه');
+  var existing=rows.filter(function(r){return String(r.memberId)===String(x.member.id)&&String(r.mosqueId)===mosqueId&&String(r.ringId)===ringId;}).sort(byNewest)[0];
+  var otherActive=rows.filter(function(r){
+   return String(r.memberId)===String(x.member.id)&&String(r.mosqueId)===mosqueId&&
+    String(r.ringId)!==ringId&&['در انتظار تایید','تایید شد'].indexOf(String(r.status))>=0;
+  }).sort(byNewest)[0];
+  if(otherActive){
+   if(String(otherActive.status)==='تایید شد')throw new Error('عضویت شما در حلقهٔ «'+String(otherActive.ringName||'دیگر')+'» از قبل تأیید شده است.');
+   throw new Error('درخواست شما برای حلقهٔ «'+String(otherActive.ringName||'دیگر')+'» هنوز در انتظار بررسی است.');
+  }
+  if(existing&&String(existing.status)==='در انتظار تایید')return {ok:true,pendingApproval:true,message:'مشخصات شما برای تأیید ارسال شده است.'};
+  if(existing&&String(existing.status)==='تایید شد')return {ok:true,approved:true,message:'عضویت شما در این حلقه تأیید شده است.'};
+  var row={id:existing?String(existing.id):uid('RING'),memberId:String(x.member.id),firstName:String(x.member.firstName||''),lastName:String(x.member.lastName||''),phone:normalizeMemberPhone(x.auth.subject),nationalCode:nationalCode,birthDate:birthDate,fatherName:fatherName,fatherPhone:fatherPhone,address:address,school:school,grade:grade,guardianName:guardianName,emergencyPhone:emergencyPhone,status:'در انتظار تایید',createdAt:existing?String(existing.createdAt||nowIso()):nowIso(),updatedAt:nowIso(),mosqueId:mosqueId,ringId:ringId,ringName:String(ring.name)};
+  var vals=HEADERS['ثبت‌نام حلقه'].map(function(h){return row[h]===undefined?'':row[h];});
+  if(existing){var pos=findRow(sh,'id',row.id);sh.getRange(pos,1,1,vals.length).setValues([vals]);}else sh.appendRow(vals);
+  return {ok:true,pendingApproval:true,message:'مشخصات شما برای تأیید ارسال شده است.'};
+ } finally {
+  applicationLock.releaseLock();
+ }
 }
 function getMyFeedbackTickets_(p){
  var x=activeMemberForToken_(p.token),id=String(x.member.id);
