@@ -31,6 +31,7 @@ class HalqehFirebaseMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body
             ?: message.data["body"]
             ?: return
+        MainActivity.recordPushForOpenApp(this, title, body)
         showNotification(title, body)
     }
 
