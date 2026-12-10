@@ -74,9 +74,9 @@ const mainPath = path.join(root, 'js', 'main.js');
 if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
   const backend = fs.readFileSync(backendPath, 'utf8');
   const main = fs.readFileSync(mainPath, 'utf8');
-  const backendVersion = backend.match(/APP_VERSION\\s*=\\s*'([^']+)'/);
-  const clientBackendVersion = main.match(/BACKEND_VERSION:\\s*'([^']+)'/);
-  if (!backendVersion || !clientBackendVersion || backendVersion[1] !== clientBackendVersion[1]) {
+  const backendVersion = backend.split("APP_VERSION = '")[1]?.split("'")[0];
+  const clientBackendVersion = main.split("BACKEND_VERSION: '")[1]?.split("'")[0];
+  if (!backendVersion || !clientBackendVersion || backendVersion !== clientBackendVersion) {
     errors.push('Frontend/backend version mismatch: js/main.js and apps-script/Code.gs');
   }
   const requiredActions = [
