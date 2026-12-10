@@ -199,7 +199,7 @@ body{background:radial-gradient(ellipse at 92% 0,rgba(35,116,196,.11),transparen
 
 /* Owner console refinement 6.45 — consistent hierarchy, mobile-first controls */
 .na-shell{width:min(100% - 24px,1080px);padding:calc(18px + env(safe-area-inset-top)) 0 calc(34px + env(safe-area-inset-bottom))}
-.na-head{position:relative;gap:13px;padding:17px 18px;border:1px solid #d8e5f2;border-radius:22px;background:linear-gradient(115deg,#fff 0%,#f3f8ff 100%);box-shadow:0 12px 30px rgba(20,66,112,.07)}
+.na-head{position:relative;gap:13px;padding:17px 18px;border:1px solid var(--na-line);border-radius:22px;background:linear-gradient(115deg,var(--na-surface) 0%,var(--na-primary-soft) 100%);box-shadow:var(--na-shadow)}
 .na-head h1{font-size:clamp(19px,4vw,25px);letter-spacing:-.5px}
 .na-alert{font-size:11px;border-radius:14px}
 .na-tabs{gap:7px;scrollbar-width:none;padding-bottom:12px}
@@ -216,11 +216,13 @@ body{background:radial-gradient(ellipse at 92% 0,rgba(35,116,196,.11),transparen
 .na-btn,.na-actions button{min-height:42px;border-radius:12px;font-size:11px}
 #pushNotificationForm{gap:14px}
 #pushNotificationForm textarea{min-height:120px;line-height:2}
-#pushMosqueTarget{font-weight:800;background:#f8fbff;border-color:#cbdcf0}
+#pushMosqueTarget{font-weight:800;background:var(--na-surface-soft);border-color:var(--na-line)}
 #sendPushNotification{min-height:48px;min-width:190px;border-radius:14px;font-size:12px}
-#pushNotificationStatus{padding:10px 13px;border:1px solid #e0eaf4;border-radius:13px;background:#f6f9fd;overflow-wrap:anywhere}
-.na-notice-intro{border:1px solid #d9e7f6!important;border-radius:22px!important;background:linear-gradient(120deg,#fff,#edf5ff)!important;box-shadow:0 12px 30px rgba(20,66,112,.06)!important}
-.na-notification-panel{border-color:#d9e6f3!important}
+#pushNotificationStatus{padding:10px 13px;border:1px solid var(--na-line);border-radius:13px;background:var(--na-surface-soft);overflow-wrap:anywhere}
+.na-notice-intro{border:1px solid var(--na-line)!important;border-radius:22px!important;background:linear-gradient(120deg,var(--na-surface),var(--na-primary-soft))!important;box-shadow:var(--na-shadow)!important}
+.na-notification-panel{border-color:var(--na-line)!important}
 .na-item{border-radius:15px}
 @media(max-width:620px){.na-shell{width:calc(100% - 18px);padding-top:calc(12px + env(safe-area-inset-top))}.na-head{padding:13px;border-radius:18px}.na-head a{flex-basis:42px;width:42px;height:42px}.na-tabs{position:sticky;top:env(safe-area-inset-top);margin-inline:-2px;padding:8px 2px 11px}.na-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.na-stat{min-height:88px;padding:10px 8px}.na-stat small{font-size:8px;line-height:1.7}.na-stat b{font-size:20px}.na-panel{padding:13px;border-radius:17px}.na-notice-intro{gap:11px;padding:14px!important}.na-notification-panel{padding:14px!important}#sendPushNotification{width:100%}}
 @media(max-width:360px){.na-stats{grid-template-columns:1fr}.na-stat{min-height:72px}.na-stat b{font-size:23px}}
+
+@media(prefers-reduced-motion:reduce){.na-section.active,.na-head{animation:none!important}.na-tabs button,.na-head a{transition:none!important}}
