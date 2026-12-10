@@ -585,9 +585,30 @@ function sendPushNotification_(p) {
           muteHttpExceptions: true
         };
       });
-      var responses = UrlFetchApp.fetchAll(requests);
-      for (var i = 0; i < responses.length; i++) {
-        var response = responses[i], status = response.getResponseCode();
+      var finalResponses = new Array(group.length);
+      var pendingIndexes = group.map(function(_, index) { return index; });
+      for (var attempt = 0; attempt < 3 && pendingIndexes.length; attempt++) {
+        var attemptRequests = pendingIndexes.map(function(index) { return requests[index]; });
+        var attemptResponses = UrlFetchApp.fetchAll(attemptRequests);
+        var retryIndexes = [];
+        for (var responseIndex = 0; responseIndex < attemptResponses.length; responseIndex++) {
+          var originalIndex = pendingIndexes[responseIndex];
+          var attemptResponse = attemptResponses[responseIndex];
+          var attemptStatus = attemptResponse.getResponseCode();
+          if ((attemptStatus === 429 || (attemptStatus >= 500 && attemptStatus < 600)) && attempt < 2) {
+            retryIndexes.push(originalIndex);
+          } else {
+            finalResponses[originalIndex] = attemptResponse;
+          }
+        }
+        pendingIndexes = retryIndexes;
+        if (pendingIndexes.length && attempt < 2) Utilities.sleep(400 * (attempt + 1));
+      }
+
+      for (var i = 0; i < finalResponses.length; i++) {
+        var response = finalResponses[i];
+        if (!response) { failed++; continue; }
+        var status = response.getResponseCode();
         if (status >= 200 && status < 300) { sent++; continue; }
         failed++;
         var errorText = response.getContentText() || '';
