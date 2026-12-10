@@ -162,8 +162,8 @@ class MainActivity : FragmentActivity() {
 
         @JavascriptInterface
         fun clearPendingPushHistory() {
-            getSharedPreferences("halqeh_firebase", MODE_PRIVATE).edit()
-                .remove("pending_push_history").apply()
+            getSharedPreferences("halqeh_push_history", MODE_PRIVATE).edit()
+                .remove("pending").apply()
         }
 
         @JavascriptInterface
