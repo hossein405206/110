@@ -538,8 +538,6 @@ function sendPushNotification_(p) {
         approvedMembers[String(membership.memberId)] = true;
       }
     });
-    // In the current mosque flow, members are approved through ring applications.
-    // Include those approved registrations as well as legacy mosque memberships.
     getSheetObjects('ثبت‌نام حلقه').forEach(function(registration) {
       if (String(registration.mosqueId) === mosqueId &&
           String(registration.status) === 'تایید شد' &&
@@ -549,68 +547,80 @@ function sendPushNotification_(p) {
     });
   }
 
-  var config = fcmConfig_();
-  var accessToken = fcmAccessToken_();
-  var sheet = getSheet('دستگاه‌های اعلان');
-  var rows = getSheetObjects('دستگاه‌های اعلان').filter(function(row) {
+  // Paginate over physical sheet rows so deactivating invalid tokens never shifts
+  // the next page and causes a device to be skipped.
+  var allRows = getSheetObjects('دستگاه‌های اعلان');
+  var offset = Math.max(0, Math.floor(Number(p.offset) || 0));
+  offset = Math.min(offset, allRows.length);
+  var nextOffset = Math.min(allRows.length, offset + 100);
+  var batch = allRows.slice(offset, nextOffset).filter(function(row) {
     if (!truthy(row.active) || String(row.token || '').length < 50) return false;
     return !approvedMembers || !!approvedMembers[String(row.memberId || '')];
   });
-  var maxPerRequest = Math.min(rows.length, 300);
+
   var sent = 0, failed = 0, invalidated = 0;
-  var headers = HEADERS['دستگاه‌های اعلان'];
-  for (var i = 0; i < maxPerRequest; i++) {
-    var row = rows[i];
+  if (batch.length) {
+    var config = fcmConfig_();
+    var accessToken = fcmAccessToken_();
     var endpoint = 'https://fcm.googleapis.com/v1/projects/' +
       encodeURIComponent(config.projectId) + '/messages:send';
-    var response = UrlFetchApp.fetch(endpoint, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + accessToken },
-      payload: JSON.stringify({
-        message: {
-          token: String(row.token),
-          data: { title: title, body: body, source: 'halqehyar' },
-          android: { priority: 'HIGH' }
+    var sheet = getSheet('دستگاه‌های اعلان');
+    var headers = HEADERS['دستگاه‌های اعلان'];
+
+    for (var offsetInBatch = 0; offsetInBatch < batch.length; offsetInBatch += 25) {
+      var group = batch.slice(offsetInBatch, offsetInBatch + 25);
+      var requests = group.map(function(row) {
+        return {
+          url: endpoint,
+          method: 'post',
+          contentType: 'application/json',
+          headers: { Authorization: 'Bearer ' + accessToken },
+          payload: JSON.stringify({
+            message: {
+              token: String(row.token),
+              data: { title: title, body: body, source: 'halqehyar' },
+              android: { priority: 'HIGH' }
+            }
+          }),
+          muteHttpExceptions: true
+        };
+      });
+      var responses = UrlFetchApp.fetchAll(requests);
+      for (var i = 0; i < responses.length; i++) {
+        var response = responses[i], status = response.getResponseCode();
+        if (status >= 200 && status < 300) { sent++; continue; }
+        failed++;
+        var errorText = response.getContentText() || '';
+        if (/UNREGISTERED|registration-token-not-registered/i.test(errorText)) {
+          var rowNumber = findRow(sheet, 'token', String(group[i].token));
+          if (rowNumber) {
+            var values = sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
+            values[headers.indexOf('active')] = false;
+            values[headers.indexOf('updatedAt')] = nowIso();
+            sheet.getRange(rowNumber, 1, 1, headers.length).setValues([values]);
+            invalidated++;
+          }
+        } else {
+          console.warn('[FCM] Delivery failed with HTTP ' + status + ' for one device; token omitted.');
         }
-      }),
-      muteHttpExceptions: true
-    });
-    var status = response.getResponseCode();
-    if (status >= 200 && status < 300) {
-      sent++;
-      continue;
-    }
-    failed++;
-    var errorText = response.getContentText() || '';
-    if (/UNREGISTERED|registration-token-not-registered/i.test(errorText)) {
-      var rowNumber = findRow(sheet, 'token', String(row.token));
-      if (rowNumber) {
-        var values = sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
-        values[headers.indexOf('active')] = false;
-        values[headers.indexOf('updatedAt')] = nowIso();
-        sheet.getRange(rowNumber, 1, 1, headers.length).setValues([values]);
-        invalidated++;
       }
-    } else {
-      console.warn('[FCM] Delivery failed with HTTP ' + status + ' for one device; token omitted.');
     }
   }
+
   return {
     ok: true,
     target: mosqueId ? 'mosque' : 'all',
     mosqueId: mosqueId,
-    attempted: maxPerRequest,
+    scanned: nextOffset - offset,
+    nextOffset: nextOffset,
+    done: nextOffset >= allRows.length,
+    attempted: batch.length,
     sent: sent,
     failed: failed,
     invalidated: invalidated,
-    remaining: Math.max(0, rows.length - maxPerRequest)
+    remaining: Math.max(0, allRows.length - nextOffset)
   };
 }
-
-/* -------------------------------------------------------------------------- */
-/* GET Actions                                                                */
-/* -------------------------------------------------------------------------- */
 
 function isPostOnlyAuthenticatedReadAction_(action) {
   return [
