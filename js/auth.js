@@ -140,6 +140,10 @@ function init(){
    if(!res.member||typeof res.member!=='object'||!res.token)throw new Error('سرور پاسخ ورود را کامل برنگرداند. اتصال را بررسی کن و دوباره تلاش کن.');
    var session=window.KanoonApp&&window.KanoonApp.session;
    if(!session)throw new Error('بخش مدیریت ورود برنامه آماده نیست؛ برنامه را ببند و دوباره باز کن.');
+   var previousMember=session.getMember();
+   if(!previousMember||String(previousMember.id)!==String(res.member.id)){
+    try{localStorage.removeItem('hy.notice.list');}catch(ignore){}
+   }
    session.setMember(res.member,res.token);
    try {
     ['coach_token','coach_name','coach_master','coach_permissions','coach_camp_official'].forEach(function(key){sessionStorage.removeItem(key);});
