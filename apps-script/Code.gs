@@ -975,16 +975,53 @@ function handlePost(p) {
   if (action === 'setRingRegistrationStatus') {
     var ringId=String(p.id||'').trim(),ringStatus=String(p.status||'').trim(),ringSheet=getSheet('ثبت‌نام حلقه');
     if(!ringId||['تایید شد','رد شد'].indexOf(ringStatus)<0)throw new Error('وضعیت درخواست معتبر نیست');
-    var ringPos=findRow(ringSheet,'id',ringId);if(!ringPos)throw new Error('درخواست عضویت پیدا نشد');
-    var ringWidth=HEADERS['ثبت‌نام حلقه'].length,ringValues=ringSheet.getRange(ringPos,1,1,ringWidth).getValues()[0],ringHeaders=HEADERS['ثبت‌نام حلقه'];
-    var mosqueId=String(ringValues[ringHeaders.indexOf('mosqueId')]||'');
-    if(!mosqueId)throw new Error('این درخواست قدیمی است و مسجد مشخصی ندارد؛ برای بررسی دستی به مدیر سامانه ارجاع بده.');
-    requireMosqueManager_(p.token,mosqueId);
-    var currentRingStatus=String(ringValues[ringHeaders.indexOf('status')]||'');
-    if(currentRingStatus!=='در انتظار تایید')throw new Error('این درخواست قبلاً بررسی شده است و امکان تغییر دوبارهٔ وضعیت آن وجود ندارد.');
-    ringValues[ringHeaders.indexOf('status')]=ringStatus;ringValues[ringHeaders.indexOf('updatedAt')]=nowIso();
-    ringSheet.getRange(ringPos,1,1,ringWidth).setValues([ringValues]);
-    return {ok:true,status:ringStatus};
+    var approvalLock=LockService.getScriptLock();approvalLock.waitLock(20000);
+    try {
+      var ringPos=findRow(ringSheet,'id',ringId);if(!ringPos)throw new Error('درخواست عضویت پیدا نشد');
+      var ringWidth=HEADERS['ثبت‌نام حلقه'].length,ringValues=ringSheet.getRange(ringPos,1,1,ringWidth).getValues()[0],ringHeaders=HEADERS['ثبت‌نام حلقه'];
+      var mosqueId=String(ringValues[ringHeaders.indexOf('mosqueId')]||'');
+      if(!mosqueId)throw new Error('این درخواست قدیمی است و مسجد مشخصی ندارد؛ برای بررسی دستی به مدیر سامانه ارجاع بده.');
+      var ringManagerAuth=requireMosqueManager_(p.token,mosqueId);
+      var statusIndex=ringHeaders.indexOf('status'),updatedIndex=ringHeaders.indexOf('updatedAt');
+      var currentRingStatus=String(ringValues[statusIndex]||'');
+      if(currentRingStatus!=='در انتظار تایید')throw new Error('این درخواست قبلاً بررسی شده است و امکان تغییر دوبارهٔ وضعیت آن وجود ندارد.');
+      var previousUpdated=ringValues[updatedIndex];
+      ringValues[statusIndex]=ringStatus;ringValues[updatedIndex]=nowIso();
+      ringSheet.getRange(ringPos,1,1,ringWidth).setValues([ringValues]);
+      if(ringStatus==='تایید شد'){
+        try {
+          var membershipSheet=getSheet('عضویت‌های مسجد'),memberId=String(ringValues[ringHeaders.indexOf('memberId')]||'');
+          if(!memberId)throw new Error('شناسه عضو در درخواست ثبت‌نام موجود نیست؛ عضویت همگام نشد.');
+          var memberships=getSheetObjects('عضویت‌های مسجد');
+          var existingMembership=memberships.filter(function(m){return String(m.memberId)===memberId&&String(m.mosqueId)===mosqueId;})[0];
+          var membership={
+            id:existingMembership?String(existingMembership.id):uid('MEM'),
+            mosqueId:mosqueId,
+            memberId:memberId,
+            memberPhone:String(ringValues[ringHeaders.indexOf('phone')]||''),
+            status:'تأیید شد',
+            message:String(existingMembership&&existingMembership.message||''),
+            createdAt:String(existingMembership&&existingMembership.createdAt||nowIso()),
+            updatedAt:nowIso(),
+            reviewedAt:nowIso(),
+            reviewedBy:String(ringManagerAuth.subject||'master')
+          };
+          var membershipValues=rowToArray('عضویت‌های مسجد',membership);
+          if(existingMembership){
+            var membershipPos=findRow(membershipSheet,'id',membership.id);
+            if(!membershipPos)throw new Error('رکورد عضویت قبلی پیدا نشد.');
+            membershipSheet.getRange(membershipPos,1,1,membershipValues.length).setValues([membershipValues]);
+          }else membershipSheet.appendRow(membershipValues);
+        } catch(syncError) {
+          ringValues[statusIndex]='در انتظار تایید';ringValues[updatedIndex]=previousUpdated;
+          ringSheet.getRange(ringPos,1,1,ringWidth).setValues([ringValues]);
+          throw syncError;
+        }
+      }
+      return {ok:true,status:ringStatus};
+    } finally {
+      approvalLock.releaseLock();
+    }
   }
   if (action === 'saveRingRegistration') return submitRingApplication_(p);
   if (action === 'registerMember') { throw new Error('برای ثبت‌نام و ورود از فرم شماره همراه و گذرواژه استفاده کن'); }
