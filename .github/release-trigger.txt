@@ -1,1 +1,1 @@
-v1.1.9 — retry signed release after allowing optional location permission
+v1.2.0 — owner console and mosque-targeted notifications
