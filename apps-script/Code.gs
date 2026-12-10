@@ -73,7 +73,7 @@ var HEADERS = {
 /* HTTP                                                                      */
 /* -------------------------------------------------------------------------- */
 
-var APP_VERSION = '4.52.0-mosque-portal-tickets';
+var APP_VERSION = '4.53.0-owner-push-and-membership-sync';
 var CURRENT_API_ACTION_ = '';
 
 function doGet(e) {
