@@ -15,7 +15,7 @@ function initMap(){
       userPosition=[pos.coords.latitude,pos.coords.longitude];
       map.setView(userPosition,14);
       if(userMarker)map.removeLayer(userMarker);
-      userMarker=L.circleMarker(userPosition,{radius:9,color:'#fff',weight:3,fillColor:'#1479e8',fillOpacity:1}).addTo(map).bindTooltip('موقعیت فعلی شما',{permanent:false,direction:'top'});
+      userMarker=L.circleMarker(userPosition,{radius:9,color:'#fff',weight:3,fillColor:'#2a9b8d',fillOpacity:1}).addTo(map).bindTooltip('موقعیت فعلی شما',{permanent:false,direction:'top'});
       const note=document.querySelector('.md-map-note');
       if(note)note.textContent='موقعیت تقریبی تو روی نقشه نمایش داده شد · © OpenStreetMap';
     },function(){
@@ -29,7 +29,7 @@ function drawMarkers(){
  markers.forEach(x=>map&&map.removeLayer(x));markers=[];
  if(!map)return;
  filtered.forEach(m=>{if(m.latitude==null||m.longitude==null||!isFinite(m.latitude)||!isFinite(m.longitude))return;
- const color=/^#[0-9a-f]{6}$/i.test(m.themeColor||'')?m.themeColor:'#245f9e';
+ const color=/^#[0-9a-f]{6}$/i.test(m.themeColor||'')?m.themeColor:'#176b67';
  const pinFace=m.imageUrl?'<img src="'+esc(m.imageUrl)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'<span style="display:block;color:white;font-size:14px;font-weight:900;text-align:center;line-height:34px">م</span>';const icon=L.divIcon({className:'',html:'<div style="width:38px;height:38px;border:3px solid white;border-radius:50%;background:'+color+';box-shadow:0 2px 9px #173b6070;overflow:hidden">'+pinFace+'</div>',iconSize:[38,38],iconAnchor:[19,19]});
  const marker=L.marker([m.latitude,m.longitude],{icon}).addTo(map);marker.bindTooltip(esc(m.name),{direction:'top'});marker.on('click',()=>openDetail(m));markers.push(marker);
  });
@@ -38,14 +38,14 @@ function drawMarkers(){
 function renderList(){
  const box=$('#mosqueList');$('#mosqueCount').textContent=filtered.length+' مسجد';
  if(!filtered.length){box.innerHTML='<div class="md-empty">مسجدی با این مشخصات پیدا نشد.<br>نام شهر یا مسجد را کوتاه‌تر جستجو کن.</div>';drawMarkers();return}
- box.innerHTML=filtered.map(m=>'<article class="md-card" data-id="'+esc(m.id)+'"><div class="md-avatar" style="background:'+esc(m.themeColor||'#245f9e')+'">'+avatar(m)+'</div><div class="md-card-info"><b>'+esc(m.name)+'</b><small>'+esc([m.city,m.province].filter(Boolean).join('، '))+'<br>'+esc(m.address||'نشانی ثبت نشده')+'</small></div><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></article>').join('');
+ box.innerHTML=filtered.map(m=>'<article class="md-card" data-id="'+esc(m.id)+'"><div class="md-avatar" style="background:'+esc(m.themeColor||'#176b67')+'">'+avatar(m)+'</div><div class="md-card-info"><b>'+esc(m.name)+'</b><small>'+esc([m.city,m.province].filter(Boolean).join('، '))+'<br>'+esc(m.address||'نشانی ثبت نشده')+'</small></div><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></article>').join('');
  box.querySelectorAll('[data-id]').forEach(el=>el.addEventListener('click',()=>openDetail(all.find(m=>m.id===el.dataset.id))));
  drawMarkers();
 }
 function filter(){const q=$('#mosqueSearch').value.trim().toLocaleLowerCase('fa');filtered=all.filter(m=>[m.name,m.address,m.city,m.province].join(' ').toLocaleLowerCase('fa').includes(q));renderList()}
 function openDetail(m){
  if(!m)return;selected=m;
- $('#mosqueDetail').innerHTML='<div class="md-detail-cover"><div class="md-avatar" style="background:'+esc(m.themeColor||'#245f9e')+'">'+avatar(m)+'</div><div><h2>'+esc(m.name)+'</h2><p>'+esc([m.city,m.province].filter(Boolean).join('، '))+'</p></div></div><p class="md-detail-text">'+esc(m.description||'اطلاعات بیشتری برای این مسجد ثبت نشده است.')+'</p><div class="md-detail-address"><span>⌖</span><span>'+esc(m.address||'نشانی ثبت نشده')+'</span></div><button class="md-primary" id="requestMosqueJoin">ورود به پنل این مسجد</button><div class="md-status" id="mosqueJoinStatus" hidden></div>';
+ $('#mosqueDetail').innerHTML='<div class="md-detail-cover"><div class="md-avatar" style="background:'+esc(m.themeColor||'#176b67')+'">'+avatar(m)+'</div><div><h2>'+esc(m.name)+'</h2><p>'+esc([m.city,m.province].filter(Boolean).join('، '))+'</p></div></div><p class="md-detail-text">'+esc(m.description||'اطلاعات بیشتری برای این مسجد ثبت نشده است.')+'</p><div class="md-detail-address"><span>⌖</span><span>'+esc(m.address||'نشانی ثبت نشده')+'</span></div><button class="md-primary" id="requestMosqueJoin">ورود به پنل این مسجد</button><div class="md-status" id="mosqueJoinStatus" hidden></div>';
  $('#mosqueModal').classList.add('open');
  $('#requestMosqueJoin').addEventListener('click',sendRequest);
 }
