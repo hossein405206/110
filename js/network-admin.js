@@ -70,14 +70,29 @@ async function sendPushNotification(e){
  const mosqueId=$('#pushMosqueTarget').value==='all'?'':$('#pushMosqueTarget').value;
  const targetLabel=mosqueId?($('#pushMosqueTarget').selectedOptions[0]?.textContent||'مسجد انتخاب‌شده'):'همه کاربران حلقه‌یار';
  if(!window.confirm('اعلان برای '+targetLabel+' ارسال شود؟'))return;
- button.disabled=true;button.textContent='در حال ارسال…';if(status)status.textContent='در حال ارتباط امن با سرویس اعلان…';
+ button.disabled=true;button.textContent='در حال ارسال…';
+ let offset=0,totalSent=0,totalFailed=0,totalAttempted=0,batchNumber=0;
+ if(status)status.textContent='در حال آماده‌سازی فهرست دستگاه‌ها…';
  try{
-  const result=await call('sendPushNotification',{title:title,body:body,mosqueId:mosqueId});
-  const attempted=Number(result.attempted||0),sent=Number(result.sent||0),failed=Number(result.failed||0),remaining=Number(result.remaining||0);
-  if(status)status.textContent='نتیجه: '+sent+' ارسال موفق از '+attempted+' دستگاه؛ '+failed+' ناموفق.'+(remaining?' '+remaining+' دستگاه در این نوبت ارسال نشدند؛ سقف هر نوبت ۳۰۰ دستگاه است.':'');
-  if(!remaining&&sent>0)$('#pushNotificationForm').reset();
- }catch(error){if(status)status.textContent=error.message||'ارسال اعلان انجام نشد.'}
- finally{button.disabled=false;button.textContent='ارسال اعلان'}
+  let result;
+  do{
+   result=await call('sendPushNotification',{title:title,body:body,mosqueId:mosqueId,offset:offset});
+   batchNumber++;
+   totalSent+=Number(result.sent||0);
+   totalFailed+=Number(result.failed||0);
+   totalAttempted+=Number(result.attempted||0);
+   const nextOffset=Number(result.nextOffset);
+   if(!Number.isFinite(nextOffset)||nextOffset<offset||(!result.done&&nextOffset===offset))throw new Error('پاسخ مرحله‌بندی ارسال اعلان معتبر نیست.');
+   offset=nextOffset;
+   if(status)status.textContent='دسته '+batchNumber+' · '+totalSent+' ارسال موفق · '+totalFailed+' ناموفق · '+totalAttempted+' دستگاه بررسی‌شده'+(result.done?'':' · ادامه ارسال…');
+  }while(!result.done);
+  if(status)status.textContent='ارسال کامل شد: '+totalSent+' اعلان موفق از '+totalAttempted+' دستگاه؛ '+totalFailed+' ناموفق.';
+  $('#pushNotificationForm').reset();
+ }catch(error){
+  if(status)status.textContent='ارسال متوقف شد. تا این مرحله '+totalSent+' موفق و '+totalFailed+' ناموفق ثبت شده است. '+(error.message||'خطای نامشخص');
+ }finally{
+  button.disabled=false;button.textContent='ارسال اعلان';
+ }
 }
 async function start(){
  if(!auth())return;
