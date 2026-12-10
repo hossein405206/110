@@ -26,14 +26,11 @@ walk(root);
 
 function checkJavaScript(file, label) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-  if (result.status !== 0) {
-    errors.push('JavaScript syntax: ' + label + '\n' + (result.stderr || result.stdout));
-  }
+  if (result.status !== 0) errors.push('JavaScript syntax: ' + label + '\n' + (result.stderr || result.stdout));
 }
 
 for (const file of jsFiles) checkJavaScript(file, path.relative(root, file));
 
-// Apps Script files use JavaScript syntax too; check them as temporary .js files.
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'halqeyar-quality-'));
 try {
   for (const file of gsFiles) {
@@ -61,7 +58,6 @@ for (const page of htmlFiles) {
     }
   }
 
-  // Catch duplicate static IDs before they break selectors and event wiring.
   const markup = html
     .replace(/<!--[\\s\\S]*?-->/g, '')
     .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, '')
