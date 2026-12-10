@@ -1288,7 +1288,7 @@
       root.innerHTML=items.slice(0,6).map(function(e,i){
         var label=String(e.label||'').trim();
         var labelMarkup=label && label!=='رویداد' ? '<span>'+esc(label)+'</span>' : '';
-        var allowedTargets=['activities.html','register.html','game.html','ring-registration.html','schedule.html','index.html'];
+        var allowedTargets=['activities.html','register.html','game.html','mosques.html','schedule.html','index.html'];
         var targetPage=String(e.targetPage||'activities.html');
         if(allowedTargets.indexOf(targetPage)<0)targetPage='activities.html';
         return '<a class="home-event-slide" href="'+targetPage+'"><img src="'+esc(e.imageUrl||'images/placeholder.svg')+'" alt="'+esc(e.title)+'" loading="'+(i===0?'eager':'lazy')+'"><div class="home-event-overlay">'+labelMarkup+'<h3>'+esc(e.title)+'</h3><p>'+esc(e.description||e.date||'')+'</p><b>مشاهده جزئیات ←</b></div></a>';
