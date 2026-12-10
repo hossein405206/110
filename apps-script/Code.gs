@@ -915,7 +915,6 @@ function handlePost(p) {
   if (action === 'selectMosquePortal') return selectMosquePortal_(p);
   if (action === 'saveMosqueRing') return saveMosqueRing_(p);
   if (action === 'setMosqueRingStatus') return setMosqueRingStatus_(p);
-  if (action === 'setMosqueRingStatus') return setMosqueRingStatus_(p);
   if (action === 'submitRingApplication') return submitRingApplication_(p);
   if (action === 'replyFeedbackTicket') return replyFeedbackTicket_(p);
   if (action === 'getMyFeedbackTickets') return getMyFeedbackTickets_(p);
@@ -950,6 +949,8 @@ function handlePost(p) {
     var mosqueId=String(ringValues[ringHeaders.indexOf('mosqueId')]||'');
     if(!mosqueId)throw new Error('این درخواست قدیمی است و مسجد مشخصی ندارد؛ برای بررسی دستی به مدیر سامانه ارجاع بده.');
     requireMosqueManager_(p.token,mosqueId);
+    var currentRingStatus=String(ringValues[ringHeaders.indexOf('status')]||'');
+    if(currentRingStatus!=='در انتظار تایید')throw new Error('این درخواست قبلاً بررسی شده است و امکان تغییر دوبارهٔ وضعیت آن وجود ندارد.');
     ringValues[ringHeaders.indexOf('status')]=ringStatus;ringValues[ringHeaders.indexOf('updatedAt')]=nowIso();
     ringSheet.getRange(ringPos,1,1,ringWidth).setValues([ringValues]);
     return {ok:true,status:ringStatus};
