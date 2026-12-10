@@ -4301,8 +4301,13 @@ function listMosqueManagers_(p){
  masterNetworkAuth_(p.token);var id=String(p.mosqueId||'').trim();return {ok:true,items:getSheetObjects('مسئولان مسجد').filter(function(x){return !id||String(x.mosqueId)===id;}).map(function(x){return {id:String(x.id||''),mosqueId:String(x.mosqueId||''),coachCode:String(x.coachCode||''),coachName:String(x.coachName||''),role:String(x.role||''),active:truthy(x.active)};})};
 }
 function listMosqueMembers_(p){
- var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد مشخص نیست');requireMosqueManager_(p.token,mosqueId);var members=getSheetObjects('اعضا');
- return {ok:true,items:getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.mosqueId)===mosqueId&&String(x.status)==='تأیید شد';}).map(function(x){var m=members.filter(function(z){return String(z.id)===String(x.memberId);})[0]||{};return {membershipId:String(x.id||''),memberId:String(x.memberId||''),name:String(m.name||''),phone:String(x.memberPhone||''),joinedAt:String(x.createdAt||'')};})};
+ var mosqueId=String(p.mosqueId||'').trim();if(!mosqueId)throw new Error('مسجد مشخص نیست');requireMosqueManager_(p.token,mosqueId);
+ var members=getSheetObjects('اعضا'),registrations=getSheetObjects('ثبت‌نام حلقه');
+ return {ok:true,items:getSheetObjects('عضویت‌های مسجد').filter(function(x){return String(x.mosqueId)===mosqueId&&String(x.status)==='تأیید شد';}).map(function(x){
+  var m=members.filter(function(z){return String(z.id)===String(x.memberId);})[0]||{};
+  var registration=registrations.filter(function(r){return String(r.memberId)===String(x.memberId)&&String(r.mosqueId)===mosqueId&&String(r.status)==='تایید شد';}).sort(byNewest)[0]||{};
+  return {membershipId:String(x.id||''),memberId:String(x.memberId||''),name:String(m.name||''),phone:String(x.memberPhone||''),joinedAt:String(x.createdAt||''),ringName:String(registration.ringName||'')};
+ })};
 }
 
 function listMosquesAdmin_(p){masterNetworkAuth_(p.token);return {ok:true,items:getSheetObjects('مساجد').map(function(m){var x=mosquePublicShape_(m);x.imamName=String(m.imamName||'');x.imamPhone=String(m.imamPhone||'');x.imageId=String(m.imageId||'');x.status=String(m.status||'');x.createdAt=String(m.createdAt||'');return x;})};}
