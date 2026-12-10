@@ -53,7 +53,7 @@ class MainActivity : FragmentActivity() {
     companion object {
         @Volatile private var active: MainActivity? = null
         fun recordPushForOpenApp(context: Context, title: String, body: String) {
-            active?.let { it.runOnUiThread { it.webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:"+JSONObject.quote(title.take(100))+",body:"+JSONObject.quote(body.take(1000))+",date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) } }
+            active?.let { activity -> if (activity::webView.isInitialized) activity.runOnUiThread { activity.webView.evaluateJavascript("(function(){try{var a=JSON.parse(localStorage.getItem('hy.notice.list')||'[]');a.unshift({title:"+JSONObject.quote(title.take(100))+",body:"+JSONObject.quote(body.take(1000))+",date:new Date().toLocaleDateString('fa-IR'),read:false});localStorage.setItem('hy.notice.list',JSON.stringify(a.slice(0,50)));}catch(e){}})();", null) } }
         }
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
