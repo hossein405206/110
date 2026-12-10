@@ -141,6 +141,7 @@ function init(){
    var session=window.KanoonApp&&window.KanoonApp.session;
    if(!session)throw new Error('بخش مدیریت ورود برنامه آماده نیست؛ برنامه را ببند و دوباره باز کن.');
    var previousMember=session.getMember();
+   if(session.clearOfficial)session.clearOfficial();
    if(!previousMember||String(previousMember.id)!==String(res.member.id)){
     try{localStorage.removeItem('hy.notice.list');}catch(ignore){}
    }
