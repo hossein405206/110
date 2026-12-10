@@ -59,11 +59,11 @@ for (const page of htmlFiles) {
   }
 
   const markup = html
-    .replace(/<!--[\\s\\S]*?-->/g, '')
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, '')
-    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, '');
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
   const seenIds = new Set();
-  for (const match of markup.matchAll(/\\bid\\s*=\\s*(["'])(.*?)\\1/gi)) {
+  for (const match of markup.matchAll(/\bid\s*=\s*(["'])(.*?)\1/gi)) {
     const id = match[2];
     if (!id) continue;
     if (seenIds.has(id)) errors.push('Duplicate HTML id: ' + path.relative(root, page) + ' → ' + id);
