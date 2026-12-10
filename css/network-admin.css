@@ -242,8 +242,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 :root[data-theme="dark"] .na-tabs button{background:var(--na-surface);color:var(--na-muted)}
 :root[data-theme="dark"] .na-tabs button.active{background:var(--na-primary-dark);color:#fff}
 :root[data-theme="dark"] .na-alert{border-color:#625333;background:#302b20;color:#efdbab}
-:root[data-theme="dark"] .na-actions button,.na-btn{background:var(--na-surface-soft);color:var(--na-ink)}
-:root[data-theme="dark"] .na-actions .good,.na-btn.primary{background:var(--na-primary-dark);color:#fff}
+:root[data-theme="dark"] .na-actions button,:root[data-theme="dark"] .na-btn{background:var(--na-surface-soft);color:var(--na-ink)}
+:root[data-theme="dark"] .na-actions .good,:root[data-theme="dark"] .na-btn.primary{background:var(--na-primary-dark);color:#fff}
 :root[data-theme="dark"] .na-actions .bad{background:var(--na-danger-soft);color:var(--na-danger)}
 :root[data-theme="dark"] .na-field label{color:#c3d1d8}
 :root[data-theme="dark"] .na-field input,
