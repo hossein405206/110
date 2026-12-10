@@ -85,7 +85,8 @@ async function sendPushNotification(e){
    totalFailed+=Number(result.failed||0);
    totalAttempted+=Number(result.attempted||0);
    const nextOffset=Number(result.nextOffset);
-   if(!Number.isFinite(nextOffset)||nextOffset<offset||(!result.done&&nextOffset===offset))throw new Error('پاسخ مرحله‌بندی ارسال اعلان معتبر نیست.');
+   if(!Number.isFinite(nextOffset))throw new Error('نسخه بک‌اند قدیمی است؛ ابتدا Code.gs جدید را در همان Deployment با New version منتشر کن.');
+   if(nextOffset<offset||(!result.done&&nextOffset===offset))throw new Error('پاسخ مرحله‌بندی ارسال اعلان معتبر نیست.');
    offset=nextOffset;
    if(status)status.textContent='دسته '+batchNumber+' · '+totalSent+' ارسال موفق · '+totalFailed+' ناموفق · '+totalAttempted+' دستگاه بررسی‌شده'+(result.done?'':' · ادامه ارسال…');
   }while(!result.done);
