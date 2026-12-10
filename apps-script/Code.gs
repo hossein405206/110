@@ -1476,6 +1476,32 @@ function findCoachRowByCode(code) {
   }
   return 0;
 }
+function syncMosqueManagerCoachIdentity_(oldCode,newCode,coachName){
+  var oldNormalized=normalizeCoachCode_(oldCode),newNormalized=normalizeCoachCode_(newCode);
+  if(!oldNormalized)return;
+  var sheet=getSheet('مسئولان مسجد'),rows=getSheetObjects('مسئولان مسجد'),headers=HEADERS['مسئولان مسجد'];
+  rows.filter(function(item){return normalizeCoachCode_(item.coachCode)===oldNormalized;}).forEach(function(item){
+    var pos=findRow(sheet,'id',String(item.id||''));if(!pos)return;
+    var values=sheet.getRange(pos,1,1,headers.length).getValues()[0];
+    values[headers.indexOf('coachCode')]=newNormalized;
+    values[headers.indexOf('coachName')]=String(coachName||item.coachName||'');
+    values[headers.indexOf('updatedAt')]=nowIso();
+    sheet.getRange(pos,1,1,headers.length).setValues([values]);
+  });
+}
+
+function deactivateMosqueManagerAssignments_(coachCode){
+  var target=normalizeCoachCode_(coachCode);if(!target)return;
+  var sheet=getSheet('مسئولان مسجد'),rows=getSheetObjects('مسئولان مسجد'),headers=HEADERS['مسئولان مسجد'];
+  rows.filter(function(item){return normalizeCoachCode_(item.coachCode)===target&&truthy(item.active);}).forEach(function(item){
+    var pos=findRow(sheet,'id',String(item.id||''));if(!pos)return;
+    var values=sheet.getRange(pos,1,1,headers.length).getValues()[0];
+    values[headers.indexOf('active')]=false;
+    values[headers.indexOf('updatedAt')]=nowIso();
+    sheet.getRange(pos,1,1,headers.length).setValues([values]);
+  });
+}
+
 function updateCoach(p) {
   var auth=requireToken(p.token,['coach']); if(!auth.isMaster)throw new Error('فقط مربی ارشد می‌تواند مربیان را ویرایش کند');
   var oldCode=normalizeCoachCode_(p.oldCode); var pos=findCoachRowByCode(oldCode); if(!pos)throw new Error('مربی پیدا نشد');
@@ -1486,7 +1512,10 @@ function updateCoach(p) {
   if(!name)throw new Error('نام مربی را وارد کن'); if(!/^09\d{9}$/.test(phone))throw new Error('شماره مربی نامعتبر است'); if(code.length<8)throw new Error('رمز ورود مربی باید دست‌کم ۸ نویسه داشته باشد');
   for(var i=1;i<rows.length;i++){if(i===pos-1)continue;var rr=rows[i];if(normalizeIranMobile_(rr[idx.phone]||'')===phone)throw new Error('این شماره قبلاً ثبت شده');if(normalizeCoachCode_(rr[idx.code])===code)throw new Error('این کد قبلاً استفاده شده');}
   row[idx.name]=name; row[idx.phone]=phone; row[idx.code]=code; row[idx.permissions]=JSON.stringify(normalizePermissions(p.permissions)); row[idx.updatedAt]=nowIso();
-  sheet.getRange(pos,1,1,headers.length).setValues([row]); return {ok:true,item:{name:name,phone:phone,code:code,role:'admin',active:truthy(row[idx.active]),permissions:normalizePermissions(p.permissions)}};
+  sheet.getRange(pos,1,1,headers.length).setValues([row]);
+  if(oldCode!==code)syncMosqueManagerCoachIdentity_(oldCode,code,name);
+  else syncMosqueManagerCoachIdentity_(oldCode,oldCode,name);
+  return {ok:true,item:{name:name,phone:phone,code:code,role:'admin',active:truthy(row[idx.active]),permissions:normalizePermissions(p.permissions)}};
 }
 function setCoachStatus(p) {
   var auth=requireToken(p.token,['coach']); if(!auth.isMaster)throw new Error('فقط مربی ارشد می‌تواند وضعیت مربیان را تغییر دهد');
@@ -1508,6 +1537,7 @@ function deleteCoach(p){
   var row=sheet.getRange(pos,1,1,headers.length).getValues()[0];
   if(String(row[headers.indexOf('role')]||'')==='master')throw new Error('حساب مالک قابل حذف نیست');
   sheet.deleteRow(pos);
+  deactivateMosqueManagerAssignments_(target);
   return {ok:true,deleted:true};
 }
 function updateCoachCode(p) {
@@ -1515,7 +1545,9 @@ function updateCoachCode(p) {
   var oldCode=normalizeCoachCode_(p.oldCode); var pos=findCoachRowByCode(oldCode); if(!pos)throw new Error('مربی پیدا نشد');
   var newCode=normalizeCoachCode_(p.code); if(newCode.length<8)throw new Error('رمز ورود جدید باید دست‌کم ۸ نویسه داشته باشد');
   var rows=getSheetObjects('مربیان'); if(rows.some(function(r){var existing=normalizeCoachCode_(r.code);return existing===newCode && existing!==oldCode;}))throw new Error('این کد قبلاً استفاده شده');
-  var sheet=getSheet('مربیان'), headers=sheet.getDataRange().getValues()[0].map(String), ci=headers.indexOf('code'), ui=headers.indexOf('updatedAt'); var row=sheet.getRange(pos,1,1,headers.length).getValues()[0]; if(String(row[headers.indexOf('role')]||'')==='master')throw new Error('کد مربی ارشد قابل تغییر نیست'); row[ci]=newCode; row[ui]=nowIso(); sheet.getRange(pos,1,1,headers.length).setValues([row]); return {ok:true,code:newCode};
+  var sheet=getSheet('مربیان'), headers=sheet.getDataRange().getValues()[0].map(String), ci=headers.indexOf('code'), ui=headers.indexOf('updatedAt'); var row=sheet.getRange(pos,1,1,headers.length).getValues()[0]; if(String(row[headers.indexOf('role')]||'')==='master')throw new Error('کد مربی ارشد قابل تغییر نیست'); row[ci]=newCode; row[ui]=nowIso(); sheet.getRange(pos,1,1,headers.length).setValues([row]);
+  syncMosqueManagerCoachIdentity_(oldCode,newCode,String(row[headers.indexOf('name')]||''));
+  return {ok:true,code:newCode};
 }
 function ensureOfficialRoles() {
   var sheet = getSheet('مسئولین');
