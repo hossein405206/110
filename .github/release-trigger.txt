@@ -1,1 +1,1 @@
-v1.1.9 — signed release build after Apps Script deployment
+v1.1.9 — retry signed release after allowing optional location permission
