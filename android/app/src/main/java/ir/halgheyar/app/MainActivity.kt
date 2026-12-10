@@ -291,7 +291,7 @@ class MainActivity : ComponentActivity() {
                     callback.invoke(origin, true, false)
                 } else {
                     pendingGeoOrigin = origin; pendingGeoCallback = callback
-                    requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION), 412)
+                    requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 412)
                 }
             }
         }
