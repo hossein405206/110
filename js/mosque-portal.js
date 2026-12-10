@@ -1,1 +1,104 @@
-(function(){'use strict';var $=function(s){return document.querySelector(s)};function member(){return window.KanoonApp&&KanoonApp.session&&KanoonApp.session.getMember()}function msg(t){var e=$('#portalStatus');e.textContent=t;e.classList.remove('hidden')}async function boot(){var m=member();if(!m||!m.token){location.replace('login.html?return=mosque-portal.html');return}try{var p=await KanoonApp.api.post({action:'getMosquePortal',token:m.token});if(!p.selected){location.replace('mosques.html');return}$('#mosqueName').textContent=p.mosque.name;$('#mosqueAddress').textContent=[p.mosque.city,p.mosque.address].filter(Boolean).join(' · ');if(p.approved){$('#applicationText').textContent='عضویت شما تأیید شده است.';$('#featuresCard').classList.remove('locked');$('#featuresCard').setAttribute('aria-disabled','false');$('#featuresCard').querySelectorAll('span').forEach(function(x){x.textContent='✓'});$('#ringList').innerHTML='<div class="status">عضویت در حلقهٔ '+String(p.ringName||'انتخاب‌شده')+' تأیید شده است. امکانات پنل فعال‌اند.</div>';return}if(p.applicationStatus==='در انتظار تایید'){msg('مشخصات شما برای تأیید ارسال شده است. پس از بررسی مربی مجاز، امکانات فعال می‌شوند.');$('#applicationText').textContent='درخواست شما در صف بررسی است.';return}var r=await KanoonApp.api.post({action:'listMosqueRings',token:m.token,mosqueId:p.mosque.id});if(!r.items||!r.items.length){$('#ringList').innerHTML='<p class="muted">هنوز حلقه‌ای برای این مسجد تعریف نشده است. با مسئول مسجد تماس بگیر.</p>';return}$('#ringList').innerHTML=r.items.map(function(x){return '<div class="ring"><div><b>'+escapeHtml(x.name)+'</b><div class="muted">'+escapeHtml(x.description||'')+'</div></div><button data-ring="'+escapeHtml(x.id)+'">ثبت‌نام</button></div>'}).join('');$('#ringList').querySelectorAll('[data-ring]').forEach(function(b){b.addEventListener('click',function(){location.href='ring-registration.html?ringId='+encodeURIComponent(b.dataset.ring)})})}catch(e){msg(e.message||'دریافت اطلاعات پنل انجام نشد.')}}function escapeHtml(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot()})();
+(function () {
+  'use strict';
+
+  const $ = selector => document.querySelector(selector);
+
+  function member() {
+    return window.KanoonApp && KanoonApp.session && KanoonApp.session.getMember();
+  }
+
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+  }
+
+  function showMessage(message) {
+    const status = $('#portalStatus');
+    status.textContent = message;
+    status.classList.remove('hidden');
+  }
+
+  function showApprovedState(portal) {
+    const ringName = escapeHtml(portal.ringName || 'حلقه انتخاب‌شده');
+    $('#applicationText').textContent = 'عضویت شما تأیید شده است؛ حساب شما به این حلقه متصل است.';
+    $('#featuresCard').classList.remove('locked');
+    $('#featuresCard').classList.add('coming-soon');
+    $('#featuresCard').setAttribute('aria-disabled', 'true');
+    $('#featuresCard h2').textContent = 'امکانات تکمیلی در حال آماده‌سازی';
+    $('#featuresCard p').textContent = 'عضویت شما فعال است؛ اما بخش‌های برنامه‌ها، فعالیت‌ها، اطلاعیه‌ها و ارتباط با مربیان هنوز در حال توسعه‌اند و فعلاً قابل استفاده نیستند.';
+    $('#featuresCard').querySelectorAll('.ring span').forEach(span => {
+      span.textContent = 'به‌زودی';
+    });
+    $('#ringList').innerHTML = '<div class="status">عضویت در حلقهٔ ' + ringName + ' تأیید شده است.</div>';
+  }
+
+  async function boot() {
+    const currentMember = member();
+    if (!currentMember || !currentMember.token) {
+      location.replace('login.html?return=mosque-portal.html');
+      return;
+    }
+
+    try {
+      const portal = await KanoonApp.api.post({
+        action: 'getMosquePortal',
+        token: currentMember.token
+      });
+      if (!portal.selected) {
+        location.replace('mosques.html');
+        return;
+      }
+
+      $('#mosqueName').textContent = portal.mosque.name || 'مسجد انتخاب‌شده';
+      $('#mosqueAddress').textContent = [portal.mosque.city, portal.mosque.address].filter(Boolean).join(' · ');
+
+      if (portal.approved) {
+        showApprovedState(portal);
+        return;
+      }
+
+      $('#featuresCard').classList.add('locked');
+      $('#featuresCard').classList.remove('coming-soon');
+      $('#featuresCard').setAttribute('aria-disabled', 'true');
+
+      if (portal.applicationStatus === 'در انتظار تایید') {
+        showMessage('مشخصات شما برای تأیید ارسال شده است. پس از بررسی مربی مجاز، نتیجه در همین صفحه نمایش داده می‌شود.');
+        $('#applicationText').textContent = 'درخواست شما در صف بررسی است.';
+        return;
+      }
+
+      const rings = await KanoonApp.api.post({
+        action: 'listMosqueRings',
+        token: currentMember.token,
+        mosqueId: portal.mosque.id
+      });
+      const items = rings.items || [];
+      if (!items.length) {
+        $('#ringList').innerHTML = '<p class="muted">هنوز حلقه‌ای برای این مسجد تعریف نشده است. با مسئول مسجد تماس بگیر.</p>';
+        return;
+      }
+
+      $('#ringList').innerHTML = items.map(ring =>
+        '<div class="ring"><div><b>' + escapeHtml(ring.name) +
+        '</b><div class="muted">' + escapeHtml(ring.description || '') +
+        '</div></div><button type="button" data-ring="' + escapeHtml(ring.id) +
+        '">ثبت‌نام</button></div>'
+      ).join('');
+
+      $('#ringList').querySelectorAll('[data-ring]').forEach(button => {
+        button.addEventListener('click', () => {
+          location.href = 'ring-registration.html?ringId=' + encodeURIComponent(button.dataset.ring);
+        });
+      });
+    } catch (error) {
+      showMessage(error.message || 'دریافت اطلاعات پنل انجام نشد.');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
