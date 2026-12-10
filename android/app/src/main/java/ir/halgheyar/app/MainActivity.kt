@@ -58,6 +58,19 @@ class MainActivity : FragmentActivity() {
             activity.runOnUiThread { activity.appendPushToInbox(title, body) }
             return true
         }
+
+        fun refreshFcmTokenInOpenApp(token: String): Boolean {
+            val activity = active ?: return false
+            if (!activity.webReady || token.isBlank()) return false
+            val value = JSONObject.quote(token)
+            activity.runOnUiThread {
+                activity.webView.evaluateJavascript(
+                    "window.__halqehRegisterFcmToken && window.__halqehRegisterFcmToken($value);",
+                    null
+                )
+            }
+            return true
+        }
         private const val APP_HOST = "appassets.androidplatform.net"
         private const val HOME_URL = "https://$APP_HOST/assets/site/index.html"
     }
@@ -419,6 +432,9 @@ class MainActivity : FragmentActivity() {
                 super.onPageFinished(view, url)
                 webReady = true
                 drainPendingPushHistory()
+                val savedFcmToken = getSharedPreferences("halqeh_firebase", MODE_PRIVATE)
+                    .getString("fcm_token", "") ?: ""
+                if (savedFcmToken.isNotBlank()) refreshFcmTokenInOpenApp(savedFcmToken)
                 consumePushIntent(intent)
             }
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): android.webkit.WebResourceResponse? {
