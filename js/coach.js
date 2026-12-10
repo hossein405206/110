@@ -70,6 +70,7 @@ function login(){
     throw new Error((r&&r.error)||'پاسخ ورود مربی ناقص است؛ نسخهٔ منتشرشدهٔ Google Apps Script را بررسی کن.');
    }
    state.token=r.token;state.name=String(coach.name||'مربی');state.isMaster=!!coach.isMaster;state.isCampOfficial=false;state.permissions=coach.permissions||{};
+   if(window.HalqehNative&&typeof window.HalqehNative.saveCoachBiometricSession==='function'&&window.HalqehNative.canUseStrongBiometrics&&window.HalqehNative.canUseStrongBiometrics()&&confirm('ورود سریع و امن مربیان با اثر انگشت یا تشخیص چهره فعال شود؟')){var saved=window.HalqehNative.saveCoachBiometricSession(JSON.stringify({token:state.token,name:state.name,isMaster:state.isMaster,permissions:state.permissions}));if(saved)toast('ورود بیومتریک برای این دستگاه فعال شد ✓');}
    // Clear a separately saved camp-official session when logging in as a coach.
    if(window.KanoonApp&&window.KanoonApp.session&&window.KanoonApp.session.clearOfficial)window.KanoonApp.session.clearOfficial();
    sessionRemove('coach_camp_official');
@@ -628,7 +629,13 @@ function setupStaff(){
 function safeInit(name,fn){
  try{fn()}catch(err){if(window.console&&console.error)console.error('[CoachSetup:'+name+']',err);toast('بخشی از پنل کامل بارگذاری نشد؛ صفحه را تازه‌سازی کن',1)}
 }
+function setupCoachBiometric(){
+ var btn=$('#coachBiometricLogin');if(!btn||!window.HalqehNative||typeof window.HalqehNative.hasCoachBiometricSession!=='function')return;
+ btn.hidden=!window.HalqehNative.hasCoachBiometricSession();
+ btn.addEventListener('click',function(){btn.disabled=true;btn.textContent='در انتظار تأیید هویت…';window.__halqehCoachBiometricResult=function(id,payload,error){if(id!=='bio_coach_login')return;btn.disabled=false;btn.textContent='ورود با اثر انگشت';if(error){loginStatus(error,true);return;}try{var saved=JSON.parse(payload||'{}');if(!saved.token)throw new Error('نشست بیومتریک معتبر نیست');state.token=saved.token;state.name=String(saved.name||'مربی');state.isMaster=!!saved.isMaster;state.isCampOfficial=false;state.permissions=saved.permissions||{};sessionSet('coach_token',state.token);sessionSet('coach_name',state.name);sessionSet('coach_master',state.isMaster?'1':'0');sessionSet('coach_permissions',JSON.stringify(state.permissions));var a=$('#coachLogin'),d=$('#coachDashboard'),n=$('#coachName');if(a)a.classList.add('hidden');if(d)d.classList.remove('hidden');if(n)n.textContent=state.name;renderCoachRoleBadge();applyPermissions();load().then(function(){if(state.isMaster)loadCoaches();if(state.isMaster||state.permissions.officials)loadOfficials();if(state.isMaster||state.permissions.feedback)loadFeedback();}).catch(function(e){toast(e.message||'دریافت اطلاعات پنل ناموفق بود',1)});}catch(e){loginStatus(e.message||'ورود بیومتریک ناموفق بود',true)}};window.HalqehNative.authenticateCoachSession('bio_coach_login');});
+}
 function setup(){
+ setupCoachBiometric();
  // Bind login first so errors in optional widgets cannot leave the form unresponsive.
  safeInit('login',login);
  safeInit('schedule',setupSchedule);
