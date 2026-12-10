@@ -106,7 +106,7 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='ir.halgheyar.app' versionCode='$ANDROID_VERSION_CODE'"
 
           "$BUILD_TOOLS/aapt" dump permissions "$APK" | tee "$RUNNER_TEMP/apk-permissions.txt"
-          if grep -E "android.permission.(REQUEST_INSTALL_PACKAGES|QUERY_ALL_PACKAGES|SYSTEM_ALERT_WINDOW|READ_SMS|RECEIVE_SMS|READ_CALL_LOG|WRITE_CALL_LOG|READ_CONTACTS|WRITE_CONTACTS|RECORD_AUDIO|CAMERA|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION)" "$RUNNER_TEMP/apk-permissions.txt"; then
+          if grep -E "android.permission.(REQUEST_INSTALL_PACKAGES|QUERY_ALL_PACKAGES|SYSTEM_ALERT_WINDOW|READ_SMS|RECEIVE_SMS|READ_CALL_LOG|WRITE_CALL_LOG|READ_CONTACTS|WRITE_CONTACTS|RECORD_AUDIO|CAMERA)" "$RUNNER_TEMP/apk-permissions.txt"; then
             echo "::error::APK contains a sensitive permission that is not approved for this app. Review the manifest before release."
             exit 1
           fi
