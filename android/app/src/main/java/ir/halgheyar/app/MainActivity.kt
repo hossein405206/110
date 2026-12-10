@@ -529,8 +529,12 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::container.isInitialized && NotificationManagerCompat.from(this).areNotificationsEnabled()) {
-            container.findViewWithTag<View>("notification-blocked")?.let { container.removeView(it) }
+        if (::container.isInitialized) {
+            if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                container.findViewWithTag<View>("notification-blocked")?.let { container.removeView(it) }
+            } else {
+                showNotificationBlockedScreen()
+            }
         }
     }
 
