@@ -23,6 +23,7 @@ class HalqehFirebaseMessagingService : FirebaseMessagingService() {
             .edit()
             .putString("fcm_token", token)
             .apply()
+        MainActivity.refreshFcmTokenInOpenApp(token)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
