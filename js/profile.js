@@ -450,6 +450,12 @@
     var session = getSession();
     var member = session && session.getMember ? session.getMember() : null;
     var nativeBridge = window.HalqehNative;
+    // Stop account-specific notifications immediately and clear this account's local inbox.
+    try {
+      if (nativeBridge && typeof nativeBridge.setMemberSessionActive === 'function') nativeBridge.setMemberSessionActive(false);
+      if (nativeBridge && typeof nativeBridge.clearPendingPushHistory === 'function') nativeBridge.clearPendingPushHistory();
+    } catch (ignore) {}
+    try { localStorage.removeItem('hy.notice.list'); } catch (ignore) {}
     // Remove this device from the member's push audience before clearing its session.
     if (member && member.token && nativeBridge && typeof nativeBridge.getFcmToken === 'function' && getAPI()) {
       try {
