@@ -74,6 +74,7 @@ function start(){
  $('#mosqueModalClose').addEventListener('click',()=>$('#mosqueModal').classList.remove('open'));
  $('#mosqueModal').addEventListener('click',e=>{if(e.target.id==='mosqueModal')$('#mosqueModal').classList.remove('open')});
  load();
+ loadMyMemberships();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
