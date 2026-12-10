@@ -692,8 +692,10 @@ function setup(){
   if(dashboard)dashboard.classList.remove('hidden');
   if(nameEl)nameEl.textContent=state.name;
   renderCoachRoleBadge();applyPermissions();
+  if(state.isMaster){var restoredOwnerLink=document.getElementById('networkAdminQuickLink');if(restoredOwnerLink){restoredOwnerLink.hidden=false;restoredOwnerLink.style.display='block';}}
   Promise.resolve().then(function(){var client=api();return client&&client.checkBackendVersion?client.checkBackendVersion():null;}).then(function(){return load()}).then(function(){
    if(state.isMaster)loadCoaches();
+   if(state.isMaster&&query.get('return')==='network-admin.html'){location.replace('network-admin.html');return;}
    if((state.isMaster||state.permissions.events)&&!state.isCampOfficial)loadCamps();
    if(state.isMaster||state.permissions.officials)loadOfficials();
    if(state.isMaster||state.permissions.feedback)loadFeedback();
