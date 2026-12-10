@@ -91,7 +91,7 @@
     load();
     try{
       var registration=await api().post({action:'getRingRegistration',token:member.token});
-      if(!registration.registered){location.replace('ring-registration.html?required=1');return;}
+      if(!registration.registered){location.replace('mosque-portal.html?required=1');return;}
     }catch(e){
       console.error('[GameBoot] getRingRegistration failed',e);
       var detail=e&&e.message?String(e.message):'خطای ناشناخته';
