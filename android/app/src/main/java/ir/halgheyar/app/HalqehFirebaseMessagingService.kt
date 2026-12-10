@@ -51,9 +51,11 @@ class HalqehFirebaseMessagingService : FirebaseMessagingService() {
         val openApp = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
+        openApp.putExtra("hy_push_title", title.take(100))
+        openApp.putExtra("hy_push_body", body.take(1000))
         val pendingIntent = PendingIntent.getActivity(
             this,
-            0,
+            (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
             openApp,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
