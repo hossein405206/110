@@ -631,7 +631,7 @@ function safeInit(name,fn){
 }
 function setupCoachBiometric(){
  var btn=$('#coachBiometricLogin');if(!btn||!window.HalqehNative||typeof window.HalqehNative.hasCoachBiometricSession!=='function')return;
- btn.hidden=!window.HalqehNative.hasCoachBiometricSession();
+ btn.hidden=!window.HalqehNative.hasCoachBiometricSession()||!window.HalqehNative.canUseStrongBiometrics||!window.HalqehNative.canUseStrongBiometrics();
  btn.addEventListener('click',function(){btn.disabled=true;btn.textContent='در انتظار تأیید هویت…';window.__halqehCoachBiometricResult=function(id,payload,error){if(id!=='bio_coach_login')return;btn.disabled=false;btn.textContent='ورود با اثر انگشت';if(error){loginStatus(error,true);return;}try{var saved=JSON.parse(payload||'{}');if(!saved.token)throw new Error('نشست بیومتریک معتبر نیست');state.token=saved.token;state.name=String(saved.name||'مربی');state.isMaster=!!saved.isMaster;state.isCampOfficial=false;state.permissions=saved.permissions||{};sessionSet('coach_token',state.token);sessionSet('coach_name',state.name);sessionSet('coach_master',state.isMaster?'1':'0');sessionSet('coach_permissions',JSON.stringify(state.permissions));var a=$('#coachLogin'),d=$('#coachDashboard'),n=$('#coachName');if(a)a.classList.add('hidden');if(d)d.classList.remove('hidden');if(n)n.textContent=state.name;renderCoachRoleBadge();applyPermissions();load().then(function(){if(state.isMaster)loadCoaches();if(state.isMaster||state.permissions.officials)loadOfficials();if(state.isMaster||state.permissions.feedback)loadFeedback();}).catch(function(e){toast(e.message||'دریافت اطلاعات پنل ناموفق بود',1)});}catch(e){loginStatus(e.message||'ورود بیومتریک ناموفق بود',true)}};window.HalqehNative.authenticateCoachSession('bio_coach_login');});
 }
 function setup(){
