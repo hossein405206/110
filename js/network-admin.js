@@ -35,13 +35,16 @@ async function loadProposals(){
  $('#proposalList').querySelectorAll('[data-proposal-status]').forEach(b=>b.onclick=async()=>{try{await call('setMosqueProposalStatus',{id:b.dataset.proposalStatus,status:b.dataset.status});await loadProposals()}catch(e){alert(e.message)}});
 }
 async function loadMemberships(){
- const id=$('#membershipMosque').value;activeMosque=id;if(!id){$('#membershipList').innerHTML='<div class="na-empty">مسجدی انتخاب نشده است.</div>';return}
- try{const r=await call('listMosqueMembershipRequests',{mosqueId:id});const items=r.items||[];$('#statMemberships').textContent=items.length;$('#membershipList').innerHTML=items.length?items.map(x=>'<article class="na-item"><div class="na-item-main"><b>'+esc(x.name)+'</b><small>'+esc(x.phone)+' · '+esc(x.createdAt)+'<br>'+esc(x.message||'بدون توضیح')+'</small><div class="na-actions"><button class="good" data-approve="'+esc(x.id)+'">تأیید عضویت</button><button class="bad" data-reject="'+esc(x.id)+'">رد درخواست</button></div></div></article>').join(''):'<div class="na-empty">درخواست در انتظار بررسی برای این مسجد وجود ندارد.</div>';
- $('#membershipList').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>membershipDecision(b.dataset.approve,'تأیید شد'));
- $('#membershipList').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>membershipDecision(b.dataset.reject,'رد شد'));
- }catch(e){$('#membershipList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
+ const id=$('#membershipMosque').value;activeMosque=id;
+ if(!id){$('#membershipList').innerHTML='<div class="na-empty">مسجدی انتخاب نشده است.</div>';return}
+ try{
+  const r=await call('listMosqueMembers',{mosqueId:id}),items=r.items||[];
+  $('#statMemberships').textContent=items.length;
+  $('#membershipList').innerHTML=items.length?items.map(x=>'<article class="na-item"><div class="na-item-main"><b>'+esc(x.name||'عضو بدون نام')+'</b><small>'+esc(x.phone||'شماره ثبت نشده')+' · عضویت از '+esc(x.joinedAt||'نامشخص')+(x.ringName?' · حلقه: '+esc(x.ringName):'')+'</small></div></article>').join(''):'<div class="na-empty">هنوز عضو تأییدشده‌ای برای این مسجد ثبت نشده است.</div>';
+ }catch(e){
+  $('#membershipList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>';
+ }
 }
-async function membershipDecision(id,status){try{await call('setMosqueMembershipStatus',{mosqueId:activeMosque,id:id,status:status});await loadMemberships();await loadOverview()}catch(e){alert(e.message)}}
 async function loadManagers(){
  try{const r=await call('listMosqueManagers');const items=r.items||[];$('#managerList').innerHTML=items.length?items.map(x=>{const m=mosques.find(z=>z.id===x.mosqueId);return '<div class="na-item"><div class="na-item-main"><b>'+esc(x.coachName)+' · '+esc(x.role)+'</b><small>'+esc(m?m.name:x.mosqueId)+' · '+(x.active?'فعال':'غیرفعال')+'</small></div></div>'}).join(''):'<div class="na-empty">هنوز مسئولی برای مسجدها تعیین نشده است.</div>'}catch(e){$('#managerList').innerHTML='<div class="na-empty">'+esc(e.message)+'</div>'}
 }
