@@ -98,6 +98,7 @@ function login(){
     });
    }
    if(state.isMaster){loadCoaches();var networkLink=document.getElementById('networkAdminQuickLink');if(networkLink){networkLink.hidden=false;networkLink.style.display='block';}}
+   if(state.isMaster&&new URLSearchParams(location.search).get('return')==='network-admin.html'){location.replace('network-admin.html');return;}
    if(state.isMaster||state.permissions.officials)loadOfficials();
    if(state.isMaster||state.permissions.feedback)loadFeedback();
   }catch(err){
