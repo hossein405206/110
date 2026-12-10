@@ -1657,6 +1657,8 @@ function requireApprovedMosqueRingForAction_(payload){
  var member=findMemberByPhone(String(payload.s||''),true);if(!member)throw new Error('حساب عضو پیدا نشد');
  var selected=getSheetObjects('انتخاب مسجد').filter(function(r){return String(r.memberId)===String(member.id);})[0];
  if(!selected)throw new Error('برای استفاده از امکانات، ابتدا مسجد خود را از روی نقشه انتخاب کن.');
+ var activeMosque=getSheetObjects('مساجد').some(function(m){return String(m.id)===String(selected.mosqueId)&&String(m.status)==='فعال';});
+ if(!activeMosque)throw new Error('مسجد انتخاب‌شده در حال حاضر غیرفعال است؛ برای پیگیری با مدیر سامانه تماس بگیر.');
  var approved=getSheetObjects('ثبت‌نام حلقه').some(function(r){return String(r.memberId)===String(member.id)&&String(r.mosqueId)===String(selected.mosqueId)&&String(r.status)==='تایید شد';});
  if(!approved)throw new Error('امکانات پنل پس از تأیید عضویت شما در یکی از حلقه‌های مسجد فعال می‌شوند.');
 }
