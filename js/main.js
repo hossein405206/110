@@ -33,7 +33,7 @@
     TOAST_DURATION: 3200,
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
-    VERSION: '6.42.0',
+    VERSION: '6.46.0',
     BACKEND_VERSION: '4.52.0-mosque-portal-tickets',
     BACKEND_COMPATIBLE_VERSIONS: []
   };
