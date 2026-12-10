@@ -671,6 +671,13 @@
           throw new Error('این کد برای مسئول اردو نیست؛ کد مسئول اردو را وارد کن');
         }
         Session.setOfficial(official, res.token);
+        if (Session.clearMember) Session.clearMember();
+        try {
+          ['coach_token','coach_name','coach_master','coach_permissions','coach_camp_official'].forEach(function (key) { sessionStorage.removeItem(key); });
+          if (window.HalqehNative && window.HalqehNative.setMemberSessionActive) window.HalqehNative.setMemberSessionActive(false);
+          if (window.HalqehNative && window.HalqehNative.clearPendingPushHistory) window.HalqehNative.clearPendingPushHistory();
+          localStorage.removeItem('hy.notice.list');
+        } catch (ignore) {}
 
         Toast.success('خوش آمدی، ' + (official.name || 'مسئول'));
         Logger.info('ورود مسئول:', official);
