@@ -141,15 +141,13 @@ function init(){
    var session=window.KanoonApp&&window.KanoonApp.session;
    if(!session)throw new Error('بخش مدیریت ورود برنامه آماده نیست؛ برنامه را ببند و دوباره باز کن.');
    session.setMember(res.member,res.token);
-   // Register the Android FCM token asynchronously; notification setup never blocks login.
+   // Register the device token through the shared helper; this also records the
+   // token locally so Firebase token refreshes do not cause duplicate requests.
    try {
     var nativeBridge=window.HalqehNative;
-    if(nativeBridge&&typeof nativeBridge.getFcmToken==='function'){
+    if(nativeBridge&&typeof nativeBridge.getFcmToken==='function'&&typeof window.__halqehRegisterFcmToken==='function'){
      Promise.resolve(nativeBridge.getFcmToken()).then(function(nativeToken){
-      nativeToken=String(nativeToken||'');
-      if(nativeToken.length>=50&&nativeToken.length<=4096){
-       return service.post({action:'registerFcmToken',token:res.token,fcmToken:nativeToken});
-      }
+      return window.__halqehRegisterFcmToken(nativeToken,res.token);
      }).catch(function(error){
       if(window.console&&console.warn)console.warn('[HalqehYar] FCM token registration failed:',error&&error.message||'unknown');
      });
