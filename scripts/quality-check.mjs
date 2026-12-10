@@ -92,6 +92,10 @@ if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
 const attrPattern = /\b(?:src|href)\s*=\s*(["'])(.*?)\1/gi;
 for (const page of htmlFiles) {
   const html = fs.readFileSync(page, 'utf8');
+  const themeColorCount = [...html.matchAll(/<meta\\b[^>]*name=["']theme-color["']/gi)].length;
+  if (themeColorCount > 1) errors.push('Duplicate theme-color meta tags: ' + path.relative(root, page));
+  const viewportCount = [...html.matchAll(/<meta\\b[^>]*name=["']viewport["']/gi)].length;
+  if (viewportCount > 1) errors.push('Duplicate viewport meta tags: ' + path.relative(root, page));
   for (const match of html.matchAll(attrPattern)) {
     const raw = match[2].trim();
     if (!raw || raw.startsWith('#') || raw.includes("'+") || raw.includes('\${') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) continue;
