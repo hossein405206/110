@@ -68,6 +68,10 @@
         return;
       }
 
+      if (new URLSearchParams(location.search).get('required') === '1') {
+        showMessage('برای ورود به بازی، ابتدا یکی از حلقه‌های این مسجد را انتخاب و فرم عضویت را تکمیل کن.');
+      }
+
       const rings = await KanoonApp.api.post({
         action: 'listMosqueRings',
         token: currentMember.token,
