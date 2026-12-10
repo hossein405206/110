@@ -543,9 +543,8 @@ function sendPushNotification_(p) {
       payload: JSON.stringify({
         message: {
           token: String(row.token),
-          notification: { title: title, body: body },
           data: { title: title, body: body, source: 'halqehyar' },
-          android: { priority: 'HIGH', notification: { channel_id: 'halqeh_notifications' } }
+          android: { priority: 'HIGH' }
         }
       }),
       muteHttpExceptions: true
