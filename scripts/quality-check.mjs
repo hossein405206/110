@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -6,6 +7,7 @@ const root = process.cwd();
 const errors = [];
 const htmlFiles = [];
 const jsFiles = [];
+const gsFiles = [];
 
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -15,17 +17,32 @@ function walk(dir) {
     else if (entry.isFile()) {
       if (entry.name.endsWith('.html')) htmlFiles.push(full);
       if (entry.name.endsWith('.js')) jsFiles.push(full);
+      if (entry.name.endsWith('.gs')) gsFiles.push(full);
     }
   }
 }
 
 walk(root);
 
-for (const file of jsFiles) {
+function checkJavaScript(file, label) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
-    errors.push(`JavaScript syntax: ${path.relative(root, file)}\n${result.stderr || result.stdout}`);
+    errors.push('JavaScript syntax: ' + label + '\n' + (result.stderr || result.stdout));
   }
+}
+
+for (const file of jsFiles) checkJavaScript(file, path.relative(root, file));
+
+// Apps Script files use JavaScript syntax too; check them as temporary .js files.
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'halqeyar-quality-'));
+try {
+  for (const file of gsFiles) {
+    const tempFile = path.join(tempRoot, path.basename(file) + '.js');
+    fs.writeFileSync(tempFile, fs.readFileSync(file, 'utf8'), 'utf8');
+    checkJavaScript(tempFile, path.relative(root, file));
+  }
+} finally {
+  fs.rmSync(tempRoot, { recursive: true, force: true });
 }
 
 const attrPattern = /\b(?:src|href)\s*=\s*(["'])(.*?)\1/gi;
@@ -34,19 +51,34 @@ for (const page of htmlFiles) {
   for (const match of html.matchAll(attrPattern)) {
     const raw = match[2].trim();
     if (!raw || raw.startsWith('#') || raw.includes("'+") || raw.includes('\${') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) continue;
-    const clean = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
+    let clean;
+    try { clean = decodeURIComponent(raw.split(/[?#]/, 1)[0]); }
+    catch (_) { errors.push('Invalid URL encoding: ' + path.relative(root, page) + ' → ' + raw); continue; }
     if (!clean || clean.startsWith('/')) continue;
     const target = path.resolve(path.dirname(page), clean);
     if (!target.startsWith(root + path.sep) || !fs.existsSync(target)) {
-      errors.push(`Missing local asset/link: ${path.relative(root, page)} → ${raw}`);
+      errors.push('Missing local asset/link: ' + path.relative(root, page) + ' → ' + raw);
     }
+  }
+
+  // Catch duplicate static IDs before they break selectors and event wiring.
+  const markup = html
+    .replace(/<!--[\\s\\S]*?-->/g, '')
+    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, '')
+    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, '');
+  const seenIds = new Set();
+  for (const match of markup.matchAll(/\\bid\\s*=\\s*(["'])(.*?)\\1/gi)) {
+    const id = match[2];
+    if (!id) continue;
+    if (seenIds.has(id)) errors.push('Duplicate HTML id: ' + path.relative(root, page) + ' → ' + id);
+    seenIds.add(id);
   }
 }
 
-console.log(`Quality check: ${jsFiles.length} JavaScript files, ${htmlFiles.length} HTML pages checked.`);
+console.log('Quality check: ' + jsFiles.length + ' JavaScript files, ' + gsFiles.length + ' Apps Script files, ' + htmlFiles.length + ' HTML pages checked.');
 if (errors.length) {
   console.error(errors.join('\n\n'));
   process.exitCode = 1;
 } else {
-  console.log('All JavaScript syntax and local HTML references passed.');
+  console.log('JavaScript/Apps Script syntax, duplicate IDs and local HTML references passed.');
 }
