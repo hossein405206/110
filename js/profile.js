@@ -456,6 +456,7 @@
         var fcmToken = String(nativeBridge.getFcmToken() || '');
         if (fcmToken.length >= 50 && fcmToken.length <= 4096) {
           await getAPI().post({ action: 'unregisterFcmToken', token: member.token, fcmToken: fcmToken });
+          try { localStorage.removeItem('hy.fcm.registered.token'); } catch (ignore) {}
         }
       } catch (error) {
         if (window.console && console.warn) console.warn('[HalqehYar] Device notification logout cleanup failed.');
