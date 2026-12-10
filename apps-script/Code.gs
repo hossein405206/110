@@ -2596,7 +2596,7 @@ function publicMember(r) {
 /* -------------------------------------------------------------------------- */
 
 function normalizeEventTargetPage_(value) {
-  var allowed = ['activities.html','register.html','game.html','ring-registration.html','schedule.html','index.html'];
+  var allowed = ['activities.html','register.html','game.html','mosques.html','schedule.html','index.html'];
   var target = String(value || '').trim();
   return allowed.indexOf(target) >= 0 ? target : 'activities.html';
 }
