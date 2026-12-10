@@ -446,16 +446,29 @@
      Logout
      ══════════════════════════════════════════════════════════════════════ */
 
-  function doLogout() {
+  async function doLogout() {
     var session = getSession();
+    var member = session && session.getMember ? session.getMember() : null;
+    var nativeBridge = window.HalqehNative;
+    // Remove this device from the member's push audience before clearing its session.
+    if (member && member.token && nativeBridge && typeof nativeBridge.getFcmToken === 'function' && getAPI()) {
+      try {
+        var fcmToken = String(nativeBridge.getFcmToken() || '');
+        if (fcmToken.length >= 50 && fcmToken.length <= 4096) {
+          await getAPI().post({ action: 'unregisterFcmToken', token: member.token, fcmToken: fcmToken });
+        }
+      } catch (error) {
+        if (window.console && console.warn) console.warn('[HalqehYar] Device notification logout cleanup failed.');
+      }
+    }
     if (session) {
       session.clearMember();
       session.clearOfficial();
     }
     toast('با موفقیت خارج شدی');
     setTimeout(function () {
-      location.href = 'index.html';
-    }, 700);
+      location.replace('login.html');
+    }, 450);
   }
 
   function setupLogout() {
