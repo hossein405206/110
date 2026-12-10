@@ -196,3 +196,23 @@
 #coachDashboard.coach-panel-paged .coach-panel.coach-page-active:not(.hidden){display:block!important}
 #coachDashboard .coach-quick-nav{position:relative}
 #coachDashboard .coach-quick-link{min-width:0}
+
+
+/* Workspace navigation: shared visual language for mosque managers and the owner console. */
+.coach-page .coach-workspace-link{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+ min-height:48px!important;margin:0 0 12px!important;padding:12px 15px!important;
+ border:1px solid var(--coach-line)!important;border-radius:15px!important;
+ background:var(--coach-card)!important;color:var(--coach-accent)!important;
+ font-size:.76rem!important;font-weight:850!important;text-decoration:none!important;
+ box-shadow:0 5px 16px rgba(22,51,67,.04)!important;
+ transition:transform .18s ease,border-color .18s ease,background .18s ease!important;
+}
+.coach-page .coach-workspace-link--owner{
+ border-color:rgba(23,132,119,.25)!important;
+ background:linear-gradient(115deg,var(--coach-card),rgba(23,132,119,.08))!important;
+}
+.coach-page .coach-workspace-link:hover{transform:translateY(-1px);border-color:var(--coach-accent)!important}
+.coach-page .coach-workspace-link:focus-visible{outline:3px solid rgba(23,132,119,.28);outline-offset:3px}
+.coach-page .coach-workspace-link[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.coach-page .coach-workspace-link{transition:none!important}}
