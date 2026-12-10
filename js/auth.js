@@ -141,6 +141,12 @@ function init(){
    var session=window.KanoonApp&&window.KanoonApp.session;
    if(!session)throw new Error('بخش مدیریت ورود برنامه آماده نیست؛ برنامه را ببند و دوباره باز کن.');
    session.setMember(res.member,res.token);
+   try {
+    ['coach_token','coach_name','coach_master','coach_permissions','coach_camp_official'].forEach(function(key){sessionStorage.removeItem(key);});
+   } catch (ignore) {}
+   try {
+    if(window.HalqehNative&&typeof window.HalqehNative.setMemberSessionActive==='function')window.HalqehNative.setMemberSessionActive(true);
+   } catch (ignore) {}
    // Register the device token through the shared helper; this also records the
    // token locally so Firebase token refreshes do not cause duplicate requests.
    try {
