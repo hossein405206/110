@@ -82,7 +82,8 @@ if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
   const requiredActions = [
     'registerFcmToken', 'unregisterFcmToken', 'sendPushNotification',
     'listMosqueMembers', 'listRingRegistrations', 'setRingRegistrationStatus',
-    'getMosquePortal', 'listMosqueRings'
+    'getMosquePortal', 'listMosqueRings',
+    'getArcadeCatalog', 'getArcadeCoachStats', 'saveArcadeCatalog', 'startArcadeRun', 'submitArcadeRun'
   ];
   for (const action of requiredActions) {
     if (!backend.includes("'" + action + "'")) errors.push('Missing backend action: ' + action);
