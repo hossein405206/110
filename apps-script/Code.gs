@@ -2117,9 +2117,9 @@ function getMyAchievements_(p) {
   var best = Math.max(0, Number(member.bestScore || 0));
   var milestones = [
     { id: 'first-flight', title: 'اولین پرواز', description: 'ثبت نخستین رکورد معتبر در بازی', threshold: 1 },
-    { id: 'score-10', title: 'عبور از ۱۰ مانع', description: 'ثبت رکورد ۱۰ یا بیشتر', threshold: 10 },
-    { id: 'score-25', title: 'پرواز حرفه‌ای', description: 'ثبت رکورد ۲۵ یا بیشتر', threshold: 25 },
-    { id: 'score-50', title: 'استاد پرواز', description: 'ثبت رکورد ۵۰ یا بیشتر', threshold: 50 }
+    { id: 'score-100', title: 'عبور از ۱۰۰ مانع', description: 'ثبت رکورد ۱۰۰ یا بیشتر', threshold: 100 },
+    { id: 'score-250', title: 'پرواز حرفه‌ای', description: 'ثبت رکورد ۲۵۰ یا بیشتر', threshold: 250 },
+    { id: 'score-500', title: 'استاد پرواز', description: 'ثبت رکورد ۵۰۰ یا بیشتر', threshold: 500 }
   ];
   var achievements = milestones.map(function(item) {
     return { id:item.id, title:item.title, description:item.description,
