@@ -658,7 +658,7 @@ function isPostOnlyAuthenticatedReadAction_(action) {
   return [
     'listSystemErrors', 'listFeedback', 'listActivityReportsManage',
     'listCoaches', 'listOfficialsManage', 'getRingRegistration',
-    'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'getMyAchievements', 'getFollowSummary', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
+    'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'getMyAchievements', 'getFollowSummary', 'getFollowList', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
     'getAttendanceMemberHistory', 'listMonthlyAttendance', 'listWarnings', 'listRegistrations', 'listCampPaymentReceipts',
     'getDashboard', 'listWeeklySessions', 'listWeeklySessionsManage', 'listWeeklySessionReceipts',
     'listMyMosqueMemberships', 'listMosquesAdmin', 'listMosqueProposals', 'listMosqueMembershipRequests', 'listMosqueManagers', 'listMosqueMembers', 'getMosquePortal', 'listMosqueRings', 'getMyFeedbackTickets', 'listMyManagedMosques'
@@ -737,6 +737,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'getPublicMemberProfile') return getPublicMemberProfile_(p);
   if (action === 'getMyAchievements') return getMyAchievements_(p);
   if (action === 'getFollowSummary') return getFollowSummary_(p);
+  if (action === 'getFollowList') return getFollowList_(p);
 
 
   if (action === 'getMyGameRole') {
@@ -2150,6 +2151,19 @@ function getFollowSummary_(p) {
     following:rows.filter(function(r){return String(r.followerId)===targetId;}).length,
     isFollowing:rows.some(function(r){return String(r.followerId)===String(me.id)&&String(r.followingId)===targetId;}),
     isSelf:String(me.id)===targetId};
+}
+
+function getFollowList_(p) {
+  var me=activeMemberForToken_(p.token).member;
+  var targetId=String(p.memberId||me.id);
+  var direction=String(p.direction||'followers');
+  if(['followers','following'].indexOf(direction)<0)throw new Error('نوع فهرست معتبر نیست');
+  var members=getSheetObjects('اعضا'),target=members.filter(function(m){return String(m.id)===targetId&&truthy(m.active);})[0];
+  if(!target)throw new Error('پروفایل عضو پیدا نشد');
+  var rows=memberFollowRows_().filter(function(r){return direction==='followers'?String(r.followingId)===targetId:String(r.followerId)===targetId;});
+  var ids=rows.map(function(r){return direction==='followers'?String(r.followerId):String(r.followingId);});
+  var byId={};members.forEach(function(m){byId[String(m.id)]=m;});
+  return {ok:true,direction:direction,items:ids.map(function(id){var m=byId[id];return m&&truthy(m.active)?{id:id,displayName:String(m.nickname||'عضو'),profileImage:String(m.profileImage||'')}:null;}).filter(Boolean).slice(0,100)};
 }
 
 function setMemberFollow_(p, follow) {
