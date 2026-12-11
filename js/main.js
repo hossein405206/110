@@ -1533,7 +1533,7 @@ async function applyMembershipGate() {
        var href=(a.getAttribute('href')||'').split('?')[0].split('#')[0].split('/').pop();
        if(restricted.indexOf(href)>=0){a.hidden=true;a.style.setProperty('display','none','important');a.setAttribute('aria-hidden','true')}
      });
-     ['.app-events-section','.home-week-strip','.app-quick-section'].forEach(function(selector){
+     ['.app-events-section','.home-week-strip','.app-quick-section','.home-game-feature'].forEach(function(selector){
        document.querySelectorAll(selector).forEach(function(el){el.hidden=true;el.setAttribute('aria-hidden','true')});
      });
      var actions=document.querySelector('.home-intro__actions');
