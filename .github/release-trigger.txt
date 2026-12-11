@@ -1,1 +1,1 @@
-v1.2.0 — owner console and mosque-targeted notifications
+v1.2.1 — arcade social UI and follow interactions
