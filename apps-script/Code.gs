@@ -3793,6 +3793,7 @@ function equipGameCosmetic_(p) {
 }
 function startGameRun_(p) {
   var auth = requireToken(p.token, ['member']);
+  if (!arcadeCatalog_().some(function(g){return g.id==='flappy'&&g.enabled;})) throw new Error('بازی پرنده در حال حاضر غیرفعال است');
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
   if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
@@ -4460,7 +4461,7 @@ function arcadeCatalog_(){
  var saved={};try{saved=JSON.parse(String(getSetting('arcadeCatalog')||'{}'))||{};}catch(e){saved={};}
  return ARCADE_DEFAULTS_.map(function(base){
   var item=saved[base.id]||{};
-  return {id:base.id,title:base.title,description:base.description,url:base.url,kind:base.kind,enabled:base.id==='flappy'?true:item.enabled!==false};
+  return {id:base.id,title:base.title,description:base.description,url:base.url,kind:base.kind,enabled:item.enabled!==false};
  });
 }
 function getArcadeCatalog_(){
@@ -4472,13 +4473,13 @@ function getArcadeCatalog_(){
 function saveArcadeCatalog_(p){
  masterNetworkAuth_(p.token);
  if(!Array.isArray(p.games))throw new Error('فهرست بازی‌ها معتبر نیست');
- var allowed={quiz:true,memory:true},next={};
+ var allowed={flappy:true,quiz:true,memory:true},next={};
  p.games.forEach(function(g){
   var id=String(g&&g.id||'');
   if(!allowed[id])throw new Error('شناسه بازی معتبر نیست');
   next[id]={enabled:g.enabled===true};
  });
- ['quiz','memory'].forEach(function(id){if(!next[id])next[id]={enabled:false};});
+ ['flappy','quiz','memory'].forEach(function(id){if(!next[id])next[id]={enabled:false};});
  setSetting('arcadeCatalog',JSON.stringify(next));
  return {ok:true,games:arcadeCatalog_()};
 }
