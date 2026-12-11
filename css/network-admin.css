@@ -279,3 +279,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .na-section.active,.na-head{animation:none!important}
   .na-tabs button,.na-head a{transition:none!important}
 }
+
+.na-game-toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid #dce6e4;border-radius:16px;background:#fff;margin:10px 0;cursor:pointer}
+.na-game-toggle span{display:grid;gap:5px}.na-game-toggle strong{font-size:15px}.na-game-toggle small{color:#667;line-height:1.7}
+.na-game-toggle input{width:22px;height:22px;accent-color:#16877b;flex:0 0 auto}
+.na-game-board{padding:12px 0;border-bottom:1px solid #e1e8e7}.na-game-board h3{margin:0 0 10px}.na-game-board p{display:flex;gap:10px;align-items:center;margin:7px 0;padding:8px 10px;border-radius:10px;background:#f5f8f7}.na-game-board p strong{margin-inline-start:auto}.na-game-board .na-empty{display:block}
+.na-game-toggle:focus-within{border-color:#16877b}
+@media(prefers-reduced-motion:no-preference){.na-game-toggle{transition:border-color .18s ease,transform .18s ease}.na-game-toggle:hover{transform:translateY(-1px)}}
