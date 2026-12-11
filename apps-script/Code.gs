@@ -1166,6 +1166,7 @@ function handlePost(p) {
     return saveGamePrize(String(p.prize || '').trim());
   }
 
+  if (action === 'getArcadeCoachStats') return getArcadeCoachStats_(p);
   if (action === 'saveArcadeCatalog') return saveArcadeCatalog_(p);
   if (action === 'startArcadeRun') return startArcadeRun_(p);
   if (action === 'submitArcadeRun') return submitArcadeRun_(p);
@@ -4547,4 +4548,22 @@ function submitArcadeRun_(p){
  var result={ok:true,score:score,saved:saved,leaderboard:getArcadeCatalog_().leaderboards.filter(function(x){return x.gameId===gameId;})[0].items};
  cache.put('ARCADE_RESULT_'+runId,JSON.stringify(result),1200);
  return result;
+}
+
+
+function getArcadeCoachStats_(p){
+ var auth=requireCoachPermission(p.token,'game'),allowed={},members=getSheetObjects('اعضا');
+ if(auth.isMaster){members.forEach(function(m){allowed[String(m.id)]=m;});}
+ else{
+  var mosqueIds={};getSheetObjects('مسئولان مسجد').forEach(function(x){if(normalizeCoachCode_(x.coachCode)===normalizeCoachCode_(auth.subject)&&truthy(x.active))mosqueIds[String(x.mosqueId)]=true;});
+  getSheetObjects('عضویت‌های مسجد').forEach(function(x){if(mosqueIds[String(x.mosqueId)]&&String(x.status)==='تأیید شد')allowed[String(x.memberId)]=true;});
+  getSheetObjects('ثبت‌نام حلقه').forEach(function(x){if(mosqueIds[String(x.mosqueId)]&&['تایید شد','تأیید شد'].indexOf(String(x.status))>=0)allowed[String(x.memberId)]=true;});
+  var memberMap={};members.forEach(function(m){memberMap[String(m.id)]=m;});
+  Object.keys(allowed).forEach(function(id){allowed[id]=memberMap[id]||true;});
+ }
+ var week=currentWeekKey(),multi=getSheetObjects('بازی‌های چندگانه').filter(function(r){return normalizeGameWeekKey_(r.weekKey)===week&&!!allowed[String(r.memberId)];});
+ var arcade=arcadeCatalog_().filter(function(g){return g.id!=='flappy';}).map(function(g){return {gameId:g.id,title:g.title,items:multi.filter(function(r){return String(r.gameId)===g.id;}).sort(function(a,b){return Number(b.score||0)-Number(a.score||0);}).slice(0,10).map(function(r){return {playerName:String(r.playerName||'عضو'),score:Number(r.score||0)};})};});
+ var flappy=getSheetObjects('بازی').filter(function(r){return normalizeGameWeekKey_(r.weekKey)===week&&!!allowed[String(r.memberId)];}).sort(function(a,b){return Number(b.score||0)-Number(a.score||0);}).slice(0,10).map(function(r){return {playerName:String(r.playerName||'عضو'),score:Number(r.score||0)};});
+ arcade.unshift({gameId:'flappy',title:'پرنده رو رد کن',items:flappy});
+ return {ok:true,weekKey:week,games:arcade,scope:auth.isMaster?'global':'managed-mosques'};
 }

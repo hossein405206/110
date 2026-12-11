@@ -147,12 +147,21 @@ function isCurrentAttendanceTrend(items,today){
  var last=items[items.length-1]||{};
  return String(last.date||'').slice(0,10)===String(today).slice(0,10)&&items.every(function(item){return /^\d{4}-\d{2}-\d{2}$/.test(String(item.date||''));});
 }
-async function load(){
+async 
+function loadArcadeCoachStats(){
+ var box=$('#coachArcadeStats');if(!box||!state.token)return Promise.resolve();
+ return api().post({action:'getArcadeCoachStats',token:state.token}).then(function(r){
+  var groups=Array.isArray(r.games)?r.games:[];
+  box.innerHTML=groups.map(function(g){return '<section class="coach-arcade-group"><h4>'+esc(g.title)+'</h4>'+(g.items&&g.items.length?g.items.map(function(x,i){return '<p><span>'+String(i+1)+'</span><strong>'+esc(x.playerName)+'</strong><b>'+Number(x.score||0)+'</b></p>'}).join(''):'<p class="muted">هنوز رکوردی ثبت نشده است.</p>')+'</section>'}).join('')||'<p class="muted">آماری برای این مسجدها وجود ندارد.</p>';
+ }).catch(function(e){box.textContent=e.message||'دریافت آمار بازی ناموفق بود';});
+}
+
+function load(){
  if(state.isCampOfficial){await loadCamps();await loadCampPaymentReceipts();return;}
  var r=await api().post({action:'getDashboard',token:state.token});state.data=r;state.events=r.events||[];
  // Ignore a stale/malformed trend payload; rebuild from the dashboard attendance rows instead.
  var trend=isCurrentAttendanceTrend(r.attendanceTrend,r.today)?r.attendanceTrend:buildAttendanceTrendFallback(r.attendance||[]);
- renderAttendanceTrend(trend);renderStats(r.stats);renderEvents(state.events);renderRegs(r.registrations||[]);renderRecentMembers(r.recentMembers||[]);renderRingRegs(r.ringRegistrations||[]);renderAttendance(r.attendance||[]);renderWarnings(r.warnings||[]);$('#gamePrize').value=r.prize||'به بیشترین رکورد هفته جایزه داده می شود';if(state.isMaster||state.permissions.events){loadActivityReports();loadCamps();}}
+ renderAttendanceTrend(trend);renderStats(r.stats);renderEvents(state.events);renderRegs(r.registrations||[]);renderRecentMembers(r.recentMembers||[]);renderRingRegs(r.ringRegistrations||[]);renderAttendance(r.attendance||[]);renderWarnings(r.warnings||[]);$('#gamePrize').value=r.prize||'به بیشترین رکورد هفته جایزه داده می شود';if(state.isMaster||state.permissions.game)loadArcadeCoachStats();if(state.isMaster||state.permissions.events){loadActivityReports();loadCamps();}}
 
 function renderAttendanceTrend(items){
  var chart=$('#attendanceTrendChart'),summary=$('#attendanceTrendSummary');if(!chart)return;
@@ -676,6 +685,7 @@ function setup(){
   if(newEventBtn)newEventBtn.onclick=function(){openEditor(null)};
   if(cancelEventBtn)cancelEventBtn.onclick=function(){$('#eventEditor').classList.add('hidden')};
   if(saveEventBtn)saveEventBtn.onclick=saveEvent;
+  var refreshArcadeStats=$('#refreshArcadeCoachStats');if(refreshArcadeStats)refreshArcadeStats.onclick=loadArcadeCoachStats;
   var savePrizeBtn=$('#savePrizeBtn');
   if(savePrizeBtn)savePrizeBtn.onclick=function(){api().post({action:'saveGamePrize',token:state.token,prize:$('#gamePrize').value.trim()}).then(function(){toast('جایزه ذخیره شد ✓')}).catch(function(err){toast(err.message,1)})};
   var logoutBtn=$('#coachLogout');
