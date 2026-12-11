@@ -1263,7 +1263,6 @@ html:root body .game-page .game-shell .btn-submit {
   background: var(--ds-brand-gradient) !important;
   box-shadow: 0 8px 20px color-mix(in srgb, var(--ds-jade) 20%, transparent) !important;
 }
-html:root body .game-page .game-page .section-heading h2,
 html:root body .game-page .section-heading h2 {
   color: var(--ds-ink) !important;
 }
@@ -1425,3 +1424,24 @@ html:root body .na-shell .na-alert {
     min-width: 44px;
   }
 }
+
+/* Accessibility preference flags are shared by Settings and the early app boot. */
+:root[data-high-contrast="true"] :where(button,a,input,select,textarea,[role="button"],.card,.na-panel,.coach-panel,.settings-group){border-color:currentColor!important}
+:root[data-high-contrast="true"] :where(button,a,input,select,textarea,[role="button"]){outline-offset:3px}
+:root[data-compact="true"] :where(.app-section-heading,.profile-section-heading,.coach-section-heading,.panel-head){margin-block-end:10px}
+:root[data-compact="true"] :where(.card,.coach-panel,.na-panel,.settings-group,.profile-info){padding:clamp(10px,2.5vw,14px)!important}
+:root[data-reduce-motion="true"] *, :root[data-reduce-motion="true"] *::before, :root[data-reduce-motion="true"] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+/* Settings page uses the same jade palette as every other workspace. */
+:root .hy-settings-page{background:var(--ds-bg)!important;color:var(--ds-ink)!important}
+:root .settings-group{background:var(--ds-paper)!important;border-color:var(--ds-line)!important;box-shadow:var(--ds-sh-1)!important}
+:root .settings-group h2,:root .settings-kicker,:root .settings-link strong,:root .font-size-control button{color:var(--ds-jade)!important}
+:root .settings-row,:root .settings-toggle,:root .settings-link{border-color:var(--ds-line)!important}
+:root .settings-row b,:root .settings-toggle b,:root .settings-link b,:root .settings-intro h1{color:var(--ds-ink)!important}
+:root .settings-row small,:root .settings-toggle small,:root .settings-link small,:root .settings-intro p,:root .settings-hint{color:var(--ds-muted)!important}
+:root .settings-row select{background:var(--ds-paper)!important;border-color:var(--ds-line-2)!important;color:var(--ds-ink)!important}
+:root .settings-toggle input:checked+i{background:var(--ds-jade)!important}
+:root .settings-reset button{background:color-mix(in srgb,var(--ds-danger) 8%,var(--ds-paper))!important;border-color:color-mix(in srgb,var(--ds-danger) 38%,var(--ds-line))!important;color:var(--ds-danger)!important}
+:root[data-theme="dark"] .hy-settings-page{background:var(--ds-bg)!important}
+:root[data-theme="dark"] .settings-group{background:var(--ds-paper)!important}
+:root[data-theme="dark"] .settings-row select{background:var(--ds-sunk)!important;color:var(--ds-ink)!important}
+:root[data-theme="dark"] .settings-reset button{background:color-mix(in srgb,var(--ds-danger) 12%,var(--ds-paper))!important;color:var(--ds-danger)!important}

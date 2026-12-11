@@ -10,7 +10,7 @@ const pref=read();
 const resolveTheme=()=>!pref.theme||pref.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(pref.theme==='dark'?'dark':'light');
 document.documentElement.dataset.theme=resolveTheme();
 document.documentElement.style.setProperty('--app-font-scale',String(pref.scale||1));
-['reduceMotion','highContrast','compact'].forEach(k=>{const a=k==='reduceMotion'?'reduceMotion':k==='highContrast'?'highContrast':'compact';if(pref[k])document.documentElement.dataset[a]='true'});
+const preferenceAttributes={reduceMotion:'data-reduce-motion',highContrast:'data-high-contrast',compact:'data-compact'};Object.keys(preferenceAttributes).forEach(k=>{if(pref[k])document.documentElement.setAttribute(preferenceAttributes[k],'true');else document.documentElement.removeAttribute(preferenceAttributes[k])});
 if(window.matchMedia){const mq=matchMedia('(prefers-color-scheme: dark)'),sync=()=>{if(!pref.theme||pref.theme==='system')document.documentElement.dataset.theme=resolveTheme()};if(mq.addEventListener)mq.addEventListener('change',sync);else if(mq.addListener)mq.addListener(sync)}
 document.documentElement.classList.add('halqeyar-app-ready');if(window.HalqehNative&&window.HalqehNative.setSystemBarsDark)window.HalqehNative.setSystemBarsDark(document.documentElement.dataset.theme==='dark');
 const icons={

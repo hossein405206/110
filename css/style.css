@@ -3146,7 +3146,7 @@ a,button{touch-action:manipulation}
 
 /* Global accessibility preferences: scale the complete interface consistently */
 :root{--app-font-scale:1}
-body{zoom:var(--app-font-scale,1)}
+/* Font scaling is applied once through the root font size above; body zoom would double-scale the UI. */
 :root[data-high-contrast="true"] :is(button,a,input,select,textarea,[role="button"]){outline-offset:2px}
 :root[data-high-contrast="true"] :is(.app-card,.card,.settings-group,.auth-direct-card,.app-quick-card){border-width:2px!important;border-color:currentColor!important}
 :root[data-compact="true"] :is(.app-home-screen,.app-content,.page-content){gap:12px!important}
