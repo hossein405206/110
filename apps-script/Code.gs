@@ -657,7 +657,7 @@ function isPostOnlyAuthenticatedReadAction_(action) {
   return [
     'listSystemErrors', 'listFeedback', 'listActivityReportsManage',
     'listCoaches', 'listOfficialsManage', 'getRingRegistration',
-    'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
+    'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'getMyAchievements', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
     'getAttendanceMemberHistory', 'listMonthlyAttendance', 'listWarnings', 'listRegistrations', 'listCampPaymentReceipts',
     'getDashboard', 'listWeeklySessions', 'listWeeklySessionsManage', 'listWeeklySessionReceipts',
     'listMyMosqueMemberships', 'listMosquesAdmin', 'listMosqueProposals', 'listMosqueMembershipRequests', 'listMosqueManagers', 'listMosqueMembers', 'getMosquePortal', 'listMosqueRings', 'getMyFeedbackTickets', 'listMyManagedMosques'
@@ -734,6 +734,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'getCampConsentUrl') return {ok:true,url:getSetting('campConsentUrl')};
   if (action === 'getGameWallet') return getGameWallet_(p);
   if (action === 'getPublicMemberProfile') return getPublicMemberProfile_(p);
+  if (action === 'getMyAchievements') return getMyAchievements_(p);
 
 
   if (action === 'getMyGameRole') {
@@ -2107,6 +2108,26 @@ function addMemberInternal(o) {
   };
   sheet.appendRow(rowToArray('اعضا', row));
   return row;
+}
+
+function getMyAchievements_(p) {
+  var auth = requireToken(String(p.token || ''), ['member']);
+  var member = findMemberByPhone(auth.subject, true);
+  if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
+  var best = Math.max(0, Number(member.bestScore || 0));
+  var milestones = [
+    { id: 'first-flight', title: 'اولین پرواز', description: 'ثبت نخستین رکورد معتبر در بازی', threshold: 1 },
+    { id: 'score-10', title: 'عبور از ۱۰ مانع', description: 'ثبت رکورد ۱۰ یا بیشتر', threshold: 10 },
+    { id: 'score-25', title: 'پرواز حرفه‌ای', description: 'ثبت رکورد ۲۵ یا بیشتر', threshold: 25 },
+    { id: 'score-50', title: 'استاد پرواز', description: 'ثبت رکورد ۵۰ یا بیشتر', threshold: 50 }
+  ];
+  var achievements = milestones.map(function(item) {
+    return { id:item.id, title:item.title, description:item.description,
+      unlocked:best >= item.threshold, progress:Math.min(best,item.threshold), target:item.threshold };
+  });
+  return {ok:true,bestScore:best,
+    unlockedCount:achievements.filter(function(item){return item.unlocked;}).length,
+    totalCount:achievements.length,achievements:achievements};
 }
 
 function getPublicMemberProfile_(p){
