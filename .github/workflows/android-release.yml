@@ -8,14 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "نسخه، مانند 1.2.0"
+        description: "نسخه، مانند 1.2.1"
         required: true
-        default: "1.2.0"
+        default: "1.2.1"
         type: string
       version_code:
         description: "عدد صحیح نسخه؛ باید از نسخه قبلی بیشتر باشد"
         required: true
-        default: 20
+        default: 21
         type: number
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.2.0' }}
-      ANDROID_VERSION_CODE: ${{ inputs.version_code || 20 }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.2.1' }}
+      ANDROID_VERSION_CODE: ${{ inputs.version_code || 21 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -127,7 +127,7 @@ jobs:
       - name: Upload verified signed APK to Actions
         uses: actions/upload-artifact@v4
         with:
-          name: halqeyar-release-signed-v${{ inputs.version_name || '1.2.0' }}
+          name: halqeyar-release-signed-v${{ inputs.version_name || '1.2.1' }}
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             SHA256SUMS.txt
@@ -138,8 +138,8 @@ jobs:
       - name: Publish APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ inputs.version_name || '1.2.0' }}
-          name: حلقه‌یار v${{ inputs.version_name || '1.2.0' }}
+          tag_name: v${{ inputs.version_name || '1.2.1' }}
+          name: حلقه‌یار v${{ inputs.version_name || '1.2.1' }}
           generate_release_notes: true
           files: |
             android/app/build/outputs/apk/release/app-release.apk
