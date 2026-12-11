@@ -111,6 +111,27 @@ async function sendPushNotification(e){
   button.disabled=false;button.textContent='ارسال اعلان';
  }
 }
+
+async function loadArcadeRegistry(){
+ const root=$('#arcadeRegistry'),boards=$('#arcadeLeaderboards'),status=$('#arcadeRegistryStatus');
+ if(!root)return;
+ try{
+  const data=await call('getArcadeCatalog');
+  root.innerHTML=(data.games||[]).map(g=>'<label class="na-game-toggle"><span><strong>'+esc(g.title)+'</strong><small>'+esc(g.description)+'</small></span><input type="checkbox" data-arcade-game="'+esc(g.id)+'" '+(g.enabled?'checked':'')+(g.id==='flappy'?' disabled':'')+' aria-label="فعال بودن '+esc(g.title)+'"></label>').join('');
+  boards.innerHTML=(data.leaderboards||[]).map(group=>'<section class="na-game-board"><h3>'+esc((data.games.find(g=>g.id===group.gameId)||{}).title||group.gameId)+'</h3>'+(group.items.length?group.items.map((x,i)=>'<p><b>'+String(i+1)+'</b> '+esc(x.playerName)+' <strong>'+Number(x.score||0)+'</strong></p>').join(''):'<p class="na-empty">هنوز رکوردی ثبت نشده است.</p>')+'</section>').join('')||'<p class="na-empty">هنوز بازی دیگری فعال نیست.</p>';
+  if(status)status.textContent='فهرست مرکزی به‌روز شد.';
+ }catch(error){root.textContent=error.message||'دریافت فهرست بازی‌ها ناموفق بود';if(status)status.textContent=root.textContent;}
+}
+async function saveArcadeRegistry(){
+ const button=$('#saveArcadeRegistry'),status=$('#arcadeRegistryStatus');
+ if(!button)return;
+ const games=Array.from(document.querySelectorAll('[data-arcade-game]')).map(input=>({id:input.dataset.arcadeGame,enabled:input.checked}));
+ button.disabled=true;button.textContent='در حال ذخیره…';
+ try{await call('saveArcadeCatalog',{games:games});if(status)status.textContent='تنظیمات سراسری بازی‌ها ذخیره شد.';await loadArcadeRegistry();}
+ catch(error){if(status)status.textContent=error.message||'ذخیره تنظیمات ناموفق بود';}
+ finally{button.disabled=false;button.textContent='ذخیره تنظیمات بازی‌ها';}
+}
+
 async function start(){
  if(!auth())return;
  const tabButtons=Array.from(document.querySelectorAll('.na-tabs [role="tab"]'));
@@ -131,7 +152,8 @@ async function start(){
  $('#mosqueForm').onsubmit=saveMosque;$('#managerForm').onsubmit=saveManager;$('#newMosque').onclick=clearForm;$('#membershipMosque').onchange=loadMemberships;
  const pushForm=$('#pushNotificationForm');if(pushForm)pushForm.addEventListener('submit',sendPushNotification);
  initMap();
- try{await Promise.all([loadMosques(),loadProposals()]);await Promise.all([loadOverview(),loadManagers()])}catch(e){
+ const saveGames=$('#saveArcadeRegistry');if(saveGames)saveGames.addEventListener('click',saveArcadeRegistry);
+ try{await Promise.all([loadMosques(),loadProposals()]);await Promise.all([loadOverview(),loadManagers()]);await loadArcadeRegistry();}catch(e){
   const message=String(e&&e.message||'');
   if(/نشست|توکن|منقضی|دسترسی مدیر|مربی غیرفعال/i.test(message)){
    try{['coach_token','coach_name','coach_master','coach_permissions'].forEach(key=>sessionStorage.removeItem(key));}catch(ignore){}

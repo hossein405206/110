@@ -67,7 +67,8 @@ var HEADERS = {
   'انتخاب مسجد': ['memberId','mosqueId','selectedAt','lockedUntil','updatedAt'],
   'حلقه‌های مسجد': ['id','mosqueId','name','description','active','createdAt','updatedAt'],
   'دستگاه‌های اعلان': ['token','memberId','phone','active','createdAt','updatedAt'],
-  'دنبال‌کردن‌ها': ['followerId','followingId','createdAt']
+  'دنبال‌کردن‌ها': ['followerId','followingId','createdAt'],
+  'بازی‌های چندگانه': ['gameId','weekKey','memberId','playerName','score','updatedAt']
 };
 
 /* -------------------------------------------------------------------------- */
@@ -938,6 +939,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'getDashboard') { var dashAuth=requireToken(p.token,['coach']); var dash=dashboardData(dashAuth); dash.isMaster=!!dashAuth.isMaster; dash.permissions=dashAuth.isMaster?allCoachPermissions():dashAuth.permissions; return dash; }
 
   if (action === 'getGameData') return gameDataSnapshot_();
+  if (action === 'getArcadeCatalog') return getArcadeCatalog_();
   if (action === 'getCampConsentUrl') return {ok:true,url:getSetting('campConsentUrl')};
 
   return { ok: false, error: 'عملیات شناخته نشد: ' + action };
@@ -1163,6 +1165,9 @@ function handlePost(p) {
     return saveGamePrize(String(p.prize || '').trim());
   }
 
+  if (action === 'saveArcadeCatalog') return saveArcadeCatalog_(p);
+  if (action === 'startArcadeRun') return startArcadeRun_(p);
+  if (action === 'submitArcadeRun') return submitArcadeRun_(p);
   if (action === 'startGameRun') return startGameRun_(p);
   if (action === 'submitGameScore') {
     return submitGameScore(p);
@@ -4427,3 +4432,118 @@ function listMosqueMembers_(p){
 }
 
 function listMosquesAdmin_(p){masterNetworkAuth_(p.token);return {ok:true,items:getSheetObjects('مساجد').map(function(m){var x=mosquePublicShape_(m);x.imamName=String(m.imamName||'');x.imamPhone=String(m.imamPhone||'');x.imageId=String(m.imageId||'');x.status=String(m.status||'');x.createdAt=String(m.createdAt||'');return x;})};}
+
+
+/* Central arcade registry and server-verified mini-games. */
+var ARCADE_DEFAULTS_ = [
+  {id:'flappy',title:'پرنده رو رد کن',description:'بازی مهارتی پرواز و عبور از موانع',url:'game.html',enabled:true,kind:'existing'},
+  {id:'quiz',title:'دانش‌آزمایی',description:'ده پرسش کوتاه از دانستنی‌های عمومی و علمی',url:'quiz-game.html',enabled:true,kind:'quiz'},
+  {id:'memory',title:'حافظه طلایی',description:'به خاطر بسپار و ترتیب اعداد را بازسازی کن',url:'memory-game.html',enabled:true,kind:'memory'}
+];
+var ARCADE_QUESTIONS_ = [
+ {id:'q1',q:'کدام سیاره به سیاره سرخ معروف است؟',a:['زهره','مریخ','مشتری','عطارد'],c:1},
+ {id:'q2',q:'واحد اندازه‌گیری نیرو چیست؟',a:['ژول','وات','نیوتن','پاسکال'],c:2},
+ {id:'q3',q:'بزرگ‌ترین اقیانوس زمین کدام است؟',a:['اطلس','هند','منجمد شمالی','آرام'],c:3},
+ {id:'q4',q:'کدام گاز بیشترین سهم را در هوای زمین دارد؟',a:['اکسیژن','نیتروژن','دی‌اکسید کربن','هیدروژن'],c:1},
+ {id:'q5',q:'حاصل ۱۲ ضربدر ۸ چند است؟',a:['۸۶','۹۲','۹۶','۱۰۸'],c:2},
+ {id:'q6',q:'کدام اندام خون را در بدن به گردش درمی‌آورد؟',a:['ریه','مغز','کبد','قلب'],c:3},
+ {id:'q7',q:'نور خورشید تقریباً چند دقیقه تا زمین در راه است؟',a:['۸ دقیقه','۲ دقیقه','۲۰ دقیقه','یک ساعت'],c:0},
+ {id:'q8',q:'کدام شکل هندسی سه ضلع دارد؟',a:['مربع','مثلث','پنج‌ضلعی','دایره'],c:1},
+ {id:'q9',q:'کدام بخش گیاه بیشتر آب را جذب می‌کند؟',a:['گل','برگ','ریشه','میوه'],c:2},
+ {id:'q10',q:'عدد اول کدام است؟',a:['۲۱','۲۷','۲۹','۳۳'],c:2},
+ {id:'q11',q:'کدام قاره از همه بزرگ‌تر است؟',a:['آفریقا','آسیا','اروپا','استرالیا'],c:1},
+ {id:'q12',q:'سرعت نور در خلأ نسبت به صوت چگونه است؟',a:['بیشتر است','کمتر است','برابر است','به دما وابسته است'],c:0}
+];
+function arcadeCatalog_(){
+ var saved={};try{saved=JSON.parse(String(getSetting('arcadeCatalog')||'{}'))||{};}catch(e){saved={};}
+ return ARCADE_DEFAULTS_.map(function(base){
+  var item=saved[base.id]||{};
+  return {id:base.id,title:base.title,description:base.description,url:base.url,kind:base.kind,enabled:base.id==='flappy'?true:item.enabled!==false};
+ });
+}
+function getArcadeCatalog_(){
+ var week=currentWeekKey(),rows=getSheetObjects('بازی‌های چندگانه');
+ return {ok:true,games:arcadeCatalog_(),weekKey:week,leaderboards:arcadeCatalog_().filter(function(g){return g.id!=='flappy';}).map(function(g){
+  return {gameId:g.id,items:rows.filter(function(r){return String(r.gameId)===g.id&&normalizeGameWeekKey_(r.weekKey)===week;}).sort(function(a,b){return Number(b.score||0)-Number(a.score||0);}).slice(0,10).map(function(r){return {playerName:String(r.playerName||'عضو'),score:Number(r.score||0)};})};
+ })};
+}
+function saveArcadeCatalog_(p){
+ masterNetworkAuth_(p.token);
+ if(!Array.isArray(p.games))throw new Error('فهرست بازی‌ها معتبر نیست');
+ var allowed={quiz:true,memory:true},next={};
+ p.games.forEach(function(g){
+  var id=String(g&&g.id||'');
+  if(!allowed[id])throw new Error('شناسه بازی معتبر نیست');
+  next[id]={enabled:g.enabled===true};
+ });
+ ['quiz','memory'].forEach(function(id){if(!next[id])next[id]={enabled:false};});
+ setSetting('arcadeCatalog',JSON.stringify(next));
+ return {ok:true,games:arcadeCatalog_()};
+}
+function arcadeQuestionSet_(){
+ var pool=ARCADE_QUESTIONS_.slice();
+ for(var i=pool.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=pool[i];pool[i]=pool[j];pool[j]=t;}
+ return pool.slice(0,10);
+}
+function startArcadeRun_(p){
+ var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+ if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
+ if(!getRingRegistrationByPhone(auth.subject))throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
+ var gameId=String(p.gameId||'');
+ var game=arcadeCatalog_().filter(function(g){return g.id===gameId&&g.enabled&&g.id!=='flappy';})[0];
+ if(!game)throw new Error('این بازی در حال حاضر فعال نیست');
+ var runId='ar_'+Utilities.getUuid().replace(/-/g,'');
+ var session={memberId:String(member.id),gameId:gameId,startedAt:Date.now()};
+ var response={ok:true,runId:runId,gameId:gameId};
+ if(gameId==='quiz'){
+  var questions=arcadeQuestionSet_();
+  session.answers={};questions.forEach(function(q){session.answers[q.id]=q.c;});
+  response.questions=questions.map(function(q){return {id:q.id,question:q.q,choices:q.a};});
+ }else{
+  var sequence=[];for(var n=0;n<7;n++)sequence.push(1+Math.floor(Math.random()*9));
+  session.sequence=sequence;response.sequence=sequence;
+ }
+ CacheService.getScriptCache().put('ARCADE_RUN_'+runId,JSON.stringify(session),1200);
+ return response;
+}
+function submitArcadeRun_(p){
+ var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
+ if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
+ var runId=String(p.runId||''),gameId=String(p.gameId||'');
+ if(!/^ar_[A-Za-z0-9]{32}$/.test(runId))throw new Error('شناسه دور بازی معتبر نیست');
+ var cache=CacheService.getScriptCache(),cachedResult=cache.get('ARCADE_RESULT_'+runId);
+ if(cachedResult)return JSON.parse(cachedResult);
+ var raw=cache.get('ARCADE_RUN_'+runId),session=null;
+ try{session=raw?JSON.parse(raw):null;}catch(e){session=null;}
+ if(!session||String(session.memberId)!==String(member.id)||String(session.gameId)!==gameId)throw new Error('دور بازی پیدا نشد یا منقضی شده است');
+ var elapsed=Date.now()-Number(session.startedAt||0);
+ if(!isFinite(elapsed)||elapsed<3500||elapsed>20*60*1000)throw new Error('زمان انجام بازی معتبر نیست');
+ var score=0;
+ if(gameId==='quiz'){
+  if(!Array.isArray(p.answers)||p.answers.length!==10)throw new Error('پاسخ‌های آزمون کامل نیستند');
+  var seen={};
+  p.answers.forEach(function(a){
+   var id=String(a&&a.id||''),value=Number(a&&a.choice);
+   if(seen[id]||!Object.prototype.hasOwnProperty.call(session.answers,id)||!isFinite(value)||Math.floor(value)!==value||value<0||value>3)throw new Error('پاسخ آزمون معتبر نیست');
+   seen[id]=true;if(session.answers[id]===value)score+=10;
+  });
+  if(Object.keys(seen).length!==10)throw new Error('همه پرسش‌ها باید پاسخ داده شوند');
+ }else if(gameId==='memory'){
+  if(!Array.isArray(p.answer)||p.answer.length!==session.sequence.length)throw new Error('پاسخ حافظه کامل نیست');
+  var correct=0;
+  for(var k=0;k<session.sequence.length;k++){if(Number(p.answer[k])===session.sequence[k])correct++;else break;}
+  score=Math.round(correct/session.sequence.length*100);
+ }else throw new Error('بازی ناشناخته است');
+ var week=currentWeekKey(),sheet=getSheet('بازی‌های چندگانه'),rows=getSheetObjects('بازی‌های چندگانه'),existing=null;
+ for(var r=0;r<rows.length;r++){if(String(rows[r].gameId)===gameId&&normalizeGameWeekKey_(rows[r].weekKey)===week&&String(rows[r].memberId)===String(member.id)){existing=rows[r];break;}}
+ var saved=!existing||score>Number(existing.score||0);
+ if(saved){
+  var item={gameId:gameId,weekKey:week,memberId:String(member.id),playerName:String(member.nickname||member.name||'عضو'),score:score,updatedAt:nowIso()};
+  if(existing){var pos=findRow(sheet,'gameId',gameId,'weekKey',week,'memberId',member.id);if(pos)sheet.getRange(pos,1,1,HEADERS['بازی‌های چندگانه'].length).setValues([rowToArray('بازی‌های چندگانه',item)]);else sheet.appendRow(rowToArray('بازی‌های چندگانه',item));}
+  else sheet.appendRow(rowToArray('بازی‌های چندگانه',item));
+ }
+ cache.remove('ARCADE_RUN_'+runId);
+ var result={ok:true,score:score,saved:saved,leaderboard:getArcadeCatalog_().leaderboards.filter(function(x){return x.gameId===gameId;})[0].items};
+ cache.put('ARCADE_RESULT_'+runId,JSON.stringify(result),1200);
+ return result;
+}
