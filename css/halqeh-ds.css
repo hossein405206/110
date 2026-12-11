@@ -911,3 +911,163 @@ html:root body .coach-page .coach-panel select {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* ==========================================================================
+   HalqehYar UI refinement layer · v1
+   A restrained interaction and consistency pass for the shared design system.
+   ========================================================================== */
+
+:root {
+  --ds-control-height: 46px;
+  --ds-control-radius: 13px;
+  --ds-focus: color-mix(in srgb, var(--ds-jade) 72%, white);
+  --ds-hover-surface: color-mix(in srgb, var(--ds-jade-soft) 48%, var(--ds-paper));
+  --ds-motion-fast: 150ms;
+  --ds-motion-base: 210ms;
+}
+
+/* Predictable sizing and legible Persian text across every page. */
+html:root {
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html:root body,
+html:root body button,
+html:root body input,
+html:root body textarea,
+html:root body select {
+  font-family: 'EstedadLocal', Tahoma, sans-serif !important;
+}
+html:root body p,
+html:root body li,
+html:root body label,
+html:root body small {
+  overflow-wrap: anywhere;
+}
+html:root body :where(h1, h2, h3, h4) {
+  text-wrap: pretty;
+}
+html:root body :where(button, a, input, textarea, select, summary, [tabindex]:not([tabindex="-1"])) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* One clear keyboard focus language, including controls nested in cards. */
+html:root body :where(a, button, input, textarea, select, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--ds-focus) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ds-jade) 12%, transparent) !important;
+}
+html:root body :where(button, input, textarea, select):disabled,
+html:root body :where(button, input, textarea, select)[aria-disabled="true"] {
+  cursor: not-allowed !important;
+  opacity: .58 !important;
+  transform: none !important;
+}
+
+/* Shared form controls: comfortable touch targets without changing their layout. */
+html:root body :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+  min-height: var(--ds-control-height);
+  border-radius: var(--ds-control-radius);
+  border: 1px solid var(--ds-line-2);
+  background-color: var(--ds-paper);
+  color: var(--ds-ink);
+  transition: border-color var(--ds-motion-fast) var(--ds-ease),
+              box-shadow var(--ds-motion-fast) var(--ds-ease),
+              background-color var(--ds-motion-fast) var(--ds-ease);
+}
+html:root body :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select)::placeholder {
+  color: var(--ds-muted);
+  opacity: .78;
+}
+html:root body :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select):focus {
+  border-color: var(--ds-jade) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ds-jade) 13%, transparent) !important;
+}
+html:root body textarea {
+  min-height: 112px;
+  line-height: 1.85;
+  resize: vertical;
+}
+
+/* Consistent button feedback; no layout shift on hover or press. */
+html:root body :where(.btn-submit, .btn-primary, .btn-secondary, .btn-text, .home-intro__primary, .home-intro__secondary, .coach-workspace-link, .coach-quick-link, .coach-nav-filter, .na-actions button) {
+  transition: color var(--ds-motion-fast) var(--ds-ease),
+              background-color var(--ds-motion-fast) var(--ds-ease),
+              border-color var(--ds-motion-fast) var(--ds-ease),
+              box-shadow var(--ds-motion-fast) var(--ds-ease),
+              transform var(--ds-motion-fast) var(--ds-ease) !important;
+}
+html:root body :where(.btn-submit, .btn-primary, .home-intro__primary):not(:disabled):active {
+  transform: translateY(1px) scale(.99);
+}
+html:root body :where(.btn-secondary, .btn-text, .home-intro__secondary):not(:disabled):active {
+  background-color: var(--ds-jade-soft);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:root body :where(.btn-submit, .btn-primary, .home-intro__primary):not(:disabled):hover {
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--ds-jade) 18%, transparent);
+    transform: translateY(-1px);
+  }
+  html:root body :where(.app-quick-card, .event-card, .activity-card, .coach-quick-link, .na-item, .settings-group):hover {
+    border-color: var(--ds-line-2);
+  }
+  html:root body :where(.app-quick-card, .coach-quick-link):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--ds-sh-2);
+  }
+}
+
+/* Cards remain calm by default; interactive surfaces reveal depth only on intent. */
+html:root body :where(.app-quick-card, .event-card, .activity-card, .coach-quick-link, .na-item, .settings-group) {
+  min-width: 0;
+  transition: border-color var(--ds-motion-base) var(--ds-ease),
+              background-color var(--ds-motion-base) var(--ds-ease),
+              box-shadow var(--ds-motion-base) var(--ds-ease),
+              transform var(--ds-motion-base) var(--ds-ease);
+}
+html:root body :where(.app-quick-card, .event-card, .activity-card, .coach-quick-link, .na-item, .settings-group) :where(img) {
+  max-width: 100%;
+}
+html:root body :where(.app-quick-card, .event-card, .activity-card, .coach-quick-link, .na-item, .settings-group) :where(p, small) {
+  line-height: 1.8;
+}
+
+/* Respect the native reduced-motion preference and the app's own setting. */
+:root[data-reduce-motion="true"] *,
+:root[data-reduce-motion="true"] *::before,
+:root[data-reduce-motion="true"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root {
+    scroll-behavior: auto !important;
+  }
+  html:root body *,
+  html:root body *::before,
+  html:root body *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Small-screen resilience: prevent long labels and forms from forcing overflow. */
+@media (max-width: 380px) {
+  html:root body :where(.page, .app-home-screen) {
+    min-width: 0;
+  }
+  html:root body :where(.app-section-heading, .profile-section-heading, .coach-section-heading, .panel-head) {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  html:root body :where(.btn-submit, .btn-primary, .btn-secondary) {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
