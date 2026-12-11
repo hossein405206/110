@@ -66,7 +66,8 @@ var HEADERS = {
   'مسئولان مسجد': ['id','mosqueId','coachCode','coachName','role','active','createdAt','updatedAt'],
   'انتخاب مسجد': ['memberId','mosqueId','selectedAt','lockedUntil','updatedAt'],
   'حلقه‌های مسجد': ['id','mosqueId','name','description','active','createdAt','updatedAt'],
-  'دستگاه‌های اعلان': ['token','memberId','phone','active','createdAt','updatedAt']
+  'دستگاه‌های اعلان': ['token','memberId','phone','active','createdAt','updatedAt'],
+  'دنبال‌کردن‌ها': ['followerId','followingId','createdAt']
 };
 
 /* -------------------------------------------------------------------------- */
@@ -657,7 +658,7 @@ function isPostOnlyAuthenticatedReadAction_(action) {
   return [
     'listSystemErrors', 'listFeedback', 'listActivityReportsManage',
     'listCoaches', 'listOfficialsManage', 'getRingRegistration',
-    'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'getMyAchievements', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
+    'getMyGameRole', 'getGameWallet', 'getPublicMemberProfile', 'getMyAchievements', 'getFollowSummary', 'listMembers', 'getAttendanceToday', 'getAttendanceForDate',
     'getAttendanceMemberHistory', 'listMonthlyAttendance', 'listWarnings', 'listRegistrations', 'listCampPaymentReceipts',
     'getDashboard', 'listWeeklySessions', 'listWeeklySessionsManage', 'listWeeklySessionReceipts',
     'listMyMosqueMemberships', 'listMosquesAdmin', 'listMosqueProposals', 'listMosqueMembershipRequests', 'listMosqueManagers', 'listMosqueMembers', 'getMosquePortal', 'listMosqueRings', 'getMyFeedbackTickets', 'listMyManagedMosques'
@@ -735,6 +736,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'getGameWallet') return getGameWallet_(p);
   if (action === 'getPublicMemberProfile') return getPublicMemberProfile_(p);
   if (action === 'getMyAchievements') return getMyAchievements_(p);
+  if (action === 'getFollowSummary') return getFollowSummary_(p);
 
 
   if (action === 'getMyGameRole') {
@@ -963,6 +965,8 @@ function handlePost(p) {
   if (action === 'registerFcmToken') return registerFcmToken_(p);
   if (action === 'unregisterFcmToken') return unregisterFcmToken_(p);
   if (action === 'sendPushNotification') return sendPushNotification_(p);
+  if (action === 'followMember') return setMemberFollow_(p, true);
+  if (action === 'unfollowMember') return setMemberFollow_(p, false);
 
   if (action === 'memberAuth') { return withLoginThrottle_('member', p.phone, function(){ return memberAuth(p); }); }
   if (action === 'approveMember') return approvePendingMember_(p);
@@ -2130,13 +2134,58 @@ function getMyAchievements_(p) {
     totalCount:achievements.length,achievements:achievements};
 }
 
+function memberFollowRows_() {
+  return getSheetObjects('دنبال‌کردن‌ها');
+}
+
+function getFollowSummary_(p) {
+  var me=activeMemberForToken_(p.token).member;
+  var targetId=String(p.memberId||me.id);
+  var members=getSheetObjects('اعضا');
+  var target=members.filter(function(m){return String(m.id)===targetId&&truthy(m.active)&&String(m.approvalStatus||'approved')!=='pending';})[0];
+  if(!target)throw new Error('پروفایل عضو پیدا نشد');
+  var rows=memberFollowRows_();
+  return {ok:true,memberId:targetId,
+    followers:rows.filter(function(r){return String(r.followingId)===targetId;}).length,
+    following:rows.filter(function(r){return String(r.followerId)===targetId;}).length,
+    isFollowing:rows.some(function(r){return String(r.followerId)===String(me.id)&&String(r.followingId)===targetId;}),
+    isSelf:String(me.id)===targetId};
+}
+
+function setMemberFollow_(p, follow) {
+  var me=activeMemberForToken_(p.token).member;
+  var targetId=String(p.memberId||'').trim();
+  if(!targetId||targetId.length>100)throw new Error('شناسه عضو معتبر نیست');
+  if(String(me.id)===targetId)throw new Error('نمی‌توانی خودت را دنبال کنی');
+  var target=getSheetObjects('اعضا').filter(function(m){return String(m.id)===targetId&&truthy(m.active)&&String(m.approvalStatus||'approved')!=='pending';})[0];
+  if(!target)throw new Error('پروفایل عضو پیدا نشد');
+  var lock=LockService.getScriptLock();lock.waitLock(10000);
+  try{
+    var sheet=getSheet('دنبال‌کردن‌ها'),rows=memberFollowRows_();
+    var existing=rows.filter(function(r){return String(r.followerId)===String(me.id)&&String(r.followingId)===targetId;})[0];
+    if(follow&&!existing){
+      if(rows.filter(function(r){return String(r.followerId)===String(me.id);}).length>=500)throw new Error('به سقف ۵۰۰ دنبال‌شونده رسیده‌ای');
+      sheet.appendRow([String(me.id),targetId,nowIso()]);
+    }else if(!follow&&existing){
+      var row=findRow(sheet,'followerId',String(me.id));
+      if(row){
+        var all=sheet.getDataRange().getValues(),headers=all[0].map(String),toDelete=[];
+        for(var i=1;i<all.length;i++)if(String(all[i][headers.indexOf('followerId')])===String(me.id)&&String(all[i][headers.indexOf('followingId')])===targetId)toDelete.push(i+1);
+        toDelete.reverse().forEach(function(n){sheet.deleteRow(n);});
+      }
+    }
+  }finally{lock.releaseLock();}
+  return getFollowSummary_({token:p.token,memberId:targetId});
+}
+
 function getPublicMemberProfile_(p){
   requireToken(String(p.token||''),['member']);
   var id=String(p.memberId||'').trim();if(!id||id.length>100)throw new Error('شناسه عضو معتبر نیست');
   var rows=getSheetObjects('اعضا');
   for(var i=0;i<rows.length;i++){var r=rows[i];if(String(r.id||'')!==id)continue;
     if(!truthy(r.active)||['pending','rejected'].indexOf(String(r.approvalStatus||'').toLowerCase())>=0)throw new Error('پروفایل این عضو در دسترس نیست');
-    return {ok:true,profile:{id:String(r.id||''),displayName:String(r.nickname||'عضو'),profileImage:String(r.profileImage||''),bio:String(r.bio||'').slice(0,180)}};
+    var follow=getFollowSummary_({token:p.token,memberId:id});
+    return {ok:true,profile:{id:String(r.id||''),displayName:String(r.nickname||'عضو'),profileImage:String(r.profileImage||''),bio:String(r.bio||'').slice(0,180),followers:follow.followers,following:follow.following,isFollowing:follow.isFollowing,isSelf:follow.isSelf}};
   }
   throw new Error('پروفایل عضو پیدا نشد');
 }
