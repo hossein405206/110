@@ -106,6 +106,21 @@
     }).catch(function () { setRole('unregistered'); });
   }
 
+  async function loadAchievements(member) {
+    var grid=$('#achievementGrid'),count=$('#achievementCount'),api=getAPI();
+    if(!grid||!api||!member||!member.token)return;
+    try{
+      var result=await api.post({action:'getMyAchievements',token:member.token});
+      var items=Array.isArray(result.achievements)?result.achievements:[];
+      if(count)count.textContent=toPersian(result.unlockedCount||0)+' از '+toPersian(result.totalCount||items.length);
+      grid.innerHTML=items.map(function(item){
+        var unlocked=item.unlocked===true,progress=Math.max(0,Number(item.progress||0)),target=Math.max(1,Number(item.target||1));
+        var percent=Math.max(0,Math.min(100,Math.round(progress/target*100)));
+        return '<article class="achievement-card'+(unlocked?' is-unlocked':'')+'"><span class="achievement-mark" aria-hidden="true">'+(unlocked?'★':'◇')+'</span><div class="achievement-copy"><strong>'+escapeHtml(item.title)+'</strong><small>'+escapeHtml(item.description)+'</small><div class="achievement-progress" role="progressbar" aria-label="پیشرفت '+escapeHtml(item.title)+'" aria-valuemin="0" aria-valuemax="'+target+'" aria-valuenow="'+progress+'"><span style="width:'+percent+'%"></span></div></div><span class="achievement-status">'+(unlocked?'دریافت‌شده':toPersian(progress)+' / '+toPersian(target))+'</span></article>';
+      }).join('')||'<p class="achievement-empty">هنوز دستاوردی برای نمایش وجود ندارد.</p>';
+    }catch(error){console.warn('Achievement loading failed:',error);grid.innerHTML='<p class="achievement-empty">دستاوردها فعلاً بارگذاری نشدند.</p>';}
+  }
+
   function renderProfile(member) {
     if (!member) return;
 
@@ -165,6 +180,8 @@
         daysEl.textContent = '—';
       }
     }
+
+    loadAchievements(member);
 
     // قابلیت‌های آماری بر اساس تنظیمات مسجدی که عضویت آن تأیید شده است.
     loadMosqueProfileFeatures(member);
