@@ -1,7 +1,7 @@
 /* Halqeyar service worker — cache policy tuned for reliable app updates. */
-const VERSION='7.1.0';
-const STATIC_CACHE='halqeyar-static-'+VERSION;
-const PAGE_CACHE='halqeyar-pages-'+VERSION;
+const VERSION='7.0.1';
+const STATIC_CACHE='halqeyar-static-'+VERSION+'-ui1';
+const PAGE_CACHE='halqeyar-pages-'+VERSION+'-ui1';
 const SHELL=['./','./index.html','./login.html','./manifest.webmanifest','./images/pwa-icon.svg'];
 
 self.addEventListener('install',event=>{
