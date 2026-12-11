@@ -14,7 +14,7 @@
       if(theme==='system')theme=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
       root.dataset.theme=theme;
       root.style.setProperty('--app-font-scale',String(Math.min(1.2,Math.max(.9,Number(p.scale)||1))));
-      ['reduceMotion','highContrast','compact'].forEach(function(k){var a=k==='reduceMotion'?'reduceMotion':k==='highContrast'?'highContrast':'compact';if(p[k])root.dataset[a]='true';else delete root.dataset[a]});
+      var attrs={reduceMotion:'data-reduce-motion',highContrast:'data-high-contrast',compact:'data-compact'};Object.keys(attrs).forEach(function(k){if(p[k])root.setAttribute(attrs[k],'true');else root.removeAttribute(attrs[k])});
       if(window.HalqehNative&&window.HalqehNative.setSystemBarsDark)window.HalqehNative.setSystemBarsDark(theme==='dark');
     }
     apply();
