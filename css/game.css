@@ -167,3 +167,8 @@ body.wardrobe-open{overflow:hidden}
 .member-follow-button{display:block;width:100%;max-width:240px;margin:12px auto;padding:11px 16px;border:0;border-radius:12px;background:#14604f;color:#fff;font:inherit;font-weight:750;cursor:pointer}
 .member-follow-button:disabled{opacity:.6;cursor:wait}
 .member-follow-button[hidden]{display:none}
+
+.member-follow-counts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.member-follow-counts button{border:1px solid var(--line,#dfe5e8);background:transparent;color:inherit;border-radius:10px;padding:7px 10px;font:inherit;font-size:.76rem;cursor:pointer}
+.member-follow-list{max-height:150px;overflow:auto;padding:10px;border-radius:10px;background:var(--surface-soft,#f3f6f7);font-size:.8rem;line-height:1.9}
+.member-follow-list[hidden]{display:none}
