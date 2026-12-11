@@ -4540,7 +4540,7 @@ function submitArcadeRun_(p){
  var saved=!existing||score>Number(existing.score||0);
  if(saved){
   var item={gameId:gameId,weekKey:week,memberId:String(member.id),playerName:String(member.nickname||member.name||'عضو'),score:score,updatedAt:nowIso()};
-  if(existing){var pos=findRow(sheet,'gameId',gameId,'weekKey',week,'memberId',member.id);if(pos)sheet.getRange(pos,1,1,HEADERS['بازی‌های چندگانه'].length).setValues([rowToArray('بازی‌های چندگانه',item)]);else sheet.appendRow(rowToArray('بازی‌های چندگانه',item));}
+  if(existing){var pos=0,allValues=sheet.getDataRange().getValues(),headerValues=allValues[0].map(String),gameIx=headerValues.indexOf('gameId'),weekIx=headerValues.indexOf('weekKey'),memberIx=headerValues.indexOf('memberId');for(var z=1;z<allValues.length;z++){if(String(allValues[z][gameIx])===gameId&&normalizeGameWeekKey_(allValues[z][weekIx])===week&&String(allValues[z][memberIx])===String(member.id)){pos=z+1;break;}}if(pos)sheet.getRange(pos,1,1,HEADERS['بازی‌های چندگانه'].length).setValues([rowToArray('بازی‌های چندگانه',item)]);else sheet.appendRow(rowToArray('بازی‌های چندگانه',item));}
   else sheet.appendRow(rowToArray('بازی‌های چندگانه',item));
  }
  cache.remove('ARCADE_RUN_'+runId);
