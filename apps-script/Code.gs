@@ -940,7 +940,6 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
 
   if (action === 'getGameData') return gameDataSnapshot_();
   if (action === 'getArcadeCatalog') return getArcadeCatalog_();
-  if (action === 'getArcadeCatalog') return getArcadeCatalog_();
   if (action === 'getCampConsentUrl') return {ok:true,url:getSetting('campConsentUrl')};
 
   return { ok: false, error: 'عملیات شناخته نشد: ' + action };
@@ -954,6 +953,7 @@ function handlePost(p) {
   var action = String(p.action || '');
   CURRENT_API_ACTION_ = action;
   if (isPostOnlyAuthenticatedReadAction_(action)) return handleGet(p, true);
+  if (action === 'getArcadeCatalog') return getArcadeCatalog_();
   if (action === 'submitMosqueProposal') return submitMosqueProposal_(p);
   if (action === 'requestMosqueMembership') return requestMosqueMembership_(p);
   if (action === 'saveMosque') return saveMosque_(p);
