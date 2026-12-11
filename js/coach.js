@@ -2,6 +2,7 @@
 if(new URLSearchParams(window.location.search).get('campOfficial')==='1'){window.location.replace('camp-official.html');return;}
 var $=function(s){return document.querySelector(s)},state={token:'',name:'',isMaster:false,isCampOfficial:false,editingCampId:'',permissions:{},events:[],data:null};
 var PERMS=[['events','رویدادها'],['schedule','برنامه هفتگی'],['registrations','ثبت‌نام‌ها'],['reports','گزارش‌ها'],['game','جایزه بازی'],['officials','مدیریت مسئولین'],['feedback','انتقاد و پیشنهاد']];
+var coachNavRefresh=null;
 function api(){return window.KanoonApp&&window.KanoonApp.api}
 function sessionGet(key){try{return window.sessionStorage.getItem(key)||''}catch(e){return ''}}
 function sessionSet(key,value){try{window.sessionStorage.setItem(key,value);return true}catch(e){return false}}
@@ -35,6 +36,7 @@ function applyPermissions(){
   if(attendanceTrend)attendanceTrend.classList.add('permission-hidden');
   if(attendanceArchive)attendanceArchive.classList.add('permission-hidden');
   if(campStaff)campStaff.classList.add('hidden');if(campOfficialStaff)campOfficialStaff.classList.add('hidden');if(campReset)campReset.classList.add('hidden');
+  if(coachNavRefresh)coachNavRefresh();
   return;
  }
  document.querySelectorAll('.coach-permission-section,.coach-quick-link').forEach(function(s){
@@ -44,6 +46,7 @@ function applyPermissions(){
  if(staff)staff.classList.toggle('hidden',!state.isMaster);
  if(official)official.classList.toggle('hidden',!state.isMaster && state.permissions.officials!==true);
  var resetPanel=$('#memberResetPanel');if(resetPanel)resetPanel.classList.toggle('hidden',!state.isMaster);
+ if(coachNavRefresh)coachNavRefresh();
 }
 function login(){
  var f=$('#coachLoginForm');
@@ -726,11 +729,67 @@ function setup(){
   });
  }
 }
-function initCoachPanelPages(){
- var root=$('#coachDashboard');if(!root)return;var panels=Array.prototype.slice.call(root.querySelectorAll('.coach-panel'));
- root.classList.add('coach-panel-paged');
- function activate(){var id=decodeURIComponent(String(location.hash||'').replace(/^#/,''));var target=panels.filter(function(p){return p.id===id&&!p.classList.contains('hidden');})[0];if(!target)target=panels.filter(function(p){return p.id==='coachAccountPanel';})[0];panels.forEach(function(p){p.classList.toggle('coach-page-active',p===target)});}
- window.addEventListener('hashchange',activate);if(!location.hash)location.hash='coachAccountPanel';activate();
+function initCoachNavigation(){
+ var nav=$('.coach-quick-nav'),tools=$('#coachNavTools');
+ if(!nav||!tools)return;
+ var search=$('#coachNavSearch'),count=$('#coachNavResultCount'),empty=$('#coachNavEmpty');
+ var filters=Array.prototype.slice.call(tools.querySelectorAll('[data-coach-filter]'));
+ var links=Array.prototype.slice.call(nav.querySelectorAll('.coach-quick-link'));
+ var activeFilter='all',query='';
+ function normalizeSearch(value){
+  return String(value||'').toLocaleLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\s+/g,' ').trim();
+ }
+ function updateCurrent(){
+  var hash=location.hash||'#coachAccountPanel';
+  links.forEach(function(link){
+   var active=link.getAttribute('href')===hash&&!link.classList.contains('permission-hidden');
+   link.classList.toggle('is-current',!!active);
+   if(active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
+  });
+ }
+ function render(){
+  var visible=0;
+  links.forEach(function(link){
+   var permitted=!link.classList.contains('permission-hidden')&&!link.hidden;
+   var category=link.getAttribute('data-nav-group')||'management';
+   var searchable=normalizeSearch(link.textContent);
+   var matchesCategory=activeFilter==='all'||category===activeFilter;
+   var matchesQuery=!query||searchable.indexOf(query)!==-1;
+   var show=permitted&&matchesCategory&&matchesQuery;
+   link.classList.toggle('coach-nav-filtered',!show);
+   if(show)visible++;
+  });
+  filters.forEach(function(button){
+   button.setAttribute('aria-pressed',button.getAttribute('data-coach-filter')===activeFilter?'true':'false');
+  });
+  if(count)count.textContent=visible.toLocaleString('fa-IR')+' دسترسی';
+  if(empty)empty.hidden=visible!==0;
+  updateCurrent();
+ }
+ filters.forEach(function(button){
+  button.addEventListener('click',function(){
+   activeFilter=button.getAttribute('data-coach-filter')||'all';
+   render();
+  });
+ });
+ if(search)search.addEventListener('input',function(){query=normalizeSearch(search.value);render()});
+ window.addEventListener('hashchange',updateCurrent);
+ coachNavRefresh=render;
+ render();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCoachPanelPages);else initCoachPanelPages();
+function initCoachPanelPages(){
+ var root=$('#coachDashboard');if(!root)return;
+ var panels=Array.prototype.slice.call(root.querySelectorAll('.coach-panel'));
+ root.classList.add('coach-panel-paged');
+ function activate(){
+  var id=decodeURIComponent(String(location.hash||'').replace(/^#/,'')),target=null;
+  target=panels.filter(function(panel){return panel.id===id&&!panel.classList.contains('hidden')&&!panel.classList.contains('permission-hidden')})[0];
+  if(!target)target=panels.filter(function(panel){return panel.id==='coachAccountPanel'&&!panel.classList.contains('hidden')&&!panel.classList.contains('permission-hidden')})[0];
+  panels.forEach(function(panel){panel.classList.toggle('coach-page-active',panel===target)});
+ }
+ window.addEventListener('hashchange',activate);
+ if(!location.hash)location.hash='coachAccountPanel';
+ activate();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCoachPanelPages);else initCoachPanelPages();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initCoachNavigation);else initCoachNavigation();
 })();
