@@ -272,3 +272,17 @@ html.hy-membership-pending .home-app .app-quick-section{display:none!important;v
 .app-splash-sub{margin-top:0!important}
 .app-splash-line{margin-top:4px!important}
 @media(max-width:360px){.app-splash .app-splash-mark{width:160px!important;height:194px!important}}
+
+
+/* 1.2.2 — prominent homepage entry to the arcade, visible only to approved members */
+.home-game-feature{margin:18px 0 22px!important}
+.home-game-feature__link{display:flex!important;align-items:center!important;gap:13px!important;min-height:94px!important;padding:17px 16px!important;border:1px solid color-mix(in srgb,var(--ds-jade) 28%,var(--ds-line))!important;border-radius:20px 8px 20px 8px!important;background:linear-gradient(115deg,color-mix(in srgb,var(--ds-jade) 13%,var(--ds-paper)),var(--ds-paper) 72%)!important;color:var(--ds-ink)!important;text-decoration:none!important;box-shadow:var(--ds-sh-1)!important;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important}
+.home-game-feature__link:active{transform:scale(.985)!important;border-color:var(--ds-jade)!important}
+.home-game-feature__icon{display:grid!important;place-items:center!important;flex:0 0 52px!important;width:52px!important;height:52px!important;border-radius:16px!important;background:var(--ds-jade-soft)!important;font-size:27px!important}
+.home-game-feature__copy{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:2px!important}
+.home-game-feature__copy small{font-size:10px!important;font-weight:750!important;color:var(--ds-muted)!important}
+.home-game-feature__copy strong{font-size:15px!important;font-weight:900!important;color:var(--ds-ink)!important}
+.home-game-feature__copy>span{font-size:11px!important;color:var(--ds-muted)!important;line-height:1.6!important}
+.home-game-feature__arrow{font-size:24px!important;color:var(--ds-jade)!important;font-weight:800!important}
+:root.hy-membership-pending .home-game-feature{display:none!important}
+@media(prefers-reduced-motion:reduce){.home-game-feature__link{transition:none!important}}
