@@ -156,7 +156,7 @@ function loadArcadeCoachStats(){
  }).catch(function(e){box.textContent=e.message||'دریافت آمار بازی ناموفق بود';});
 }
 
-function load(){
+async function load(){
  if(state.isCampOfficial){await loadCamps();await loadCampPaymentReceipts();return;}
  var r=await api().post({action:'getDashboard',token:state.token});state.data=r;state.events=r.events||[];
  // Ignore a stale/malformed trend payload; rebuild from the dashboard attendance rows instead.
