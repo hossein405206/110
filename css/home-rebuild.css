@@ -284,5 +284,4 @@ html.hy-membership-pending .home-app .app-quick-section{display:none!important;v
 .home-game-feature__copy strong{font-size:15px!important;font-weight:900!important;color:var(--ds-ink)!important}
 .home-game-feature__copy>span{font-size:11px!important;color:var(--ds-muted)!important;line-height:1.6!important}
 .home-game-feature__arrow{font-size:24px!important;color:var(--ds-jade)!important;font-weight:800!important}
-:root.hy-membership-pending .home-game-feature{display:none!important}
 @media(prefers-reduced-motion:reduce){.home-game-feature__link{transition:none!important}}
