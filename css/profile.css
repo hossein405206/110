@@ -212,3 +212,25 @@
 .profile-page{box-sizing:border-box;width:min(100%,680px);padding-inline:clamp(12px,4vw,22px);padding-top:clamp(12px,3vh,22px);padding-bottom:calc(104px + env(safe-area-inset-bottom));}
 .profile-page *{min-width:0;box-sizing:border-box}.profile-page .profile-hero{padding:clamp(14px,4vw,20px);min-height:0}.profile-page .profile-identity{gap:clamp(10px,3vw,16px)}.profile-page .profile-avatar-wrap,.profile-page .profile-avatar{width:clamp(64px,18vw,86px);height:clamp(64px,18vw,86px);flex-basis:clamp(64px,18vw,86px)}.profile-page .profile-photo-change{right:auto;inset-inline-end:0}.profile-page .profile-name{font-size:clamp(.9rem,4vw,1.16rem)}.profile-page .profile-stats{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.profile-page .profile-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.profile-page .profile-actions>*{min-width:0}.profile-page .info-row__content strong{overflow-wrap:anywhere;word-break:break-word}
 @media(max-width:360px){.profile-page{padding-inline:10px}.profile-page .profile-hero{border-radius:17px 4px 17px 4px}.profile-page .profile-identity{gap:9px}.profile-page .profile-role-badge{font-size:.58rem;padding-inline:7px}.profile-page .profile-actions{grid-template-columns:1fr}.profile-page .profile-actions .btn-text{width:100%}}
+
+
+/* Verified game achievements */
+.profile-achievements{margin:18px 0;padding:16px;background:var(--pf-surface,#fff);border:1px solid var(--pf-line,#e3e6e8);border-radius:18px;box-shadow:0 5px 18px rgba(0,0,0,.04)}
+.profile-achievements .profile-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.profile-achievements .profile-section-heading h3{margin:3px 0 0;font-size:1rem}
+.achievement-grid{display:grid;gap:9px}
+.achievement-card{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px;border:1px solid var(--pf-line,#e3e6e8);border-radius:13px;background:var(--pf-soft,#f7f8f9)}
+.achievement-card.is-unlocked{border-color:rgba(35,128,100,.38);background:rgba(35,128,100,.07)}
+.achievement-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--pf-surface,#fff);font-size:1.15rem;color:var(--pf-muted,#667)}
+.achievement-card.is-unlocked .achievement-mark{color:#238064}
+.achievement-copy{display:grid;gap:4px;min-width:0}
+.achievement-copy strong{font-size:.82rem;color:var(--pf-ink,#222);font-weight:800}
+.achievement-copy small{font-size:.69rem;line-height:1.5;color:var(--pf-muted,#667)}
+.achievement-progress{height:5px;margin-top:3px;overflow:hidden;border-radius:9px;background:var(--pf-line,#e3e6e8)}
+.achievement-progress span{display:block;height:100%;border-radius:inherit;background:#238064;transition:width .2s ease}
+.achievement-status{font-size:.65rem;white-space:nowrap;color:var(--pf-muted,#667)}
+.achievement-card.is-unlocked .achievement-status{color:#238064;font-weight:750}
+.achievement-empty{margin:0;padding:12px;color:var(--pf-muted,#667);font-size:.8rem}
+@media(max-width:380px){.achievement-card{grid-template-columns:30px minmax(0,1fr);gap:8px}.achievement-status{grid-column:2;justify-self:start}}
+:root[data-theme="dark"] .profile-achievements{background:var(--pf-surface);border-color:var(--pf-line)}
+:root[data-theme="dark"] .achievement-card{background:var(--pf-soft);border-color:var(--pf-line)}
