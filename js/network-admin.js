@@ -117,7 +117,7 @@ async function loadArcadeRegistry(){
  if(!root)return;
  try{
   const data=await call('getArcadeCatalog');
-  root.innerHTML=(data.games||[]).map(g=>'<label class="na-game-toggle"><span><strong>'+esc(g.title)+'</strong><small>'+esc(g.description)+'</small></span><input type="checkbox" data-arcade-game="'+esc(g.id)+'" '+(g.enabled?'checked':'')++' aria-label="فعال بودن '+esc(g.title)+'"></label>').join('');
+  root.innerHTML=(data.games||[]).map(g=>'<label class="na-game-toggle"><span><strong>'+esc(g.title)+'</strong><small>'+esc(g.description)+'</small></span><input type="checkbox" data-arcade-game="'+esc(g.id)+'" '+(g.enabled?'checked':'')+' aria-label="فعال بودن '+esc(g.title)+'"></label>').join('');
   boards.innerHTML=(data.leaderboards||[]).map(group=>'<section class="na-game-board"><h3>'+esc((data.games.find(g=>g.id===group.gameId)||{}).title||group.gameId)+'</h3>'+(group.items.length?group.items.map((x,i)=>'<p><b>'+String(i+1)+'</b> '+esc(x.playerName)+' <strong>'+Number(x.score||0)+'</strong></p>').join(''):'<p class="na-empty">هنوز رکوردی ثبت نشده است.</p>')+'</section>').join('')||'<p class="na-empty">هنوز بازی دیگری فعال نیست.</p>';
   if(status)status.textContent='فهرست مرکزی به‌روز شد.';
  }catch(error){root.textContent=error.message||'دریافت فهرست بازی‌ها ناموفق بود';if(status)status.textContent=root.textContent;}
