@@ -1,1 +1,1 @@
-v1.2.1 — arcade social UI and follow interactions
+v1.2.2 — prominent homepage arcade entry
