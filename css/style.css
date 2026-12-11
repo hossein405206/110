@@ -177,7 +177,7 @@ body {
   background-color: var(--bg-page);
   color: var(--text-primary);
   font-family: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 15px;
+  font-size: calc(15px * var(--app-font-scale, 1));
   line-height: 1.6;
   display: flex;
   justify-content: center;
