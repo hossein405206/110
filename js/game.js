@@ -196,7 +196,16 @@
   if(openShop)openShop.addEventListener('click',function(){setShopOpen(true);});
   if(closeShop)closeShop.addEventListener('click',function(){setShopOpen(false);});
   if(shopModal)shopModal.querySelectorAll('[data-close-game-shop]').forEach(function(el){el.addEventListener('click',function(){setShopOpen(false);});});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&shopModal&&!shopModal.hidden)setShopOpen(false);});
+  document.addEventListener('keydown',function(e){
+    if(!shopModal||shopModal.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();setShopOpen(false);return;}
+    if(e.key!=='Tab')return;
+    var focusable=Array.prototype.slice.call(shopModal.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(function(el){return !el.hidden&&el.getAttribute('aria-hidden')!=='true'&&el.getClientRects().length>0;});
+    if(!focusable.length){e.preventDefault();return;}
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(e.shiftKey&&(document.activeElement===first||!shopModal.contains(document.activeElement))){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&(document.activeElement===last||!shopModal.contains(document.activeElement))){e.preventDefault();first.focus();}
+  });
 
   function startReady(){
     if(state==='playing'||submitting)return;
