@@ -1531,9 +1531,19 @@ async function applyMembershipGate() {
      var restricted=['activities.html','schedule.html','game.html','ring-registration.html','register.html','weekly-session.html','leaderboard.html'];
      document.querySelectorAll('a[href]').forEach(function(a){
        var href=(a.getAttribute('href')||'').split('?')[0].split('#')[0].split('/').pop();
+       var gameFeature=a.closest('.home-game-feature');
+       if(gameFeature){
+         a.href='mosques.html';
+         a.removeAttribute('hidden');
+         a.removeAttribute('aria-hidden');
+         a.style.removeProperty('display');
+         var hint=gameFeature.querySelector('.home-game-feature__copy>span');
+         if(hint)hint.textContent='برای ورود به بازی‌ها، ابتدا به یک مسجد بپیوندید';
+         return;
+       }
        if(restricted.indexOf(href)>=0){a.hidden=true;a.style.setProperty('display','none','important');a.setAttribute('aria-hidden','true')}
      });
-     ['.app-events-section','.home-week-strip','.app-quick-section','.home-game-feature'].forEach(function(selector){
+     ['.app-events-section','.home-week-strip','.app-quick-section'].forEach(function(selector){
        document.querySelectorAll(selector).forEach(function(el){el.hidden=true;el.setAttribute('aria-hidden','true')});
      });
      var actions=document.querySelector('.home-intro__actions');
