@@ -216,3 +216,10 @@
 .coach-page .coach-workspace-link:focus-visible{outline:3px solid rgba(23,132,119,.28);outline-offset:3px}
 .coach-page .coach-workspace-link[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.coach-page .coach-workspace-link{transition:none!important}}
+
+.coach-arcade-group{padding:12px 0;border-bottom:1px solid var(--border-color,rgba(80,110,110,.16))}
+.coach-arcade-group h4{margin:0 0 9px;font-size:15px}
+.coach-arcade-group>p:not(.muted){display:flex;align-items:center;gap:10px;margin:7px 0;padding:9px 12px;border-radius:12px;background:var(--surface-soft,#f3f7f6)}
+.coach-arcade-group>p span{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:rgba(20,125,114,.12);color:#147d72;font-weight:800}
+.coach-arcade-group>p strong{font-weight:700}.coach-arcade-group>p b{margin-inline-start:auto;color:#147d72}
+@media(prefers-reduced-motion:reduce){.coach-arcade-group *{scroll-behavior:auto!important;transition:none!important}}
