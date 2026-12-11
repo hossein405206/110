@@ -34,7 +34,7 @@
     MAX_FILE_SIZE: 5 * 1024 * 1024,
     DEBUG: false,
     VERSION: '7.0.1',
-    BACKEND_VERSION: '4.53.0-owner-push-and-membership-sync',
+    BACKEND_VERSION: '4.54.0-arcade-registry',
     BACKEND_COMPATIBLE_VERSIONS: []
   };
 

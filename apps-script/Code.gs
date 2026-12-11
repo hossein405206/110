@@ -75,7 +75,7 @@ var HEADERS = {
 /* HTTP                                                                      */
 /* -------------------------------------------------------------------------- */
 
-var APP_VERSION = '4.53.0-owner-push-and-membership-sync';
+var APP_VERSION = '4.54.0-arcade-registry';
 var CURRENT_API_ACTION_ = '';
 
 function doGet(e) {
@@ -939,6 +939,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'getDashboard') { var dashAuth=requireToken(p.token,['coach']); var dash=dashboardData(dashAuth); dash.isMaster=!!dashAuth.isMaster; dash.permissions=dashAuth.isMaster?allCoachPermissions():dashAuth.permissions; return dash; }
 
   if (action === 'getGameData') return gameDataSnapshot_();
+  if (action === 'getArcadeCatalog') return getArcadeCatalog_();
   if (action === 'getArcadeCatalog') return getArcadeCatalog_();
   if (action === 'getCampConsentUrl') return {ok:true,url:getSetting('campConsentUrl')};
 
