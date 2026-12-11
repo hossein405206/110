@@ -1,0 +1,44 @@
+/* حلقه‌یار — Arcade Social UI
+ * Adapted from the supplied arcade-social.css to the current 110 markup.
+ * Load before halqeh-ds.css so the design system remains the final stylesheet.
+ */
+.ax-page{display:grid;gap:22px;padding-block:6px 28px}
+.ax-head,.arcade-hub__heading,.game-page .section-heading{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}
+.ax-head h2,.arcade-hub__heading h2,.game-page .section-heading h2{font-size:1.05rem;font-weight:800;margin:0;color:var(--ds-ink)}
+.ax-head small{color:var(--ds-muted);font-size:.82rem}
+.arcade-hub{display:grid;gap:12px;margin:18px 0}
+.arcade-hub__heading{display:block}
+.arcade-hub__heading>span{display:block;color:var(--ds-muted);font-size:.78rem;font-weight:700}
+.arcade-hub__grid{display:grid;gap:10px}
+.arcade-card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;min-height:76px;padding:14px 16px;background:var(--ds-paper);border:1px solid var(--ds-line);border-radius:16px;color:inherit;text-decoration:none;transition:border-color .18s,transform .18s,background .18s}
+.arcade-card__icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--ds-jade-soft);color:var(--ds-jade);font-weight:800;font-size:1.1rem}
+.arcade-card strong{display:block;font-size:1rem;color:var(--ds-ink)}
+.arcade-card small{display:block;margin-top:2px;color:var(--ds-muted);font-size:.84rem;line-height:1.7}
+.arcade-card>b{color:var(--ds-jade);font-size:1.15rem}
+.arcade-card:active{transform:scale(.99);background:var(--ds-sunk)}
+@media(hover:hover){.arcade-card:hover{border-color:var(--ds-line-2)}}
+.game-page .leaderboard{display:grid;gap:8px;margin-top:24px}
+.game-page .leaderboard .section-heading{justify-content:space-between;border-bottom:1px solid var(--ds-line);padding-bottom:10px}
+.game-page .leader-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 14px;margin:0;background:var(--ds-paper);border:1px solid var(--ds-line);border-radius:15px;box-shadow:none;color:var(--ds-ink);transition:border-color .18s,background .18s}
+.game-page .leader-row+.leader-row{margin-top:0}
+.game-page .leader-row.me{background:color-mix(in srgb,var(--ds-jade) 7%,var(--ds-paper));border-color:color-mix(in srgb,var(--ds-jade) 35%,var(--ds-line))}
+.game-page .leader-row .rank{display:grid;place-items:center;min-width:28px;color:var(--ds-muted);font-weight:800;font-variant-numeric:tabular-nums}
+.game-page .leader-row:nth-child(-n+3) .rank{color:var(--ds-gold-ink)}
+.game-page .leader-row .leader-name{display:flex;align-items:center;gap:9px;min-width:0;color:var(--ds-ink)}
+.game-page .leader-row .leader-player-name{min-width:0;color:var(--ds-ink);font-weight:800;overflow-wrap:anywhere}
+.game-page .leader-row .leader-score{color:var(--ds-ink);font-weight:800;font-size:1.02rem;font-variant-numeric:tabular-nums}
+.game-page .leader-row .leader-avatar{width:42px;height:42px;min-width:42px;flex:0 0 42px;background:var(--ds-jade-soft);border:1px solid var(--ds-line);color:var(--ds-jade)}
+.game-page .leader-row .member-role-badge{display:inline-flex;margin-inline-start:5px;border-radius:999px;font-size:.7rem;padding:1px 7px}
+.game-page .leaderboard-podium .podium-card{border:1px solid var(--ds-line);box-shadow:var(--ds-sh-1)}
+.game-page .game-player-card{background:var(--ds-paper);border:1px solid var(--ds-line);box-shadow:var(--ds-sh-1);color:var(--ds-ink)}
+.game-page .game-player-card strong{color:var(--ds-ink)}
+.game-page .records-link{color:var(--ds-jade)}
+.member-follow-counts{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.member-follow-counts button{min-height:38px;padding:0 13px;border:1px solid var(--ds-line);border-radius:12px;background:var(--ds-sunk);color:var(--ds-ink-2);font:inherit;font-size:.8rem;font-weight:700}
+.member-follow-button,.ax-follow{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 17px;border-radius:999px;border:1.5px solid var(--ds-jade);background:transparent;color:var(--ds-jade);font:inherit;font-weight:700;font-size:.86rem;cursor:pointer;transition:background .15s,color .15s}
+.member-follow-button:active,.ax-follow:active{background:var(--ds-jade-soft)}
+.member-follow-button[aria-pressed=true],.member-follow-button.is-following{background:var(--ds-jade-soft);border-color:transparent;color:var(--ds-ink-2)}
+.member-follow-button:disabled{opacity:.55;cursor:wait}
+.game-page :where(.arcade-card,.leader-row,.member-follow-button,.member-follow-counts button):focus-visible{outline:3px solid color-mix(in srgb,var(--ds-jade) 45%,transparent);outline-offset:2px}
+@media(max-width:380px){.arcade-card{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:12px}.arcade-card__icon{width:38px;height:38px}.game-page .leader-row{grid-template-columns:28px minmax(0,1fr) auto;gap:7px;padding:10px 9px}.game-page .leader-row .leader-avatar{width:36px;height:36px;min-width:36px;flex-basis:36px}}
+@media(prefers-reduced-motion:reduce){.arcade-card,.member-follow-button{transition:none}}
