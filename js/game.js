@@ -60,17 +60,26 @@
     var modal=document.getElementById('memberPublicProfileModal');
     if(!modal){
       modal=document.createElement('div');modal.id='memberPublicProfileModal';modal.className='member-public-modal';modal.hidden=true;
-      modal.innerHTML='<div class="member-public-modal__backdrop" data-close-public-profile></div><section class="member-public-modal__card" role="dialog" aria-modal="true" aria-labelledby="memberPublicProfileName"><button type="button" class="member-public-modal__close" data-close-public-profile aria-label="بستن">×</button><div class="member-public-modal__avatar" id="memberPublicMemberProfileAvatar"></div><h2 id="memberPublicProfileName">پروفایل عضو</h2><p class="member-public-modal__bio" id="memberPublicProfileBio"></p><p class="member-follow-counts" id="memberFollowCounts"></p><button type="button" class="member-follow-button" id="memberFollowButton" hidden>دنبال کردن</button><p class="member-public-modal__status" id="memberPublicProfileStatus" role="status"></p></section>';
+      modal.innerHTML='<div class="member-public-modal__backdrop" data-close-public-profile></div><section class="member-public-modal__card" role="dialog" aria-modal="true" aria-labelledby="memberPublicProfileName"><button type="button" class="member-public-modal__close" data-close-public-profile aria-label="بستن">×</button><div class="member-public-modal__avatar" id="memberPublicMemberProfileAvatar"></div><h2 id="memberPublicProfileName">پروفایل عضو</h2><p class="member-public-modal__bio" id="memberPublicProfileBio"></p><div class="member-follow-counts" id="memberFollowCounts"><button type="button" data-follow-list="followers">دنبال‌کنندگان</button><button type="button" data-follow-list="following">دنبال‌شوندگان</button></div><div class="member-follow-list" id="memberFollowList" hidden></div><button type="button" class="member-follow-button" id="memberFollowButton" hidden>دنبال کردن</button><p class="member-public-modal__status" id="memberPublicProfileStatus" role="status"></p></section>';
       document.body.appendChild(modal);
       modal.addEventListener('click',function(e){
         if(e.target.hasAttribute('data-close-public-profile'))modal.hidden=true;
+        var listBtn=e.target.closest('[data-follow-list]');
+        if(listBtn){
+          var listBox=document.getElementById('memberFollowList'),followControl=document.getElementById('memberFollowButton'),direction=listBtn.dataset.followList;
+          listBox.hidden=false;listBox.textContent='در حال دریافت فهرست…';
+          api().post({action:'getFollowList',token:member.token,memberId:followControl.dataset.memberId,direction:direction}).then(function(r){
+            var entries=Array.isArray(r.items)?r.items:[];
+            listBox.textContent=entries.length?entries.map(function(x){return x.displayName||'عضو';}).join('، '):'این فهرست هنوز خالی است.';
+          }).catch(function(err){listBox.textContent=err.message||'دریافت فهرست ناموفق بود';});
+        }
         var followBtn=e.target.closest('#memberFollowButton');
         if(followBtn&&followBtn.dataset.memberId){
           var shouldFollow=followBtn.dataset.following!=='true';
           followBtn.disabled=true;status.textContent=shouldFollow?'در حال دنبال کردن…':'در حال لغو دنبال کردن…';
           api().post({action:shouldFollow?'followMember':'unfollowMember',token:member.token,memberId:followBtn.dataset.memberId}).then(function(r){
             followBtn.dataset.following=String(!!r.isFollowing);followBtn.textContent=r.isFollowing?'دنبال‌شده · لغو':'دنبال کردن';
-            document.getElementById('memberFollowCounts').textContent='دنبال‌کننده: '+faNum(r.followers)+'  ·  دنبال‌شونده: '+faNum(r.following);
+            document.querySelector('[data-follow-list=\"followers\"]').textContent='دنبال‌کنندگان · '+faNum(r.followers);document.querySelector('[data-follow-list=\"following\"]').textContent='دنبال‌شوندگان · '+faNum(r.following);
             status.textContent='تغییر ذخیره شد.';
           }).catch(function(err){status.textContent=err.message||'عملیات انجام نشد';}).finally(function(){followBtn.disabled=false;});
         }
@@ -82,7 +91,7 @@
       var result=await api().post({action:'getPublicMemberProfile',token:member.token,memberId:String(memberId)});
       var p=result&&result.profile;if(!p)throw new Error('پروفایل دریافت نشد');
       nameEl.textContent=p.displayName||'عضو';bioEl.textContent=p.bio||'این عضو هنوز بیوگرافی ننوشته است';
-      followCounts.textContent='دنبال‌کننده: '+faNum(p.followers)+'  ·  دنبال‌شونده: '+faNum(p.following);
+      followCounts.querySelector('[data-follow-list=\"followers\"]').textContent='دنبال‌کنندگان · '+faNum(p.followers);followCounts.querySelector('[data-follow-list=\"following\"]').textContent='دنبال‌شوندگان · '+faNum(p.following);
       followBtn.hidden=!!p.isSelf;followBtn.dataset.memberId=String(p.id);followBtn.dataset.following=String(!!p.isFollowing);followBtn.textContent=p.isFollowing?'دنبال‌شده · لغو':'دنبال کردن';
       avatar.textContent=(p.displayName||'ع').trim().charAt(0)||'ع';
       if(p.profileImage&&/^https:\/\//i.test(p.profileImage)){var img=document.createElement('img');img.src=p.profileImage;img.alt='عکس پروفایل';avatar.textContent='';avatar.appendChild(img);}
