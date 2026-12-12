@@ -18,7 +18,9 @@
 <script>
 (function(){try{var p=JSON.parse(localStorage.getItem('halqeyar.preferences.v1')||'{}'),t=p.theme;if(t==='system')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();
 </script>
-<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="css/halqeh-ds.css?v=7.0.1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="css/student-experience.css?v=7.0.1">
+<link rel="stylesheet" href="css/halqeh-foundation.css?v=7.0.1">
+  <link rel="stylesheet" href="css/halqeh-ds.css?v=7.0.1">
 </head>
 <body>
 <div class="app-splash" id="appSplash" aria-label="حلقه‌یار"><div class="app-splash-mark"><img class="app-splash-logo" src="images/halqeh-yar-logo.svg" alt="حلقه‌یار"></div><div class="app-splash-sub">شبکه مساجد شهرستان</div><div class="app-splash-line"></div></div>
@@ -64,6 +66,17 @@
 <a href="game.html" class="app-quick-card"><span class="app-quick-icon quick-game" data-ui-icon="gamepad-2"></span><strong>بازی حلقه</strong><small>چالش‌ها و رکوردها</small></a>
 </div>
 </section>
+
+<footer class="home-media-credit" aria-label="گروه رسانه‌ای مهدی موعود">
+  <a class="home-media-credit__logo" href="https://drive.google.com/file/d/1wQ2LjyRVzPPKbep_Sok2n4arH6D7SukI/view?usp=drivesdk" target="_blank" rel="noopener" aria-label="مشاهده لوگوی گروه رسانه‌ای مهدی موعود">
+    <img src="https://drive.google.com/thumbnail?id=1wQ2LjyRVzPPKbep_Sok2n4arH6D7SukI&amp;sz=w800" alt="لوگوی گروه رسانه‌ای مهدی موعود" loading="lazy" referrerpolicy="no-referrer">
+  </a>
+  <div class="home-media-credit__copy">
+    <small>همراه رسانه‌ای حلقه‌یار</small>
+    <strong>گروه رسانه‌ای مهدی موعود</strong>
+    <a href="https://eitaa.com/mahdi_Maouod" target="_blank" rel="noopener">مشاهده کانال رسانه ←</a>
+  </div>
+</footer>
 </main>
 <footer class="app-footer"><span>حلقه‌یار · شبکه مساجد شهرستان</span></footer>
 <nav class="bottom-nav" aria-label="ناوبری اصلی"></nav>

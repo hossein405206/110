@@ -1,0 +1,136 @@
+/* ==========================================================================
+   HALQEH-YAR — Foundation tokens v1.0.0
+   Semantic design tokens layered on top of css/halqeh-ds.css.
+   Intentionally token-only: no broad element selectors and no behavior changes.
+   ========================================================================== */
+
+:root{
+  /* Semantic surfaces */
+  --hy-color-canvas:var(--ds-bg);
+  --hy-color-surface:var(--ds-paper);
+  --hy-color-surface-raised:var(--ds-paper);
+  --hy-color-surface-sunken:var(--ds-sunk);
+  --hy-color-border:var(--ds-line);
+  --hy-color-border-strong:var(--ds-line-2);
+
+  /* Semantic text */
+  --hy-color-text:var(--ds-ink);
+  --hy-color-text-secondary:var(--ds-ink-2);
+  --hy-color-text-muted:var(--ds-muted);
+  --hy-color-text-on-primary:var(--ds-on-jade);
+
+  /* Brand and status roles */
+  --hy-color-primary:var(--ds-jade);
+  --hy-color-primary-strong:var(--ds-jade-2);
+  --hy-color-primary-soft:var(--ds-jade-soft);
+  --hy-color-accent:var(--ds-gold);
+  --hy-color-accent-soft:var(--ds-gold-soft);
+  --hy-color-success:var(--ds-ok);
+  --hy-color-danger:var(--ds-danger);
+  --hy-color-info:var(--ds-info);
+  --hy-color-warning:var(--ds-gold);
+
+  /* Role accents: shared system, distinct experience intensity */
+  --hy-student-accent:var(--ds-jade);
+  --hy-student-accent-soft:var(--ds-jade-soft);
+  --hy-coach-accent:var(--ds-jade);
+  --hy-coach-accent-soft:var(--ds-jade-soft);
+  --hy-owner-accent:var(--ds-gold);
+  --hy-owner-accent-soft:var(--ds-gold-soft);
+
+  /* Spacing scale — 4px base */
+  --hy-space-0:0;
+  --hy-space-1:4px;
+  --hy-space-2:8px;
+  --hy-space-3:12px;
+  --hy-space-4:16px;
+  --hy-space-5:20px;
+  --hy-space-6:24px;
+  --hy-space-8:32px;
+  --hy-space-10:40px;
+  --hy-space-12:48px;
+  --hy-space-16:64px;
+
+  /* Shape */
+  --hy-radius-xs:6px;
+  --hy-radius-sm:var(--ds-r-sm);
+  --hy-radius-md:var(--ds-r-md);
+  --hy-radius-lg:var(--ds-r-lg);
+  --hy-radius-xl:var(--ds-r-xl);
+  --hy-radius-pill:999px;
+
+  /* Elevation */
+  --hy-elevation-0:none;
+  --hy-elevation-1:var(--ds-sh-1);
+  --hy-elevation-2:0 8px 24px color-mix(in srgb,var(--ds-ink) 9%,transparent);
+  --hy-elevation-3:var(--ds-sh-2);
+
+  /* Typography — use the existing bundled Persian font */
+  --hy-font-family:'EstedadLocal',Tahoma,sans-serif;
+  --hy-font-size-xs:12px;
+  --hy-font-size-sm:14px;
+  --hy-font-size-md:16px;
+  --hy-font-size-lg:18px;
+  --hy-font-size-xl:22px;
+  --hy-font-size-2xl:28px;
+  --hy-line-body:1.85;
+  --hy-line-heading:1.5;
+  --hy-weight-regular:400;
+  --hy-weight-medium:600;
+  --hy-weight-bold:800;
+  --hy-weight-heavy:900;
+
+  /* Motion */
+  --hy-motion-ease:cubic-bezier(.2,.7,.2,1);
+  --hy-motion-fast:140ms;
+  --hy-motion-normal:200ms;
+  --hy-motion-slow:280ms;
+  --hy-motion-enter:240ms;
+
+  /* Interaction */
+  --hy-focus-width:3px;
+  --hy-focus-offset:3px;
+  --hy-control-min-height:44px;
+  --hy-input-min-height:48px;
+
+  /* Content widths */
+  --hy-content-narrow:640px;
+  --hy-content-standard:900px;
+  --hy-content-wide:1200px;
+}
+
+/* Explicit light theme keeps semantic roles stable if the app sets data-theme. */
+:root[data-theme="light"]{
+  color-scheme:light;
+}
+
+/* Dark mode is mapped through the existing dark token palette. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+}
+
+/* Reusable opt-in accessibility helpers. These do not alter existing markup. */
+.hy-focus-ring:focus-visible{
+  outline:var(--hy-focus-width) solid color-mix(in srgb,var(--hy-color-primary) 48%,transparent);
+  outline-offset:var(--hy-focus-offset);
+}
+
+.hy-motion-safe{
+  transition-duration:var(--hy-motion-normal);
+  transition-timing-function:var(--hy-motion-ease);
+}
+
+@media(prefers-reduced-motion:reduce){
+  :root{
+    --hy-motion-fast:1ms;
+    --hy-motion-normal:1ms;
+    --hy-motion-slow:1ms;
+    --hy-motion-enter:1ms;
+  }
+  .hy-motion-safe{
+    scroll-behavior:auto!important;
+    animation-duration:1ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:1ms!important;
+  }
+}
