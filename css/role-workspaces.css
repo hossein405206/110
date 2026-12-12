@@ -1,6 +1,23 @@
 /* Project 110 — Role workspaces, stages 6–7
    Presentation-only layer. Existing controls, IDs, permissions and data flow remain intact. */
 
+/* Re-map the owner's legacy palette to the shared semantic tokens. */
+html:root{
+  --na-bg:var(--ds-bg);
+  --na-surface:var(--ds-paper);
+  --na-surface-soft:var(--ds-sunk);
+  --na-ink:var(--ds-ink);
+  --na-muted:var(--ds-muted);
+  --na-line:var(--ds-line);
+  --na-primary:var(--ds-jade);
+  --na-primary-dark:var(--ds-jade-2);
+  --na-primary-soft:var(--ds-jade-soft);
+  --na-gold:var(--ds-gold);
+  --na-danger:var(--ds-danger);
+  --na-danger-soft:color-mix(in srgb,var(--ds-danger) 12%,var(--ds-paper));
+}
+html:root body:has(.wrap){background:var(--ds-bg)!important;color:var(--ds-ink)!important}
+
 /* COACH WORKSPACE */
 html:root body .coach-page{
   width:min(100%,1120px)!important;
