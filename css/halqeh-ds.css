@@ -1445,3 +1445,17 @@ html:root body .na-shell .na-alert {
 :root[data-theme="dark"] .settings-group{background:var(--ds-paper)!important}
 :root[data-theme="dark"] .settings-row select{background:var(--ds-sunk)!important;color:var(--ds-ink)!important}
 :root[data-theme="dark"] .settings-reset button{background:color-mix(in srgb,var(--ds-danger) 12%,var(--ds-paper))!important;color:var(--ds-danger)!important}
+
+
+/* Role-emblem overrides: keep profile role colors distinct from the shared gold badge style. */
+html:root body .profile-page .profile-avatar.profile-avatar--owner{border-color:#7c3aed!important;box-shadow:0 0 0 2px #7c3aed,0 0 0 5px rgba(124,58,237,.2),0 5px 18px rgba(0,0,0,.2)!important}
+html:root body .profile-page .profile-avatar.profile-avatar--coach{border-color:#059669!important;box-shadow:0 0 0 2px #059669,0 0 0 5px rgba(5,150,105,.2),0 5px 18px rgba(0,0,0,.2)!important}
+html:root body .profile-page .profile-avatar.profile-avatar--official{border-color:#2563eb!important;box-shadow:0 0 0 2px #2563eb,0 0 0 5px rgba(37,99,235,.2),0 5px 18px rgba(0,0,0,.2)!important}
+html:root body .profile-page .profile-avatar.profile-avatar--member{border-color:#0891b2!important;box-shadow:0 0 0 2px #0891b2,0 0 0 5px rgba(8,145,178,.2),0 5px 18px rgba(0,0,0,.2)!important}
+html:root body .profile-page .profile-avatar.profile-avatar--unregistered{border-color:#64748b!important;box-shadow:0 0 0 2px #64748b,0 0 0 5px rgba(100,116,139,.18),0 5px 18px rgba(0,0,0,.2)!important}
+html:root body .profile-page .profile-role-badge.role-badge--owner{background:rgba(124,58,237,.2)!important;color:#d8c2ff!important;border-color:rgba(167,139,250,.45)!important}
+html:root body .profile-page .profile-role-badge.role-badge--coach{background:rgba(5,150,105,.2)!important;color:#8ce5c2!important;border-color:rgba(52,211,153,.4)!important}
+html:root body .profile-page .profile-role-badge.role-badge--official{background:rgba(37,99,235,.2)!important;color:#a9c7ff!important;border-color:rgba(96,165,250,.4)!important}
+html:root body .profile-page .profile-role-badge.role-badge--member{background:rgba(8,145,178,.2)!important;color:#9be8f4!important;border-color:rgba(34,211,238,.35)!important}
+html:root body .profile-page .profile-role-badge.role-badge--unregistered{background:rgba(100,116,139,.2)!important;color:#d0d8e3!important;border-color:rgba(148,163,184,.35)!important}
+html:root body .profile-page .profile-role-badge>svg{width:14px!important;height:14px!important;flex:0 0 14px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important}
