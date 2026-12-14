@@ -81,6 +81,17 @@
      Render
      ══════════════════════════════════════════════════════════════════════ */
 
+  function roleEmblemMarkup(key) {
+    var paths = {
+      owner: '<path d="M5 7h9l-2-2m2 2-2 2M19 17h-9l2 2m-2-2 2-2"/>',
+      coach: '<path d="M12 2.8 20 6v5.1c0 5-3.4 8.1-8 10.1-4.6-2-8-5.1-8-10.1V6z"/><path d="m12 7.2 1.35 2.75 3.03.44-2.19 2.14.52 3.02L12 14.12l-2.71 1.43.52-3.02-2.19-2.14 3.03-.44z"/>',
+      official: '<path d="M3 14.5c.2-2.5 2.3-4.4 5-4.8l1.1-3.1h5.8l1.1 3.1c2.7.4 4.8 2.3 5 4.8H3z"/><path d="M2.5 15.5h19l-1.7 3H4.2z"/><path d="M12 7.1v2.2"/>',
+      member: '<path d="m12 2.8 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+      unregistered: '<circle cx="12" cy="8" r="3.3"/><path d="M5 20c.5-3.4 3.1-5.3 7-5.3s6.5 1.9 7 5.3"/>'
+    };
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (paths[key] || paths.unregistered) + '</svg>';
+  }
+
   function updateMembershipBadge(member) {
     var badge = $('#profileRoleBadge'), hero = $('.profile-hero'), avatar = $('#profileAvatar');
     if (!badge || !avatar) return;
@@ -93,10 +104,23 @@
         hero.classList.toggle('profile-hero--registered', key !== 'unregistered');
         hero.classList.toggle('profile-hero--unregistered', key === 'unregistered');
       }
-      var labels = {unregistered:'عضویت در حلقه ثبت نشده',member:'عضو حلقه',official:'مسئول',coach:'مربی',owner:''};
+      var labels = {unregistered:'کاربر عادی',member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده'};
       badge.className = 'profile-role-badge role-badge--' + key;
-      badge.textContent = labels[key];
-      badge.hidden = key === 'owner';
+      badge.innerHTML = roleEmblemMarkup(key) + '<span>' + labels[key] + '</span>';
+      badge.hidden = false;
+      var wrap = avatar.parentElement;
+      if (wrap) {
+        var emblem = wrap.querySelector('.profile-avatar-emblem');
+        if (!emblem) {
+          emblem = document.createElement('span');
+          emblem.className = 'profile-avatar-emblem';
+          wrap.appendChild(emblem);
+        }
+        emblem.className = 'profile-avatar-emblem profile-avatar-emblem--' + key;
+        emblem.setAttribute('role', 'img');
+        emblem.setAttribute('aria-label', labels[key]);
+        emblem.innerHTML = roleEmblemMarkup(key);
+      }
     }
     setRole('unregistered');
     var api = getAPI();
