@@ -23,7 +23,7 @@
   function memberBadgeMarkup(item){
     var key=String(item&&item.roleKey||'unregistered');
     if(['member','official','coach','owner','unregistered'].indexOf(key)<0)key='unregistered';
-    var labels={member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده',unregistered:'کاربر عادی'};
+    var labels={member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده',unregistered:'عضو عادی'};
     return '<small class="member-role-badge member-role-badge--'+key+'">'+roleEmblemMarkup(key)+'<span>'+esc(labels[key])+'</span></small>';
   }
   function avatarMarkup(url,name,roleKey){
@@ -116,7 +116,9 @@
     load();
     try{
       var registration=await api().post({action:'getRingRegistration',token:member.token});
-      if(!registration.registered){location.replace('mosque-portal.html?required=1');return;}
+      var registrationStatus=String(registration&&registration.item&&registration.item.status||'').trim();
+      var approvedRegistration=registrationStatus==='تایید شد'||registrationStatus==='تأیید شد';
+      if(!registration.registered||!approvedRegistration){location.replace('mosque-portal.html?required=1');return;}
     }catch(e){
       console.error('[GameBoot] getRingRegistration failed',e);
       var detail=e&&e.message?String(e.message):'خطای ناشناخته';

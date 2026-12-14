@@ -92,19 +92,19 @@
     return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (paths[key] || paths.unregistered) + '</svg>';
   }
 
-  function updateMembershipBadge(member) {
+  function updateMembershipBadge(member, roleOverride) {
     var badge = $('#profileRoleBadge'), hero = $('.profile-hero'), avatar = $('#profileAvatar');
     if (!badge || !avatar) return;
-    var roles = ['unregistered','member','official','coach','owner'];
+    var roles = ['unregistered','member','official','coach','owner','unknown'];
     function setRole(roleKey) {
-      var key = roles.indexOf(roleKey) >= 0 ? roleKey : 'unregistered';
-      avatar.classList.remove('profile-avatar--unregistered','profile-avatar--member','profile-avatar--official','profile-avatar--coach','profile-avatar--owner');
+      var key = roles.indexOf(roleKey) >= 0 ? roleKey : 'unknown';
+      avatar.classList.remove('profile-avatar--unregistered','profile-avatar--member','profile-avatar--official','profile-avatar--coach','profile-avatar--owner','profile-avatar--unknown');
       avatar.classList.add('profile-avatar--' + key);
       if (hero) {
-        hero.classList.toggle('profile-hero--registered', key !== 'unregistered');
-        hero.classList.toggle('profile-hero--unregistered', key === 'unregistered');
+        hero.classList.toggle('profile-hero--registered', key !== 'unregistered' && key !== 'unknown');
+        hero.classList.toggle('profile-hero--unregistered', key === 'unregistered' || key === 'unknown');
       }
-      var labels = {unregistered:'کاربر عادی',member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده'};
+      var labels = {unregistered:'عضو عادی',member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده',unknown:'تشخیص نقش ناموفق'};
       badge.className = 'profile-role-badge role-badge--' + key;
       badge.innerHTML = roleEmblemMarkup(key) + '<span>' + labels[key] + '</span>';
       badge.hidden = false;
@@ -122,12 +122,24 @@
         emblem.innerHTML = roleEmblemMarkup(key);
       }
     }
-    setRole('unregistered');
+    if (roleOverride) { setRole(roleOverride); return; }
+    setRole('unknown');
+    badge.setAttribute('aria-busy', 'true');
     var api = getAPI();
-    if (!member || !member.token || !api) return;
+    if (!member || !member.token || !api) {
+      badge.setAttribute('aria-busy', 'false');
+      return;
+    }
     api.post({ action: 'getMyGameRole', token: member.token }).then(function (res) {
-      setRole(res && res.roleKey || 'unregistered');
-    }).catch(function () { setRole('unregistered'); });
+      if (!res || roles.indexOf(res.roleKey) < 0 || res.roleKey === 'unknown') {
+        throw new Error('Role response is incomplete');
+      }
+      setRole(res.roleKey);
+      badge.setAttribute('aria-busy', 'false');
+    }).catch(function () {
+      setRole('unknown');
+      badge.setAttribute('aria-busy', 'false');
+    });
   }
 
   async function loadAchievements(member) {
@@ -212,6 +224,43 @@
 
     // تعداد اردو (از API می‌گیریم)
     loadCampCount(member);
+  }
+
+  function renderStaffProfile(staff, roleData) {
+    var name = String((roleData && roleData.displayName) || staff.name || 'کاربر حلقه‌یار').trim();
+    var roleKey = String((roleData && roleData.roleKey) || staff.roleKey || 'official');
+    var avatar = $('#profileAvatar');
+    if (avatar) {
+      avatar.textContent = name.charAt(0) || '؟';
+      avatar.classList.remove('has-image');
+    }
+    var nameEl = $('#profileName');
+    if (nameEl) nameEl.textContent = name;
+    var phoneEl = $('#profilePhone');
+    if (phoneEl) phoneEl.textContent = String((roleData && roleData.phone) || staff.phone || '—');
+    updateMembershipBadge(null, roleKey);
+
+    var values = {
+      infoFullName: name,
+      infoNickname: String((roleData && roleData.roleLabel) || 'عضو کادر حلقه‌یار'),
+      infoJoinDate: '—',
+      infoBio: 'حساب سازمانی حلقه‌یار'
+    };
+    Object.keys(values).forEach(function(key) {
+      var el = $('#' + key);
+      if (el) el.textContent = values[key];
+    });
+
+    ['.profile-stats','.profile-achievements','.profile-actions'].forEach(function(selector) {
+      var section = $(selector);
+      if (section) section.hidden = true;
+    });
+    var photoButton = $('#changeProfilePhoto');
+    if (photoButton) photoButton.hidden = true;
+    var photoInput = $('#profilePhotoInput');
+    if (photoInput) photoInput.disabled = true;
+    var editModal = $('#editModal');
+    if (editModal) editModal.hidden = true;
   }
 
   async function loadMosqueProfileFeatures(member) {
@@ -513,6 +562,9 @@
       session.clearMember();
       session.clearOfficial();
     }
+    ['coach_token','coach_name','coach_master','coach_permissions','coach_camp_official'].forEach(function(key) {
+      try { sessionStorage.removeItem(key); } catch (ignore) {}
+    });
     toast('با موفقیت خارج شدی');
     setTimeout(function () {
       location.replace('login.html');
@@ -539,33 +591,53 @@
 
     var member = session.getMember();
 
-    // اگه کاربر وارد نشده، برو به login
-    if (!member || !member.token) {
-      session.clearMember();
-      toast('برای ورود دوباره شماره همراه و گذرواژه را وارد کن', 'error');
-      setTimeout(function () {
-        location.href = 'login.html';
-      }, 900);
+    if (member && member.token) {
+      if (!member.firstName && !member.lastName) {
+        setTimeout(function () {
+          toast('پروفایلت رو کامل کن');
+          openEditModal();
+        }, 800);
+      }
+      state.member = member;
+      renderProfile(member);
+      var editBtn = $('#editProfileBtn');
+      if (editBtn) editBtn.addEventListener('click', openEditModal);
+      setupEditForm();
+      setupProfilePhoto();
+      setupLogout();
       return;
     }
 
-    // اگه عضو جدید (بدون نام)، ازش بخواه تکمیل کنه
-    if (!member.firstName && !member.lastName) {
-      // بهش پیام بدیم که پروفایلش رو تکمیل کنه
-      setTimeout(function () {
-        toast('پروفایلت رو کامل کن 🌿');
-        openEditModal();
-      }, 800);
+    var official = session.getOfficial ? session.getOfficial() : null;
+    var coach = null;
+    try {
+      var coachToken = sessionStorage.getItem('coach_token') || '';
+      if (coachToken) coach = {
+        token: coachToken,
+        name: sessionStorage.getItem('coach_name') || 'مربی',
+        isMaster: sessionStorage.getItem('coach_master') === '1',
+        isCampOfficial: sessionStorage.getItem('coach_camp_official') === '1'
+      };
+    } catch (ignore) {}
+
+    var staffToken = String((official && official.token) || (coach && coach.token) || '');
+    if (!staffToken) {
+      if (session.clearMember) session.clearMember();
+      toast('برای ورود دوباره اطلاعات حساب را وارد کن', 'error');
+      setTimeout(function () { location.href = 'login.html'; }, 900);
+      return;
     }
 
-    state.member = member;
-    renderProfile(member);
-
-    var editBtn = $('#editProfileBtn');
-    if (editBtn) editBtn.addEventListener('click', openEditModal);
-
-    setupEditForm();
-    setupProfilePhoto();
+    try {
+      var roleData = await getAPI().post({action:'getMyGameRole',token:staffToken});
+      var staffName = (official && official.name) || (coach && coach.name) || 'کاربر حلقه‌یار';
+      var staffPhone = (official && official.phone) || '';
+      renderStaffProfile({name:staffName,phone:staffPhone}, roleData || {});
+    } catch (error) {
+      toast(error.message || 'اعتبار نشست تأیید نشد؛ دوباره وارد شو', 'error');
+      setTimeout(function () { location.replace('login.html'); }, 900);
+      return;
+    }
     setupLogout();
   }
 

@@ -741,13 +741,7 @@ function handleGet(p, allowPostOnlyAuthenticatedRead) {
   if (action === 'getFollowList') return getFollowList_(p);
 
 
-  if (action === 'getMyGameRole') {
-    var roleAuth = requireToken(p.token, ['member']);
-    var roleMember = findMemberByPhone(roleAuth.subject, true);
-    if (!roleMember) throw new Error('حساب عضو پیدا نشد');
-    var roleMap = gameRoleMap_([roleMember], registeredRingPhones_());
-    return {ok:true, roleKey:(roleMap[String(roleMember.id)] || {}).roleKey || 'member'};
-  }
+  if (action === 'getMyGameRole') return getMyGameRole_(p);
 
   if (action === 'listCamps') {
     return { ok: true, items: listCamps() };
@@ -1239,6 +1233,7 @@ function verifyOfficialCode(code) {
       return {
         code: String(r.code),
         name: String(r.name || ''),
+        phone: String(r.phone || ''),
         role: String(r.role || ''),
         roleCode: roleKey
       };
@@ -1765,14 +1760,14 @@ function issueToken(role, subject, isMaster, permissions) {
 
 
 function requireApprovedMosqueRingForAction_(payload){
- var protectedActions=['getGameWallet','getMyGameRole','buyGameCosmetic','equipGameCosmetic','startGameRun','submitGameScore','listWeeklySessions','registerWeeklySession','uploadWeeklySessionReceipt','getWeeklySessionReceipt','registerCamp','uploadCampReceipt'];
+ var protectedActions=['getGameWallet','buyGameCosmetic','equipGameCosmetic','startGameRun','submitGameScore','startArcadeRun','submitArcadeRun','listWeeklySessions','registerWeeklySession','uploadWeeklySessionReceipt','getWeeklySessionReceipt','registerCamp','uploadCampReceipt'];
  if(protectedActions.indexOf(String(CURRENT_API_ACTION_||''))<0)return;
  var member=findMemberByPhone(String(payload.s||''),true);if(!member)throw new Error('حساب عضو پیدا نشد');
  var selected=getSheetObjects('انتخاب مسجد').filter(function(r){return String(r.memberId)===String(member.id);})[0];
  if(!selected)throw new Error('برای استفاده از امکانات، ابتدا مسجد خود را از روی نقشه انتخاب کن.');
  var activeMosque=getSheetObjects('مساجد').some(function(m){return String(m.id)===String(selected.mosqueId)&&String(m.status)==='فعال';});
  if(!activeMosque)throw new Error('مسجد انتخاب‌شده در حال حاضر غیرفعال است؛ برای پیگیری با مدیر سامانه تماس بگیر.');
- var approved=getSheetObjects('ثبت‌نام حلقه').some(function(r){return String(r.memberId)===String(member.id)&&String(r.mosqueId)===String(selected.mosqueId)&&String(r.status)==='تایید شد';});
+ var approved=getSheetObjects('ثبت‌نام حلقه').some(function(r){return String(r.memberId)===String(member.id)&&String(r.mosqueId)===String(selected.mosqueId)&&isApprovedRingRegistration_(r);});
  if(!approved)throw new Error('امکانات پنل پس از تأیید عضویت شما در یکی از حلقه‌های مسجد فعال می‌شوند.');
 }
 
@@ -2120,6 +2115,36 @@ function addMemberInternal(o) {
   };
   sheet.appendRow(rowToArray('اعضا', row));
   return row;
+}
+
+function getMyGameRole_(p) {
+  var auth = requireToken(String(p.token || ''), ['member','coach','attendance','supervision','camp']);
+  if (auth.role === 'member') {
+    var member = findMemberByPhone(auth.subject, true);
+    if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
+    var roles = gameRoleMap_([member], registeredRingPhones_());
+    var role = roles[String(member.id)] || {roleKey:'unregistered',roleLabel:'عضو عادی'};
+    return {ok:true,roleKey:role.roleKey,roleLabel:role.roleLabel,
+      displayName:String(member.nickname || member.name || 'عضو'),phone:String(member.phone || '')};
+  }
+  if (auth.role === 'coach') {
+    if (auth.isMaster) {
+      var master = getMasterCoachConfig();
+      return {ok:true,roleKey:'owner',roleLabel:'توسعه‌دهنده',
+        displayName:String(master.name || 'توسعه‌دهنده'),phone:String(master.phone || '')};
+    }
+    var coach = getSheetObjects('مربیان').filter(function(row) {
+      return normalizeCoachCode_(row.code) === normalizeCoachCode_(auth.subject) &&
+        truthy(row.active) && String(row.role || '') !== 'master';
+    })[0];
+    if (!coach) throw new Error('حساب مربی پیدا نشد یا غیرفعال است');
+    return {ok:true,roleKey:'coach',roleLabel:'مربی حلقه',
+      displayName:String(coach.name || 'مربی'),phone:String(coach.phone || '')};
+  }
+  var official = verifyOfficialCode(String(auth.subject || '').toUpperCase());
+  if (!official) throw new Error('حساب مسئول پیدا نشد یا غیرفعال است');
+  return {ok:true,roleKey:'official',roleLabel:'مسئول مسجد',
+    displayName:String(official.name || 'مسئول'),phone:String(official.phone || '')};
 }
 
 function getMyAchievements_(p) {
@@ -3796,7 +3821,7 @@ function startGameRun_(p) {
   if (!arcadeCatalog_().some(function(g){return g.id==='flappy'&&g.enabled;})) throw new Error('بازی پرنده در حال حاضر غیرفعال است');
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
-  if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
+  if (!hasApprovedRingRegistration_(auth.subject)) throw new Error('برای بازی ابتدا عضویت در حلقه را تأیید کن');
   var runId = 'gr_' + Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('GAME_RUN_' + runId, JSON.stringify({
     memberId: String(member.id),
@@ -3809,7 +3834,7 @@ function submitGameScore(p) {
   var auth = requireToken(p.token, ['member']);
   var member = findMemberByPhone(auth.subject, true);
   if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
-  if (!getRingRegistrationByPhone(auth.subject)) throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
+  if (!hasApprovedRingRegistration_(auth.subject)) throw new Error('برای بازی ابتدا عضویت تأییدشده در حلقه را تکمیل کن');
 
   var score = Math.floor(Number(p.score));
   if (!isFinite(score) || score < 0 || score > 600) throw new Error('امتیاز نامعتبر است');
@@ -3905,23 +3930,35 @@ function submitGameScore(p) {
     lock.releaseLock();
   }
 }
+function isApprovedRingRegistration_(registration) {
+  var status = String(registration && registration.status || '').trim();
+  return status === 'تایید شد' || status === 'تأیید شد';
+}
+function hasApprovedRingRegistration_(phone) {
+  var target = normalizeMemberPhone(phone);
+  if (!target) return false;
+  return getSheetObjects('ثبت‌نام حلقه').some(function(registration) {
+    return normalizeMemberPhone(registration.phone) === target &&
+      isApprovedRingRegistration_(registration);
+  });
+}
 function registeredRingPhones_(){
   var phones={};
   getSheetObjects('ثبت‌نام حلقه').forEach(function(r){
     var phone=normalizeMemberPhone(r.phone);
-    if(phone)phones[phone]=true;
+    if(phone && isApprovedRingRegistration_(r))phones[phone]=true;
   });
   return phones;
 }
 function gameRoleMap_(members, registeredPhones){
   var byPhone={}, byId={}, master=getMasterCoachConfig();
   var masterPhone=normalizeMemberPhone(master.phone);
-  if(masterPhone)byPhone[masterPhone]={roleKey:'owner',roleLabel:'مالک'};
+  if(masterPhone)byPhone[masterPhone]={roleKey:'owner',roleLabel:'توسعه‌دهنده'};
   getSheetObjects('مربیان').forEach(function(r){
     if(!truthy(r.active))return;
     var phone=normalizeMemberPhone(r.phone);
     if(!phone)return;
-    if(String(r.role||'')==='master'||(masterPhone&&phone===masterPhone))byPhone[phone]={roleKey:'owner',roleLabel:'مالک'};
+    if(String(r.role||'')==='master'||(masterPhone&&phone===masterPhone))byPhone[phone]={roleKey:'owner',roleLabel:'توسعه‌دهنده'};
     else if(!byPhone[phone])byPhone[phone]={roleKey:'coach',roleLabel:'مربی'};
   });
   getSheetObjects('مسئولین').forEach(function(r){
@@ -3934,7 +3971,7 @@ function gameRoleMap_(members, registeredPhones){
     // نقش‌های ویژه مستقل از ثبت‌نام عادی حلقه هستند؛ مالک همیشه قاب ویژه دارد.
     if(byPhone[phone])role=byPhone[phone];
     else if(registeredPhones[phone])role={roleKey:'member',roleLabel:'عضو حلقه'};
-    else role={roleKey:'unregistered',roleLabel:'هنوز عضو نشده'};
+    else role={roleKey:'unregistered',roleLabel:'عضو عادی'};
     byId[id]=role;
   });
   return byId;
@@ -4491,7 +4528,7 @@ function arcadeQuestionSet_(){
 function startArcadeRun_(p){
  var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
  if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
- if(!getRingRegistrationByPhone(auth.subject))throw new Error('برای بازی ابتدا ثبت‌نام در حلقه را تکمیل کن');
+ if(!hasApprovedRingRegistration_(auth.subject))throw new Error('برای بازی ابتدا عضویت تأییدشده در حلقه را تکمیل کن');
  var gameId=String(p.gameId||'');
  var game=arcadeCatalog_().filter(function(g){return g.id===gameId&&g.enabled&&g.id!=='flappy';})[0];
  if(!game)throw new Error('این بازی در حال حاضر فعال نیست');
@@ -4512,6 +4549,7 @@ function startArcadeRun_(p){
 function submitArcadeRun_(p){
  var auth=requireToken(p.token,['member']),member=findMemberByPhone(auth.subject,true);
  if(!member||!truthy(member.active))throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
+ if(!hasApprovedRingRegistration_(auth.subject))throw new Error('برای ثبت نتیجه، عضویت تأییدشده در حلقه لازم است');
  var runId=String(p.runId||''),gameId=String(p.gameId||'');
  if(!/^ar_[A-Za-z0-9]{32}$/.test(runId))throw new Error('شناسه دور بازی معتبر نیست');
  var cache=CacheService.getScriptCache(),cachedResult=cache.get('ARCADE_RESULT_'+runId);
