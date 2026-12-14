@@ -95,16 +95,16 @@
   function updateMembershipBadge(member, roleOverride) {
     var badge = $('#profileRoleBadge'), hero = $('.profile-hero'), avatar = $('#profileAvatar');
     if (!badge || !avatar) return;
-    var roles = ['unregistered','member','official','coach','owner'];
+    var roles = ['unregistered','member','official','coach','owner','unknown'];
     function setRole(roleKey) {
-      var key = roles.indexOf(roleKey) >= 0 ? roleKey : 'unregistered';
-      avatar.classList.remove('profile-avatar--unregistered','profile-avatar--member','profile-avatar--official','profile-avatar--coach','profile-avatar--owner');
+      var key = roles.indexOf(roleKey) >= 0 ? roleKey : 'unknown';
+      avatar.classList.remove('profile-avatar--unregistered','profile-avatar--member','profile-avatar--official','profile-avatar--coach','profile-avatar--owner','profile-avatar--unknown');
       avatar.classList.add('profile-avatar--' + key);
       if (hero) {
-        hero.classList.toggle('profile-hero--registered', key !== 'unregistered');
-        hero.classList.toggle('profile-hero--unregistered', key === 'unregistered');
+        hero.classList.toggle('profile-hero--registered', key !== 'unregistered' && key !== 'unknown');
+        hero.classList.toggle('profile-hero--unregistered', key === 'unregistered' || key === 'unknown');
       }
-      var labels = {unregistered:'کاربر عادی',member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده'};
+      var labels = {unregistered:'عضو عادی',member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده',unknown:'تشخیص نقش ناموفق'};
       badge.className = 'profile-role-badge role-badge--' + key;
       badge.innerHTML = roleEmblemMarkup(key) + '<span>' + labels[key] + '</span>';
       badge.hidden = false;
@@ -123,12 +123,23 @@
       }
     }
     if (roleOverride) { setRole(roleOverride); return; }
-    setRole('unregistered');
+    setRole('unknown');
+    badge.setAttribute('aria-busy', 'true');
     var api = getAPI();
-    if (!member || !member.token || !api) return;
+    if (!member || !member.token || !api) {
+      badge.setAttribute('aria-busy', 'false');
+      return;
+    }
     api.post({ action: 'getMyGameRole', token: member.token }).then(function (res) {
-      setRole(res && res.roleKey || 'unregistered');
-    }).catch(function () { setRole('unregistered'); });
+      if (!res || roles.indexOf(res.roleKey) < 0 || res.roleKey === 'unknown') {
+        throw new Error('Role response is incomplete');
+      }
+      setRole(res.roleKey);
+      badge.setAttribute('aria-busy', 'false');
+    }).catch(function () {
+      setRole('unknown');
+      badge.setAttribute('aria-busy', 'false');
+    });
   }
 
   async function loadAchievements(member) {
