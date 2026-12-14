@@ -391,7 +391,9 @@
     var official = Session.getOfficial();
     var hasMember = !!(member && typeof member.token === 'string' && member.token.length > 20);
     var hasOfficial = !!(official && typeof official.token === 'string' && official.token.length > 20);
-    if (hasMember || hasOfficial) return true;
+    var hasCoachSession = false;
+    try { hasCoachSession = !!(sessionStorage.getItem('coach_token') || ''); } catch (ignore) {}
+    if (hasMember || hasOfficial || (page === 'profile.html' && hasCoachSession)) return true;
     var returnTo = page + (location.search || '') + (location.hash || '');
     location.replace('login.html?return=' + encodeURIComponent(returnTo));
     return false;
@@ -1558,6 +1560,9 @@ async function applyMembershipGate() {
   var session=window.KanoonApp&&window.KanoonApp.session;
   var member=session?session.getMember():null;
   var official=session?session.getOfficial():null;
+  var hasCoachSession=false;
+  try { hasCoachSession=!!(sessionStorage.getItem('coach_token')||''); } catch (ignore) {}
+  var hasProfileSession=!!member||!!official||hasCoachSession;
   var staffPage=['officials.html','attendance.html','supervision.html'].indexOf(path)>=0 || !!official;
   var hasMosqueAccess=!!(window.HalqehMembershipState&&window.HalqehMembershipState.hasApproved);
   var items=hasMosqueAccess?[
@@ -1565,11 +1570,11 @@ async function applyMembershipGate() {
     ['activities.html','calendar-range','فعالیت‌ها'],
     ['schedule.html','calendar-clock','برنامه'],
     ['game.html','gamepad-2','بازی'],
-    staffPage?['officials.html','users-round','مسئولین']:[member?'profile.html':'login.html',member?'user-round':'log-in',member?'پروفایل':'ورود']
+    staffPage?['officials.html','users-round','مسئولین']:[hasProfileSession?'profile.html':'login.html',hasProfileSession?'user-round':'log-in',hasProfileSession?'پروفایل':'ورود']
   ]:[
     ['index.html','house','خانه'],
     ['mosques.html','map-pin','یافتن مسجد'],
-    staffPage?['officials.html','users-round','مسئولین']:[member?'profile.html':'login.html',member?'user-round':'log-in',member?'پروفایل':'ورود']
+    staffPage?['officials.html','users-round','مسئولین']:[hasProfileSession?'profile.html':'login.html',hasProfileSession?'user-round':'log-in',hasProfileSession?'پروفایل':'ورود']
   ];
   nav.innerHTML=items.map(function(x){var active=path===x[0]?' active':'';var isProfile=x[2]==='پروفایل';var photo=member&&isProfile?String(member.profileImage||'').trim():'';var avatar=photo?'<img class="nav-profile-photo" src="'+escapeNavText(photo)+'" alt="تصویر پروفایل" loading="eager" decoding="async" onerror="this.remove();this.parentNode.classList.remove(\'has-profile-photo\')">':uiIcon(x[1],'nav-svg');return '<a class="nav-item'+active+(isProfile?' nav-profile-item':'')+'" href="'+x[0]+'"><span class="nav-icon'+(isProfile&&member&&member.profileImage?' has-profile-photo':'')+'">'+avatar+'</span><span>'+x[2]+'</span></a>'}).join('');
  }
