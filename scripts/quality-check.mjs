@@ -125,6 +125,11 @@ if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
   if (!profileJs.includes("setRole('unknown')") || !profileJs.includes("unknown:'تشخیص نقش ناموفق'")) {
     errors.push('Profile must not mislabel a failed role lookup as an ordinary account');
   }
+
+  const profileCss = fs.readFileSync(path.join(root, 'css', 'profile.css'), 'utf8');
+  if (!profileCss.includes('.profile-page [hidden]{display:none!important}')) {
+    errors.push('Role-specific hidden profile sections must remain hidden despite component display styles');
+  }
   if (!profileJs.includes("unregistered:'عضو عادی'")) errors.push('Profile role label must use the ordinary-member label');
   if (!gameJs.includes("unregistered:'عضو عادی'")) errors.push('Leaderboard role label must match the ordinary-member label');
 }
