@@ -19,6 +19,7 @@
 .profile-page .profile-name{margin:0;color:#fff;font:900 1.16rem/1.55 "Estedad","Vazirmatn",sans-serif;letter-spacing:-.35px;overflow-wrap:anywhere}
 .profile-page .profile-phone{margin:0;color:rgba(242,249,246,.66);font:600 .76rem/1.5 "Courier New",monospace;letter-spacing:.45px}
 .profile-role-badge{display:inline-flex;align-items:center;min-height:24px;padding:4px 10px;border:1px solid rgba(255,255,255,.17);border-radius:7px 2px 7px 2px;background:rgba(255,255,255,.09);color:#e8f3ef;font-size:.64rem;font-weight:800}
+.profile-page [hidden]{display:none!important}
 .profile-role-badge[hidden]{display:none!important}
 .profile-role-badge.role-badge--member{background:rgba(76,177,127,.18);color:#9ce0b5;border-color:rgba(104,211,151,.3)}
 .profile-role-badge.role-badge--official{background:rgba(79,155,213,.18);color:#a8d8ff;border-color:rgba(112,184,240,.3)}
