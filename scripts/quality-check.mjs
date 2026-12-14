@@ -112,8 +112,8 @@ if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
   }
 
   const profileHtml = fs.readFileSync(path.join(root, 'profile.html'), 'utf8');
-  if (!profileHtml.includes("sessionStorage.getItem('coach_token')")) {
-    errors.push('Profile entry guard must allow the coach session');
+  if (!profileHtml.includes("coachToken=sessionStorage.getItem('coach_token')||''")) {
+    errors.push('Profile entry guard must allow the coach session without relying on sessionStorage availability');
   }
 
   const gameJs = fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8');
