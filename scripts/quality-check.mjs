@@ -83,10 +83,54 @@ if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
     'registerFcmToken', 'unregisterFcmToken', 'sendPushNotification',
     'listMosqueMembers', 'listRingRegistrations', 'setRingRegistrationStatus',
     'getMosquePortal', 'listMosqueRings',
-    'getArcadeCatalog', 'getArcadeCoachStats', 'saveArcadeCatalog', 'startArcadeRun', 'submitArcadeRun'
+    'getArcadeCatalog', 'getArcadeCoachStats', 'saveArcadeCatalog', 'getMyGameRole', 'getMyAchievements', 'startGameRun', 'submitGameScore', 'startArcadeRun', 'submitArcadeRun'
   ];
   for (const action of requiredActions) {
     if (!backend.includes("'" + action + "'")) errors.push('Missing backend action: ' + action);
+  }
+
+  const roleGuard = backend.match(/function requireApprovedMosqueRingForAction_\([^)]*\)\s*\{([\s\S]*?)\n\}/);
+  if (!roleGuard) {
+    errors.push('Missing approved-ring access guard');
+  } else {
+    const guardBody = roleGuard[1];
+    if (guardBody.includes("'getMyGameRole'")) errors.push('Role lookup must remain available to ordinary member accounts');
+    for (const action of ['startArcadeRun', 'submitArcadeRun']) {
+      if (!guardBody.includes("'" + action + "'")) errors.push('Missing approved-ring guard for ' + action);
+    }
+    if (!/isApprovedRingRegistration_\(r\)/.test(guardBody)) errors.push('Approved-ring guard must use the shared approval status helper');
+  }
+
+  const scoreSubmit = backend.match(/function submitGameScore\(p\)\s*\{([\s\S]*?)\n\}/);
+  if (scoreSubmit && !scoreSubmit[1].includes('hasApprovedRingRegistration_(auth.subject)')) {
+    errors.push('Main game score submission must require approved ring membership');
+  }
+
+  const arcadeSubmit = backend.match(/function submitArcadeRun_\(p\)\s*\{([\s\S]*?)\n\}/);
+  if (arcadeSubmit && !arcadeSubmit[1].includes('hasApprovedRingRegistration_(auth.subject)')) {
+    errors.push('Arcade result submission must require approved ring membership');
+  }
+
+  const profileHtml = fs.readFileSync(path.join(root, 'profile.html'), 'utf8');
+  if (!profileHtml.includes("coachToken=sessionStorage.getItem('coach_token')||''")) {
+    errors.push('Profile entry guard must allow the coach session without relying on sessionStorage availability');
+  }
+
+  const profileJs = fs.readFileSync(path.join(root, 'js', 'profile.js'), 'utf8');
+  if (!profileJs.includes("setRole('unknown')") || !profileJs.includes("unknown:'تشخیص نقش ناموفق'")) {
+    errors.push('Profile must not mislabel a failed role lookup as an ordinary account');
+  }
+  if (!profileJs.includes("unregistered:'عضو عادی'")) errors.push('Profile role label must use the ordinary-member label');
+
+  const gameJs = fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8');
+  if (!gameJs.includes("registrationStatus==='تایید شد'||registrationStatus==='تأیید شد'")) {
+    errors.push('Game page must reject unapproved ring registrations before play');
+  }
+  if (!gameJs.includes("unregistered:'عضو عادی'")) errors.push('Leaderboard role label must match the ordinary-member label');
+
+  const profileCss = fs.readFileSync(path.join(root, 'css', 'profile.css'), 'utf8');
+  if (!profileCss.includes('.profile-page [hidden]')) {
+    errors.push('Role-specific hidden profile sections must remain hidden');
   }
 }
 
