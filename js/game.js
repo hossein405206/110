@@ -23,7 +23,7 @@
   function memberBadgeMarkup(item){
     var key=String(item&&item.roleKey||'unregistered');
     if(['member','official','coach','owner','unregistered'].indexOf(key)<0)key='unregistered';
-    var labels={member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده',unregistered:'کاربر عادی'};
+    var labels={member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده',unregistered:'عضو عادی'};
     return '<small class="member-role-badge member-role-badge--'+key+'">'+roleEmblemMarkup(key)+'<span>'+esc(labels[key])+'</span></small>';
   }
   function avatarMarkup(url,name,roleKey){
