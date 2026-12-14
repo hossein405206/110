@@ -2123,7 +2123,7 @@ function getMyGameRole_(p) {
     var member = findMemberByPhone(auth.subject, true);
     if (!member || !truthy(member.active)) throw new Error('حساب عضو پیدا نشد یا غیرفعال است');
     var roles = gameRoleMap_([member], registeredRingPhones_());
-    var role = roles[String(member.id)] || {roleKey:'unregistered',roleLabel:'کاربر عادی'};
+    var role = roles[String(member.id)] || {roleKey:'unregistered',roleLabel:'عضو عادی'};
     return {ok:true,roleKey:role.roleKey,roleLabel:role.roleLabel,
       displayName:String(member.nickname || member.name || 'عضو'),phone:String(member.phone || '')};
   }
@@ -3971,7 +3971,7 @@ function gameRoleMap_(members, registeredPhones){
     // نقش‌های ویژه مستقل از ثبت‌نام عادی حلقه هستند؛ مالک همیشه قاب ویژه دارد.
     if(byPhone[phone])role=byPhone[phone];
     else if(registeredPhones[phone])role={roleKey:'member',roleLabel:'عضو حلقه'};
-    else role={roleKey:'unregistered',roleLabel:'کاربر عادی'};
+    else role={roleKey:'unregistered',roleLabel:'عضو عادی'};
     byId[id]=role;
   });
   return byId;
