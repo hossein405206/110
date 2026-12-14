@@ -257,3 +257,6 @@
 .profile-role-badge[aria-busy="true"]{opacity:.72}
 .profile-role-badge.role-badge--unknown{background:rgba(100,116,139,.2);color:#d0d8e3;border-color:rgba(148,163,184,.35)}
 .profile-avatar-emblem--unknown{background:#64748b}
+
+/* Role-specific profiles rely on the HTML hidden state; keep author display rules from revealing staff-only sections. */
+.profile-page [hidden]{display:none!important}
