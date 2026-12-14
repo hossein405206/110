@@ -3195,3 +3195,18 @@ a,button{touch-action:manipulation}
 
 .home-membership-hint{margin:12px 0 0!important;padding:12px 14px!important;border:1px solid rgba(12,121,109,.18)!important;border-radius:14px!important;background:#edf7f4!important;color:#315d57!important;font-size:12px!important;line-height:1.9!important}
 :root[data-theme="dark"] .home-membership-hint{background:#183a3b!important;border-color:#2a5b58!important;color:#c5e7df!important}
+
+
+/* Shared role identity palette for game records and ranking lists. */
+.member-role-badge{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.member-role-badge svg{width:12px;height:12px;flex:0 0 12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.member-role-badge--owner{background:rgba(124,58,237,.13);border-color:rgba(124,58,237,.35);color:#a78bfa}
+.member-role-badge--coach{background:rgba(5,150,105,.13);border-color:rgba(5,150,105,.35);color:#059669}
+.member-role-badge--official{background:rgba(37,99,235,.13);border-color:rgba(37,99,235,.35);color:#2563eb}
+.member-role-badge--member{background:rgba(8,145,178,.13);border-color:rgba(8,145,178,.35);color:#0891b2}
+.member-role-badge--unregistered{background:rgba(100,116,139,.12);border-color:rgba(100,116,139,.3);color:#64748b}
+.role-ring--owner{border-color:#7c3aed!important;box-shadow:0 0 0 2px rgba(124,58,237,.24)}
+.role-ring--coach{border-color:#059669!important;box-shadow:0 0 0 2px rgba(5,150,105,.24)}
+.role-ring--official{border-color:#2563eb!important;box-shadow:0 0 0 2px rgba(37,99,235,.24)}
+.role-ring--member{border-color:#0891b2!important;box-shadow:0 0 0 2px rgba(8,145,178,.24)}
+.role-ring--unregistered{border-color:#64748b!important;box-shadow:0 0 0 2px rgba(100,116,139,.18)}
