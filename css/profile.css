@@ -252,3 +252,8 @@
 .profile-role-badge.role-badge--official{background:rgba(37,99,235,.2);color:#a9c7ff;border-color:rgba(96,165,250,.4)}
 .profile-role-badge.role-badge--member{background:rgba(8,145,178,.2);color:#9be8f4;border-color:rgba(34,211,238,.35)}
 .profile-role-badge.role-badge--unregistered{background:rgba(100,116,139,.2);color:#d0d8e3;border-color:rgba(148,163,184,.35)}
+
+/* Neutral state while the account role is being resolved or the request fails. */
+.profile-role-badge[aria-busy="true"]{opacity:.72}
+.profile-role-badge.role-badge--unknown{background:rgba(100,116,139,.2);color:#d0d8e3;border-color:rgba(148,163,184,.35)}
+.profile-avatar-emblem--unknown{background:#64748b}
