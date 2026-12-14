@@ -116,7 +116,9 @@
     load();
     try{
       var registration=await api().post({action:'getRingRegistration',token:member.token});
-      if(!registration.registered){location.replace('mosque-portal.html?required=1');return;}
+      var registrationStatus=String(registration&&registration.item&&registration.item.status||'').trim();
+      var approvedRegistration=registrationStatus==='تایید شد'||registrationStatus==='تأیید شد';
+      if(!registration.registered||!approvedRegistration){location.replace('mosque-portal.html?required=1');return;}
     }catch(e){
       console.error('[GameBoot] getRingRegistration failed',e);
       var detail=e&&e.message?String(e.message):'خطای ناشناخته';
