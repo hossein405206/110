@@ -16,13 +16,15 @@
   function say(text){if(message)message.textContent=text;}
   function setButton(label,disabled){start.textContent=label;start.disabled=!!disabled;start.classList.toggle('playing',!!disabled);}
   function esc(value){return String(value==null?'':value).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}
+  function roleEmblemMarkup(key){
+    var paths={owner:'<path d="M5 7h9l-2-2m2 2-2 2M19 17h-9l2 2m-2-2 2-2"/>',coach:'<path d="M12 2.8 20 6v5.1c0 5-3.4 8.1-8 10.1-4.6-2-8-5.1-8-10.1V6z"/><path d="m12 7.2 1.35 2.75 3.03.44-2.19 2.14.52 3.02L12 14.12l-2.71 1.43.52-3.02-2.19-2.14 3.03-.44z"/>',official:'<path d="M3 14.5c.2-2.5 2.3-4.4 5-4.8l1.1-3.1h5.8l1.1 3.1c2.7.4 4.8 2.3 5 4.8H3z"/><path d="M2.5 15.5h19l-1.7 3H4.2z"/>',member:'<path d="m12 2.8 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',unregistered:'<circle cx="12" cy="8" r="3.3"/><path d="M5 20c.5-3.4 3.1-5.3 7-5.3s6.5 1.9 7 5.3"/>'};
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[key]||paths.unregistered)+'</svg>';
+  }
   function memberBadgeMarkup(item){
     var key=String(item&&item.roleKey||'unregistered');
     if(['member','official','coach','owner','unregistered'].indexOf(key)<0)key='unregistered';
-    if(key==='owner')return '';
-    var labels={member:'عضو حلقه',official:'مسئول',coach:'مربی',unregistered:'هنوز عضو نشده'};
-    var label=labels[key];
-    return '<small class="member-role-badge member-role-badge--'+key+'">'+esc(label)+'</small>';
+    var labels={member:'عضو حلقه',official:'مسئول مسجد',coach:'مربی حلقه',owner:'توسعه‌دهنده',unregistered:'کاربر عادی'};
+    return '<small class="member-role-badge member-role-badge--'+key+'">'+roleEmblemMarkup(key)+'<span>'+esc(labels[key])+'</span></small>';
   }
   function avatarMarkup(url,name,roleKey){
     var initial=esc((name||'ع').charAt(0));
