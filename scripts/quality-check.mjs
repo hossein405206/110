@@ -120,6 +120,13 @@ if (fs.existsSync(backendPath) && fs.existsSync(mainPath)) {
   if (!gameJs.includes("registrationStatus==='تایید شد'||registrationStatus==='تأیید شد'")) {
     errors.push('Game page must reject unapproved ring registrations before play');
   }
+
+  const profileJs = fs.readFileSync(path.join(root, 'js', 'profile.js'), 'utf8');
+  if (!profileJs.includes("setRole('unknown')") || !profileJs.includes("unknown:'تشخیص نقش ناموفق'")) {
+    errors.push('Profile must not mislabel a failed role lookup as an ordinary account');
+  }
+  if (!profileJs.includes("unregistered:'عضو عادی'")) errors.push('Profile role label must use the ordinary-member label');
+  if (!gameJs.includes("unregistered:'عضو عادی'")) errors.push('Leaderboard role label must match the ordinary-member label');
 }
 
 const attrPattern = /\b(?:src|href)\s*=\s*(["'])(.*?)\1/gi;
