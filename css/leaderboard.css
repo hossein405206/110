@@ -54,3 +54,12 @@
 .ranking-avatar,.podium-avatar{position:relative;box-sizing:border-box;width:44px;height:44px;min-width:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
 .ranking-avatar img,.podium-avatar img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;border-radius:inherit}
 .ranking-row .ranking-avatar{width:38px;height:38px;min-width:38px;flex-basis:38px}
+
+
+/* Role-colored avatar frames on the public ranking page. */
+.podium-avatar.role-ring--owner,.ranking-avatar.role-ring--owner{border-color:#7c3aed!important;box-shadow:0 0 0 2px rgba(124,58,237,.28)}
+.podium-avatar.role-ring--coach,.ranking-avatar.role-ring--coach{border-color:#059669!important;box-shadow:0 0 0 2px rgba(5,150,105,.28)}
+.podium-avatar.role-ring--official,.ranking-avatar.role-ring--official{border-color:#2563eb!important;box-shadow:0 0 0 2px rgba(37,99,235,.28)}
+.podium-avatar.role-ring--member,.ranking-avatar.role-ring--member{border-color:#0891b2!important;box-shadow:0 0 0 2px rgba(8,145,178,.28)}
+.podium-avatar.role-ring--unregistered,.ranking-avatar.role-ring--unregistered{border-color:#64748b!important;box-shadow:0 0 0 2px rgba(100,116,139,.2)}
+.podium-name .member-role-badge,.ranking-name .member-role-badge{display:inline-flex;margin-top:4px}
